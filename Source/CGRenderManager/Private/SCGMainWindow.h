@@ -1,0 +1,215 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Containers/Ticker.h"
+#include "Widgets/SCompoundWidget.h"
+#include "CGShotData.h"
+#include "CGRenderSettingsData.h"
+#include "CGLightingData.h"
+
+class SWidgetSwitcher;
+class SVerticalBox;
+class IDetailsView;
+class UCGOutputSettingsObject;
+class UCGConfigTemplatesObject;
+class UCGSceneEmissiveObject;
+class UCGLightRenameObject;
+class UMoviePipelinePIEExecutor;
+class UMoviePipelinePrimaryConfig;
+struct FPropertyChangedEvent;
+class AActor;
+class UWorld;
+class ULevelSequence;
+class UMaterialParameterCollection;
+
+class SCGMainWindow : public SCompoundWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SCGMainWindow) {}
+	SLATE_END_ARGS()
+
+	SCGMainWindow();
+	virtual ~SCGMainWindow();
+
+	void Construct(const FArguments& InArgs);
+
+private:
+	enum class EPage : int32
+	{
+		Shots = 0,
+		RenderSettings,
+		LightRename,
+		Layers,
+		Submit
+	};
+
+	void SetActivePage(EPage NewPage);
+	void CreateDetailViews();
+	TSharedRef<SWidget> MakeSidebar();
+	TSharedRef<SWidget> MakeNavigationButton(const FText& Label, EPage Page);
+	TSharedRef<SWidget> MakePageHeader(const FText& Title, const FText& Description);
+
+	// 镜头管理：项目内 JSON 持久化。
+	TSharedRef<SWidget> MakeShotsPage();
+	void LoadShots();
+	bool SaveShots();
+	void AddShot();
+	void DeleteShot(const TSharedPtr<FCGRenderManagerShot>& Shot);
+	void RebuildShotList();
+	TSharedRef<SWidget> MakeShotRow(const TSharedPtr<FCGRenderManagerShot>& Shot);
+	TSharedRef<SWidget> MakeShotHeaderRow(const TSharedPtr<FCGRenderManagerShot>& Shot);
+	TSharedRef<SWidget> MakeShotFieldsRow(const TSharedPtr<FCGRenderManagerShot>& Shot);
+	TSharedRef<SWidget> MakeShotNumberField(const TSharedPtr<FCGRenderManagerShot>& Shot);
+	TSharedRef<SWidget> MakeShotFrameField(const TSharedPtr<FCGRenderManagerShot>& Shot, bool bStartFrame);
+	TSharedRef<SWidget> MakeShotKeyframeField(const TSharedPtr<FCGRenderManagerShot>& Shot);
+
+	// 渲染参数：配置模板细节面板 + 输出细节面板。
+	TSharedRef<SWidget> MakeRenderSettingsPage();
+	void RebuildRenderSettings();
+	TSharedRef<SWidget> MakeConfigTemplatesSection();
+	TSharedRef<SWidget> MakeOutputSection();
+	void LoadSettings();
+	bool SaveSettings();
+
+	// 配置模板与 JSON 数据同步。
+	void OnTemplateSettingsChanged(const FPropertyChangedEvent& PropertyChangedEvent);
+	void SyncTemplatesObjectFromSettings();
+	void SyncSettingsFromTemplatesObject();
+
+	// 输出与 JSON 数据同步。
+	void OnOutputSettingsChanged(const FPropertyChangedEvent& PropertyChangedEvent);
+	void SyncOutputObjectFromSettings();
+	void SyncSettingsFromOutputObject();
+
+	// 灯光改名：命名规则面板 + 扫描 / 改名按钮（当前仅界面）。
+	TSharedRef<SWidget> MakeLightRenamePage();
+	FReply OnScanLightsClicked();
+	FReply OnRenameLightsClicked();
+	void RebuildLightRenameList();
+
+	// 灯光拆解：镜头 -> 小队列 -> Level / 可见性。
+	TSharedRef<SWidget> MakeLightingPage();
+	void LoadLighting();
+	bool SaveLighting();
+	void RebuildLightingShotList();
+	void RebuildLightingQueueList();
+
+	/** 详情页数据视图：模板（Lumen/路径追踪 或 AOV）决定读取哪一套数据。 */
+	struct FCGLightingDetailView
+	{
+		bool bAOV = false;
+		TArray<FCGActorState>* Actors = nullptr;
+		TArray<FCGSublevelState>* Sublevels = nullptr;
+		TArray<FCGLightFolderState>* Folders = nullptr;
+	};
+
+	FCGLightingDetailView ResolveLightingDetailView(FCGSmallQueue& Queue);
+	void RebuildLightingDetail();
+	TSharedRef<SWidget> MakeLightingArea(const FText& Title, TSharedRef<SWidget> Body, const FString& StateKey);
+	TSharedRef<SWidget> MakeLightingToggleRow(const FString& Label, bool* Value);
+	TSharedRef<SWidget> MakeLightingActorArea(const FCGLightingDetailView& View);
+	TSharedRef<SWidget> MakeLightingFolderArea(const FCGLightingDetailView& View);
+	TSharedRef<SWidget> MakeLightingSublevelArea(const FCGLightingDetailView& View);
+	void SelectLightingShot(int32 ShotIndex);
+	void SelectLightingQueue(int32 QueueIndex);
+	FReply OnAddLightingQueueClicked();
+	FReply OnRemoveLightingQueueClicked();
+	FReply OnCopyLightingQueueClicked(int32 QueueIndex);
+
+	/** 小队列拖动排序：把 FromIndex 移到 ToIndex 位置（ToIndex 为移除后插入位置）。 */
+	void MoveLightingQueue(int32 FromIndex, int32 ToIndex);
+	FReply OnScanLightingClicked();
+	void ScanSublevelsAndFolders(UWorld* SceneWorld, FCGSmallQueue& Queue, bool bAOV);
+
+	/** 定序器扫描的中间状态。 */
+	struct FCGActorScanContext
+	{
+		ULevelSequence* Sequence = nullptr;
+		UWorld* ContextWorld = nullptr;
+		TArray<FCGActorState> Actors;
+		int32 BindingCount = 0;
+		/** 直接跳过的摄像机绑定数（摄像机不进「角色可见性」）。 */
+		int32 SkippedCameras = 0;
+		/** 停用并禁用评估的绑定数（不参与求值，也不进「角色可见性」）。 */
+		int32 SkippedDeactivated = 0;
+		/** 判定为角色却取不到名字的绑定（诊断用）。 */
+		TArray<FString> UnresolvedBindingNames;
+	};
+
+	void ScanActors(ULevelSequence* Sequence, UWorld* ContextWorld, FCGSmallQueue& Queue, bool bAOV);
+	void CollectBoundActors(FCGActorScanContext& Context);
+	void SyncActorStates(FCGSmallQueue& Queue, bool bAOV, const TArray<FCGActorState>& ScannedActors);
+	FCGSmallQueue* GetSelectedQueue();
+	void ApplyQueueNamePreset(const FString& ShotNumber, int32 QueueIndex, const FString& Name);
+	void SyncSceneEmissiveFromQueue();
+	void OnSceneEmissiveChanged(const FPropertyChangedEvent& PropertyChangedEvent);
+
+	// 提交渲染：生成 MRQ Job。
+	TSharedRef<SWidget> MakeSubmitPage();
+	void RebuildSubmitList();
+	FString ResolveBaseOutputDir() const;
+	FReply OnGenerateMRQJobs();
+	/** MRQ 队列是否仍在渲染（含收尾）。渲染期间禁止重新生成 Job —— 会清空并打断当前队列。 */
+	bool IsRenderInProgress() const;
+	FReply OnRetryFailedJobs();
+	UMoviePipelinePrimaryConfig* MakeJobTemplateConfig(ECGQueueTemplate Template);
+	void ApplyAOVIdSetting(UMoviePipelinePrimaryConfig* Config, ECGAOVIdType IdType);
+	void ApplyIsolationSettings(UMoviePipelinePrimaryConfig* Config, const FCGSmallQueue& SmallQueue, const FCGLightFolderState& LightFolder, bool bAOVQueue);
+	void ApplyOutputSettings(UMoviePipelinePrimaryConfig* Config, const TSharedPtr<FCGRenderManagerShot>& Shot, const FCGSmallQueue& SmallQueue, const FCGLightFolderState& LightFolder, bool bAOVQueue);
+	void ApplyEmissiveSetting(UMoviePipelinePrimaryConfig* Config, const FCGSmallQueue& SmallQueue, const FCGLightFolderState& LightFolder);
+	/** 勾选「累加器包含透明度」时，把延迟渲染/路径追踪 Pass 的该参数覆盖为 True；未勾选不写。 */
+	void ApplyAccumulatorAlpha(UMoviePipelinePrimaryConfig* Config, const FCGSmallQueue& SmallQueue);
+	void BindJobCallbacks(UMoviePipelinePIEExecutor* Executor);
+
+	struct FCGQueueJobRow
+	{
+		FString Name;
+		/** 所属镜头编号：Job 生成时记录，用于列表精确分组（不再按名字前缀反推）。 */
+		FString ShotNumber;
+		/** 展示用灯光层名（小队列名_灯光层）。 */
+		FString LayerName;
+		FString Status = TEXT("排队中");
+		FLinearColor Color = FLinearColor(0.55f, 0.55f, 0.55f, 1.0f);
+	};
+	TArray<FCGQueueJobRow> SubmitJobRows;
+	FReply OnOpenMovieRenderQueue();
+
+	EPage ActivePage = EPage::Shots;
+	TSharedPtr<SWidgetSwitcher> PageSwitcher;
+	TSharedPtr<SVerticalBox> ShotListBox;
+	TArray<TSharedPtr<FCGRenderManagerShot>> Shots;
+
+	FCGRenderSettings RenderSettings;
+	TSharedPtr<SVerticalBox> RenderSettingsRoot;
+
+	UCGConfigTemplatesObject* TemplatesObject = nullptr;
+	TSharedPtr<IDetailsView> TemplatesDetailsView;
+
+	UCGOutputSettingsObject* OutputSettingsObject = nullptr;
+	TSharedPtr<IDetailsView> OutputDetailsView;
+
+	UCGSceneEmissiveObject* SceneEmissiveObject = nullptr;
+	TSharedPtr<IDetailsView> SceneEmissiveDetailsView;
+
+	// 灯光改名（扫描结果树 + 命名规则）
+	UCGLightRenameObject* LightRenameObject = nullptr;
+	TSharedPtr<IDetailsView> LightRenameDetailsView;
+	TSharedPtr<SVerticalBox> LightRenameListBox;
+	/** 是否点过「扫描场景灯光」：用于区分「未扫描」与「扫描到 0 个」两种空状态。 */
+	bool bLightRenameScanned = false;
+
+	// 灯光拆解状态
+	TMap<FString, TArray<FCGSmallQueue>> LightingQueues;
+	TSharedPtr<SVerticalBox> LightingShotList;
+	TSharedPtr<SVerticalBox> LightingQueueList;
+	TSharedPtr<SVerticalBox> LightingDetailRoot;
+	int32 LightingShotIndex = -1;
+	int32 LightingQueueIndex = -1;
+	TArray<TSharedPtr<FString>> TemplateOptions;
+	TSharedPtr<SVerticalBox> SubmitList;
+	FTSTicker::FDelegateHandle SubmitTickerHandle;
+	FDelegateHandle SubmitKeyDownHandle;
+	/** Job 名 -> 状态文本控件，用于增量刷新（不重建列表）。 */
+	TMap<FString, TSharedPtr<STextBlock>> SubmitStatusTexts;
+	void RefreshSubmitStatuses();
+};

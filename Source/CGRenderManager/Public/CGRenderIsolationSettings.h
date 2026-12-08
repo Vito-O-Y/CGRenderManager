@@ -1,0 +1,153 @@
+#pragma once
+
+#include "Containers/Ticker.h"
+#include "CoreMinimal.h"
+#include "MoviePipelineSetting.h"
+#include "CGRenderIsolationSettings.generated.h"
+
+class UMoviePipeline;
+class UWorld;
+class AActor;
+class UPrimitiveComponent;
+class UMaterialParameterCollection;
+
+UENUM(BlueprintType)
+enum class ECGFolderIsolationMode : uint8
+{
+	Normal       UMETA(DisplayName = "普通"),
+	ColorAll     UMETA(DisplayName = "Color（全部灯光）"),
+	EmissiveNone UMETA(DisplayName = "自发光（去掉灯光）")
+};
+
+/** 子关卡可见性：渲染世界内按包名设置加载/显隐，并每帧兜底。 */
+UCLASS()
+class CGRENDERMANAGER_API UCGSublevelVisibilitySetting : public UMoviePipelineSetting
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY() TMap<FString, bool> LevelVisibility;
+
+	virtual FText GetDisplayText() const override { return NSLOCTEXT("CGRenderManager", "SublevelVis", "子关卡可见性"); }
+	virtual bool IsValidOnShots() const override { return false; }
+	virtual bool IsValidOnPrimary() const override { return true; }
+	virtual bool CanBeDisabled() const override { return false; }
+	virtual void SetupForPipelineImpl(UMoviePipeline* InPipeline) override;
+	virtual void TeardownForPipelineImpl(UMoviePipeline* InPipeline) override;
+
+private:
+	UWorld* ResolveRenderWorld(UMoviePipeline* InPipeline) const;
+	void ApplyToWorld(UWorld* World) const;
+	void ApplyStreamingMethods(UWorld* World) const;
+	void RefreshWorld();
+
+	TWeakObjectPtr<UMoviePipeline> CachedPipeline;
+	TWeakObjectPtr<UWorld> RenderWorld;
+	FTSTicker::FDelegateHandle TickerHandle;
+};
+
+/** 文件夹隔离渲染：只保留目标灯光层，隐藏其它「_Light/子文件夹」里的演员；
+ *  直接放在 _Light 根下（没有子文件夹）的演员不参与隔离，不会被隐藏。
+ *  每帧兜底。 */
+UCLASS()
+class CGRENDERMANAGER_API UCGFolderIsolationSetting : public UMoviePipelineSetting
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY() TArray<FString> TargetFolders;
+	UPROPERTY() TArray<FString> CandidateFolders;
+	UPROPERTY() ECGFolderIsolationMode Mode = ECGFolderIsolationMode::Normal;
+
+	virtual FText GetDisplayText() const override { return NSLOCTEXT("CGRenderManager", "FolderIso", "文件夹隔离渲染"); }
+	virtual bool IsValidOnShots() const override { return false; }
+	virtual bool IsValidOnPrimary() const override { return true; }
+	virtual bool CanBeDisabled() const override { return false; }
+	virtual void SetupForPipelineImpl(UMoviePipeline* InPipeline) override;
+	virtual void TeardownForPipelineImpl(UMoviePipeline* InPipeline) override;
+
+private:
+	UWorld* ResolveRenderWorld(UMoviePipeline* InPipeline) const;
+	void ApplyVisibility() const;
+	void CollectHidden(UWorld* World);
+	void RefreshWorld();
+
+	TWeakObjectPtr<UMoviePipeline> CachedPipeline;
+	TWeakObjectPtr<UWorld> RenderWorld;
+	TArray<TWeakObjectPtr<AActor>> HiddenActors;
+	FTSTicker::FDelegateHandle TickerHandle;
+	/** 周期重收集计数（子关卡/演员可能稍后才加载）。 */
+	int32 CollectTickCounter = 0;
+	/** 上次写日志的隐藏数量：变化时才打印，避免每帧刷屏。 */
+	int32 LastLoggedHiddenCount = -1;
+	/** 是否已经就「找不到渲染世界」告警过。 */
+	bool bLoggedNoWorld = false;
+	/** 上次收集时扫到的演员总数 / 被识别为「_Light 子层」的数量（仅用于日志）。 */
+	int32 ScannedActorCount = 0;
+	int32 ScannedLightActorCount = 0;
+};
+
+/** 角色可见性：按 Actor 标签 -> 模式（0 可见 / 1 仅阴影 / 2 隐藏 / 3 坚持 Holdout），作用于骨骼网格/静态网格/Groom/几何缓存组件。 */
+UCLASS()
+class CGRENDERMANAGER_API UCGCharacterVisibilitySetting : public UMoviePipelineSetting
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY()
+	TMap<FString, int32> ActorModes;
+
+	virtual FText GetDisplayText() const override { return NSLOCTEXT("CGRenderManager", "CharVis", "角色可见性"); }
+	virtual bool IsValidOnShots() const override { return false; }
+	virtual bool IsValidOnPrimary() const override { return true; }
+	virtual bool CanBeDisabled() const override { return false; }
+	virtual void SetupForPipelineImpl(UMoviePipeline* InPipeline) override;
+	virtual void TeardownForPipelineImpl(UMoviePipeline* InPipeline) override;
+
+private:
+	UWorld* ResolveRenderWorld(UMoviePipeline* InPipeline) const;
+	void ApplyStates() const;
+	void CollectComponents(UWorld* World);
+	void RefreshWorld();
+
+	struct FResolvedChar
+	{
+		TWeakObjectPtr<UPrimitiveComponent> Component;
+		int32 Mode = 0;
+	};
+
+	TWeakObjectPtr<UMoviePipeline> CachedPipeline;
+	TArray<FResolvedChar> Resolved;
+	TWeakObjectPtr<UWorld> RenderWorld;
+	FTSTicker::FDelegateHandle TickerHandle;
+	/** 增量收集节流：每 N 帧重新遍历一次世界。 */
+	int32 CollectTickCounter = 0;
+};
+
+/** 自发光屏蔽：按 Job 把材质参数集的 Emissive 标量设为 0 / 1。 */
+UCLASS()
+class CGRENDERMANAGER_API UCGEmissiveSetting : public UMoviePipelineSetting
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY() TSoftObjectPtr<UMaterialParameterCollection> Collection;
+	UPROPERTY() float Value = 1.0f;
+
+	virtual FText GetDisplayText() const override { return NSLOCTEXT("CGRenderManager", "EmissiveSetting", "自发光屏蔽"); }
+	virtual bool IsValidOnShots() const override { return false; }
+	virtual bool IsValidOnPrimary() const override { return true; }
+	virtual bool CanBeDisabled() const override { return false; }
+	virtual void SetupForPipelineImpl(UMoviePipeline* InPipeline) override;
+	virtual void TeardownForPipelineImpl(UMoviePipeline* InPipeline) override;
+
+private:
+	UWorld* ResolveRenderWorld(UMoviePipeline* InPipeline) const;
+	void Apply();
+
+	TWeakObjectPtr<UMoviePipeline> CachedPipeline;
+	FTSTicker::FDelegateHandle TickerHandle;
+	/** 上次写入的世界与值，值未变时跳过写 MPC。 */
+	TWeakObjectPtr<UWorld> LastWorld;
+	float LastAppliedValue = -1.0f;
+};

@@ -1,0 +1,815 @@
+#include "SCGMainWindow.h"
+
+#include "SCGUIIncludes.h"
+
+#include "CGUIState.h"
+
+#include "Framework/Application/SlateApplication.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "GeometryCacheComponent.h"
+#include "GroomComponent.h"
+#include "MovieSceneSection.h"
+#include "Tracks/MovieSceneSpawnTrack.h"
+
+#define LOCTEXT_NAMESPACE "SCGMainWindow"
+
+void SCGMainWindow::ScanSublevelsAndFolders(UWorld* SceneWorld, FCGSmallQueue& Queue, bool bAOV)
+{
+	TArray<FCGSublevelState> NewSublevels;
+	for (ULevelStreaming* StreamingLevel : SceneWorld->GetStreamingLevels())
+	{
+		if (!StreamingLevel)
+		{
+			continue;
+		}
+
+		FCGSublevelState State;
+		const FString PackagePath = StreamingLevel->GetWorldAssetPackageName();
+		FString SublevelName = PackagePath;
+		if (SublevelName.IsEmpty())
+		{
+			SublevelName = StreamingLevel->GetName();
+		}
+		else
+		{
+			SublevelName = FPackageName::GetShortName(SublevelName);
+		}
+		State.SublevelName = SublevelName;
+		State.SublevelPath = PackagePath;
+		State.bEnabled = true;
+		NewSublevels.Add(State);
+	}
+
+	// 同步：按本次扫描重建，保留已存在项的开关状态，移除已不存在的子关卡。
+	// 路径与名字都以本次扫描为准：旧数据里可能没有 SublevelPath，重扫一次即可补上。
+	TArray<FCGSublevelState>& TargetSublevels = bAOV ? Queue.AOVSublevels : Queue.Sublevels;
+	TArray<FCGSublevelState> RebuiltSublevels;
+	for (const FCGSublevelState& Scanned : NewSublevels)
+	{
+		FCGSublevelState Merged = Scanned;
+		if (const FCGSublevelState* Existing = TargetSublevels.FindByPredicate([&Scanned](const FCGSublevelState& S)
+		{
+			return S.SublevelName == Scanned.SublevelName;
+		}))
+		{
+			Merged.bEnabled = Existing->bEnabled;
+		}
+		RebuiltSublevels.Add(Merged);
+	}
+	TargetSublevels = RebuiltSublevels;
+
+	if (bAOV)
+	{
+		EnsureAOVLightFolder(Queue.AOVLightFolders);
+		return;
+	}
+
+	// 灯光层：记录 子文件夹名 → 所属 _Light 大文件夹名，以及该层里的 Actor 数。
+	// 同一子文件夹名出现在多个大文件夹下时取先扫到的那个（现有的按段名匹配逻辑本来也无法区分）。
+	TMap<FString, FString> LayerParents;
+	TMap<FString, int32> LayerActorCounts;
+	for (TActorIterator<AActor> It(SceneWorld); It; ++It)
+	{
+		AActor* Actor = *It;
+		if (!Actor)
+		{
+			continue;
+		}
+
+		const FString FolderPath = Actor->GetFolderPath().ToString();
+		if (!IsLightFolderPath(FolderPath))
+		{
+			continue;
+		}
+
+		TArray<TPair<FString, FString>> Layers;
+		GetLightFolderLayers(FolderPath, Layers);
+		for (const TPair<FString, FString>& Layer : Layers)
+		{
+			if (!LayerParents.Contains(Layer.Value))
+			{
+				LayerParents.Add(Layer.Value, Layer.Key);
+			}
+			++LayerActorCounts.FindOrAdd(Layer.Value);
+		}
+	}
+
+	// 同步：普通文件夹按本次扫描重建（保留已勾选、刷新大文件夹名），移除已不存在的文件夹；
+	// 固定层（Color/Emissive00/01）的状态从旧数据保留。
+	// 按名称排序，保证多次扫描后列表顺序稳定（TMap 的迭代顺序不固定）。
+	TArray<FString> SortedNames;
+	LayerParents.GetKeys(SortedNames);
+	SortedNames.Sort();
+
+	TArray<FCGLightFolderState> RebuiltFolders;
+	for (const FString& Folder : SortedNames)
+	{
+		const FCGLightFolderState* Existing = Queue.LightFolders.FindByPredicate([&Folder](const FCGLightFolderState& F)
+		{
+			return F.FolderName == Folder && F.Kind == ECGLightLayerKind::Normal;
+		});
+
+		FCGLightFolderState State = Existing ? *Existing : FCGLightFolderState();
+		State.FolderName = Folder;
+		State.Kind = ECGLightLayerKind::Normal;
+		// 大文件夹每次扫描都刷新，兼容旧的 LightingData.json（该字段缺失时为空）。
+		State.ParentFolder = LayerParents.FindRef(Folder);
+		// 记录 Actor 数：为 0 的空子文件夹不显示，也不参与渲染。
+		State.ActorCount = LayerActorCounts.FindRef(Folder);
+		if (!Existing)
+		{
+			State.bEnabled = false;
+		}
+		RebuiltFolders.Add(State);
+	}
+	for (const FCGLightFolderState& Folder : Queue.LightFolders)
+	{
+		if (Folder.Kind != ECGLightLayerKind::Normal)
+		{
+			RebuiltFolders.Add(Folder);
+		}
+	}
+	Queue.LightFolders = RebuiltFolders;
+	EnsureSpecialLightFolders(Queue.LightFolders);
+
+	TSet<FString> BigFolders;
+	for (const TPair<FString, FString>& Pair : LayerParents)
+	{
+		BigFolders.Add(Pair.Value);
+	}
+	UE_LOG(LogCGRenderManager, Display,
+		TEXT("[CGRenderManager] 灯光子文件夹：大文件夹 %d 个，子文件夹 %d 个（无 Actor 的子文件夹不显示）。"),
+		BigFolders.Num(), LayerActorCounts.Num());
+}
+
+namespace
+{
+	/** 摄像机类：CineCameraActor / CameraActor / 相机组件都不进「角色可见性」。 */
+	bool IsCameraClass(const UClass* Class)
+	{
+		return Class != nullptr
+			&& (Class->IsChildOf(ACameraActor::StaticClass()) || Class->IsChildOf(UCameraComponent::StaticClass()));
+	}
+
+	/** 角色类：Sequencer 里被转为「可生成」的角色，按演员类型判定。 */
+	bool IsCharacterClass(const UClass* Class)
+	{
+		if (Class == nullptr)
+		{
+			return false;
+		}
+
+		if (Class->IsChildOf(ASkeletalMeshActor::StaticClass())
+			|| Class->IsChildOf(AGeometryCacheActor::StaticClass())
+			|| Class->IsChildOf(AGroomActor::StaticClass()))
+		{
+			return true;
+		}
+
+		// 工程里自定义的毛发演员/蓝图，按类名兜底。
+		return Class->GetName().Contains(TEXT("Groom"), ESearchCase::IgnoreCase);
+	}
+
+	/** 组件兜底：Blueprint 派生的角色不一定直接继承上面三类演员。 */
+	bool HasCharacterComponents(const AActor* Actor)
+	{
+		if (!Actor)
+		{
+			return false;
+		}
+
+		TInlineComponentArray<UPrimitiveComponent*> Components;
+		const_cast<AActor*>(Actor)->GetComponents(Components);
+		for (const UPrimitiveComponent* Component : Components)
+		{
+			if (Component && (Component->IsA<USkeletalMeshComponent>() || Component->IsA<UGroomComponent>() || Component->IsA<UGeometryCacheComponent>()))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * 该轨道是否已「停用并禁用评估」：
+	 * 轨道级停用（整条轨道）或所有段所在行都被停用时，这条轨道不参与求值。
+	 */
+	bool IsTrackDeactivated(const UMovieSceneTrack* Track)
+	{
+		if (!Track)
+		{
+			return true;
+		}
+
+		if (Track->IsEvalDisabled(/*bInCheckLocal=*/true))
+		{
+			return true;
+		}
+
+		for (const UMovieSceneSection* Section : Track->GetAllSections())
+		{
+			if (Section && !Track->IsRowEvalDisabled(Section->GetRowIndex(), /*bInCheckLocal=*/true))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * 绑定是否整体处于「停用并禁用评估」状态：至少有一条实际求值的轨道，且每条都被停用。
+	 * Spawn 轨道不算：它只控制生成时机，停用它不影响角色本身是否参与求值。
+	 * 与 Sequencer 里 Deactivate 列的行为一致（停在绑定行会同时停用它的所有轨道）。
+	 */
+	bool IsBindingDeactivated(const FMovieSceneBinding& Binding)
+	{
+		bool bHasTrack = false;
+		for (const UMovieSceneTrack* Track : Binding.GetTracks())
+		{
+			if (!Track || Track->IsA<UMovieSceneSpawnTrack>())
+			{
+				continue;
+			}
+			bHasTrack = true;
+			if (!IsTrackDeactivated(Track))
+			{
+				return false;
+			}
+		}
+		return bHasTrack;
+	}
+
+	/**
+	 * 绑定显示名：演员 Label > 模板演员 Label > possessable 名 > spawnable 名 > 绑点名。
+	 * 不能用 Binding.GetName() 优先：多个绑定可以共用同一个绑点名
+	 * （例如 Shadow 与 gspv_lingfeiyu1 的 BindingName 都是 "gspv_lingfeiyu1"），
+	 * 按绑点名去重会把两个角色合并成一条。
+	 */
+	FString ResolveBindingDisplayName(const AActor* BoundActor, const AActor* TemplateActor, const FMovieScenePossessable* Possessable, const FMovieSceneSpawnable* Spawnable, const FString& BindingName)
+	{
+		if (BoundActor)
+		{
+			const FString Label = BoundActor->GetActorLabel();
+			if (!Label.IsEmpty())
+			{
+				return Label;
+			}
+		}
+		if (TemplateActor)
+		{
+			const FString Label = TemplateActor->GetActorLabel();
+			if (!Label.IsEmpty())
+			{
+				return Label;
+			}
+		}
+		if (Possessable && !Possessable->GetName().IsEmpty())
+		{
+			return Possessable->GetName();
+		}
+		if (Spawnable && !Spawnable->GetName().IsEmpty())
+		{
+			return Spawnable->GetName();
+		}
+		return BindingName;
+	}
+}
+
+void SCGMainWindow::ScanActors(ULevelSequence* Sequence, UWorld* ContextWorld, FCGSmallQueue& Queue, bool bAOV)
+{
+	FCGActorScanContext Context;
+	Context.Sequence = Sequence;
+	Context.ContextWorld = ContextWorld ? ContextWorld : (GEditor ? GEditor->GetEditorWorldContext().World() : nullptr);
+
+	CollectBoundActors(Context);
+	SyncActorStates(Queue, bAOV, Context.Actors);
+
+	FString Detail;
+	if (Context.SkippedCameras > 0 || Context.SkippedDeactivated > 0 || Context.UnresolvedBindingNames.Num() > 0)
+	{
+		Detail = FString::Printf(TEXT("（跳过摄像机 %d 个"), Context.SkippedCameras);
+		if (Context.SkippedDeactivated > 0)
+		{
+			Detail += FString::Printf(TEXT("；停用并禁用评估 %d 个"), Context.SkippedDeactivated);
+		}
+		if (Context.UnresolvedBindingNames.Num() > 0)
+		{
+			Detail += FString::Printf(TEXT("；角色但取不到名字 %d 个：%s"),
+				Context.UnresolvedBindingNames.Num(),
+				*FString::Join(Context.UnresolvedBindingNames, TEXT(", ")));
+		}
+		Detail += TEXT("）");
+	}
+
+	UE_LOG(LogCGRenderManager, Display,
+		TEXT("[CGRenderManager] 定序器扫描：绑定 %d 个，角色 %d 个%s"),
+		Context.BindingCount, Context.Actors.Num(), *Detail);
+}
+
+void SCGMainWindow::CollectBoundActors(FCGActorScanContext& Context)
+{
+	if (!Context.Sequence)
+	{
+		return;
+	}
+
+	TSet<const UMovieSceneSequence*> VisitedSequences;
+
+	// 主序列 + 子序列一起扫：镜头常嵌套在子序列里。
+	TFunction<void(UMovieSceneSequence*, int32)> CollectFromSequence;
+	CollectFromSequence = [&Context, &VisitedSequences, &CollectFromSequence](UMovieSceneSequence* Sequence, int32 Depth)
+	{
+		if (!Sequence || Depth > 8 || VisitedSequences.Contains(Sequence))
+		{
+			return;
+		}
+		VisitedSequences.Add(Sequence);
+
+		UMovieScene* MovieScene = Sequence->GetMovieScene();
+		if (!MovieScene)
+		{
+			return;
+		}
+
+		const UE::UniversalObjectLocator::FResolveParams ResolveParams(Context.ContextWorld);
+
+		for (const FMovieSceneBinding& Binding : MovieScene->GetBindings())
+		{
+			const FGuid BindingGuid = Binding.GetObjectGuid();
+			FMovieScenePossessable* Possessable = MovieScene->FindPossessable(BindingGuid);
+			FMovieSceneSpawnable* Spawnable = MovieScene->FindSpawnable(BindingGuid);
+			++Context.BindingCount;
+
+			// 1) 绑定当前指向的演员（locator 能解析时最准）。
+			AActor* BoundActor = nullptr;
+			{
+				TArray<UObject*, TInlineAllocator<1>> BoundObjects;
+				Sequence->LocateBoundObjects(BindingGuid, ResolveParams, nullptr, BoundObjects);
+
+				for (UObject* BoundObject : BoundObjects)
+				{
+					AActor* Candidate = Cast<AActor>(BoundObject);
+					if (!Candidate)
+					{
+						if (UActorComponent* Component = Cast<UActorComponent>(BoundObject))
+						{
+							Candidate = Component->GetOwner();
+						}
+					}
+
+					if (Candidate && !Candidate->IsA<ACameraActor>())
+					{
+						BoundActor = Candidate;
+						break;
+					}
+				}
+			}
+
+			// 2) 「转为可生成」的绑定：模板演员就是角色原型，类型和 Label 都在它上面。
+			AActor* TemplateActor = Spawnable ? Cast<AActor>(Spawnable->GetObjectTemplate()) : nullptr;
+
+			// 3) 类信息：possessable 记录的类型最可靠，其次模板演员。
+			const UClass* Class = Possessable ? Possessable->GetPossessedObjectClass() : nullptr;
+			if (!Class && TemplateActor)
+			{
+				Class = TemplateActor->GetClass();
+			}
+			if (!Class && BoundActor)
+			{
+				Class = BoundActor->GetClass();
+			}
+
+			// 4) 摄像机直接跳过：不进列表，也不计入未识别项。
+			if (IsCameraClass(Class) || (BoundActor && BoundActor->IsA<ACameraActor>()))
+			{
+				++Context.SkippedCameras;
+				continue;
+			}
+
+			// 5) 角色判定：类型（SkeletalMeshActor / GeometryCacheActor / GroomActor）+ 组件兜底。
+			const bool bIsCharacter = IsCharacterClass(Class)
+				|| IsCharacterClass(BoundActor ? BoundActor->GetClass() : nullptr)
+				|| IsCharacterClass(TemplateActor ? TemplateActor->GetClass() : nullptr)
+				|| HasCharacterComponents(BoundActor)
+				|| HasCharacterComponents(TemplateActor);
+
+			if (!bIsCharacter)
+			{
+				continue;
+			}
+
+			// 5.5) 停用并禁用评估的绑定直接跳过：它不参与求值，也不该进角色可见性列表。
+			if (IsBindingDeactivated(Binding))
+			{
+				++Context.SkippedDeactivated;
+				continue;
+			}
+
+			// 6) 按真实身份取名字（而不是绑点名），并按其去重。
+			const FString DisplayName = ResolveBindingDisplayName(BoundActor, TemplateActor, Possessable, Spawnable, Binding.GetName());
+
+			if (DisplayName.IsEmpty())
+			{
+				Context.UnresolvedBindingNames.AddUnique(FString::Printf(TEXT("%s[%s]"),
+					*Binding.GetName(),
+					Class ? *Class->GetName() : TEXT("?")));
+				continue;
+			}
+
+			const bool bAlreadyAdded = Context.Actors.ContainsByPredicate([&DisplayName](const FCGActorState& Existing)
+			{
+				return Existing.ActorName == DisplayName;
+			});
+
+			if (bAlreadyAdded)
+			{
+				continue;
+			}
+
+			FCGActorState State;
+			State.ActorName = DisplayName;
+			State.Visibility = ECGActorVisibility::Visible;
+			Context.Actors.Add(State);
+		}
+
+		for (UMovieSceneSection* Section : MovieScene->GetAllSections())
+		{
+			if (UMovieSceneSubSection* SubSection = Cast<UMovieSceneSubSection>(Section))
+			{
+				CollectFromSequence(SubSection->GetSequence(), Depth + 1);
+			}
+		}
+	};
+
+	CollectFromSequence(Context.Sequence, 0);
+}
+
+void SCGMainWindow::SyncActorStates(FCGSmallQueue& Queue, bool bAOV, const TArray<FCGActorState>& ScannedActors)
+{
+	// 同步：按本次扫描重建，保留已存在项的可见性，移除已删除的角色。
+	TArray<FCGActorState>& TargetActors = bAOV ? Queue.AOVActors : Queue.Actors;
+	TArray<FCGActorState> RebuiltActors;
+	for (const FCGActorState& Scanned : ScannedActors)
+	{
+		const FCGActorState* Existing = TargetActors.FindByPredicate([&Scanned](const FCGActorState& A)
+		{
+			return A.ActorName == Scanned.ActorName;
+		});
+		RebuiltActors.Add(Existing ? *Existing : Scanned);
+	}
+
+	// 角色名按 A-Z 排序（大小写不敏感）：扫描顺序取决于绑定顺序，排序后列表稳定、便于查找。
+	RebuiltActors.Sort([](const FCGActorState& A, const FCGActorState& B)
+	{
+		return A.ActorName.Compare(B.ActorName, ESearchCase::IgnoreCase) < 0;
+	});
+
+	TargetActors = RebuiltActors;
+}
+
+FReply SCGMainWindow::OnScanLightingClicked()
+{
+	FCGSmallQueue* Queue = GetSelectedQueue();
+	if (!Queue)
+	{
+		return FReply::Handled();
+	}
+
+	const bool bAOV = IsAOVTemplate(Queue->Template);
+
+	// 未指定关卡（地图）与定序器时，不扫描任何数据。
+	if (Queue->Level.IsNull() && Queue->Sequence.IsNull())
+	{
+		return FReply::Handled();
+	}
+
+	// 关卡（地图）：只负责子关卡与 _Light 文件夹。
+	UWorld* SceneWorld = Queue->Level.IsNull() ? nullptr : Queue->Level.LoadSynchronous();
+
+	// 定序器：只负责绑定 Actor。
+	ULevelSequence* Sequence = Queue->Sequence.IsNull() ? nullptr : Queue->Sequence.LoadSynchronous();
+
+	if (!SceneWorld && !Sequence)
+	{
+		return FReply::Handled();
+	}
+
+	bool bChanged = false;
+	if (SceneWorld)
+	{
+		ScanSublevelsAndFolders(SceneWorld, *Queue, bAOV);
+		bChanged = true;
+	}
+	if (Sequence)
+	{
+		ScanActors(Sequence, SceneWorld, *Queue, bAOV);
+		bChanged = true;
+	}
+
+	if (bChanged)
+	{
+		SaveLighting();
+		RebuildLightingDetail();
+	}
+
+	return FReply::Handled();
+}
+
+
+FCGSmallQueue* SCGMainWindow::GetSelectedQueue()
+{
+	if (!Shots.IsValidIndex(LightingShotIndex) || !Shots[LightingShotIndex].IsValid())
+	{
+		return nullptr;
+	}
+
+	TArray<FCGSmallQueue>* Queues = LightingQueues.Find(Shots[LightingShotIndex]->ShotNumber);
+	if (!Queues || !Queues->IsValidIndex(LightingQueueIndex))
+	{
+		return nullptr;
+	}
+
+	return &(*Queues)[LightingQueueIndex];
+}
+
+void SCGMainWindow::ApplyQueueNamePreset(const FString& ShotNumber, int32 QueueIndex, const FString& Name)
+{
+	TArray<FCGSmallQueue>* Queues = LightingQueues.Find(ShotNumber);
+	if (!Queues || !Queues->IsValidIndex(QueueIndex))
+	{
+		return;
+	}
+
+	(*Queues)[QueueIndex].QueueName = Name;
+	SaveLighting();
+	RebuildLightingQueueList();
+}
+
+void SCGMainWindow::SyncSceneEmissiveFromQueue()
+{
+	if (!SceneEmissiveObject || !SceneEmissiveDetailsView.IsValid())
+	{
+		return;
+	}
+
+	FCGSmallQueue* Queue = GetSelectedQueue();
+	if (!Queue)
+	{
+		SceneEmissiveDetailsView->SetVisibility(EVisibility::Collapsed);
+		return;
+	}
+
+	SceneEmissiveDetailsView->SetVisibility(EVisibility::Visible);
+	SceneEmissiveObject->Level = Queue->Level;
+	SceneEmissiveObject->Sequence = Queue->Sequence;
+	SceneEmissiveObject->MaterialCollection = Queue->MaterialCollection;
+	SceneEmissiveObject->bHideLightLayerEmissive = Queue->bHideLightLayerEmissive;
+	SceneEmissiveObject->bAccumulatorIncludesAlpha = Queue->bAccumulatorIncludesAlpha;
+	SceneEmissiveObject->AOVIdType = Queue->AOVIdType;
+	// AOV 模板：面板把「其他设置」换成「其他设置 （Aov）」。
+	SceneEmissiveObject->bAOVMode = IsAOVTemplate(Queue->Template);
+	SceneEmissiveDetailsView->ForceRefresh();
+}
+
+void SCGMainWindow::OnSceneEmissiveChanged(const FPropertyChangedEvent&)
+{
+	FCGSmallQueue* Queue = GetSelectedQueue();
+	if (Queue && SceneEmissiveObject)
+	{
+		Queue->Level = SceneEmissiveObject->Level;
+		Queue->Sequence = SceneEmissiveObject->Sequence;
+		Queue->MaterialCollection = SceneEmissiveObject->MaterialCollection;
+		Queue->bHideLightLayerEmissive = SceneEmissiveObject->bHideLightLayerEmissive;
+		Queue->bAccumulatorIncludesAlpha = SceneEmissiveObject->bAccumulatorIncludesAlpha;
+		if (SceneEmissiveObject->bAOVMode)
+		{
+			Queue->AOVIdType = SceneEmissiveObject->AOVIdType;
+		}
+		SaveLighting();
+	}
+}
+
+SCGMainWindow::FCGLightingDetailView SCGMainWindow::ResolveLightingDetailView(FCGSmallQueue& Queue)
+{
+	FCGLightingDetailView View;
+	View.bAOV = IsAOVTemplate(Queue.Template);
+	View.Actors = View.bAOV ? &Queue.AOVActors : &Queue.Actors;
+	View.Sublevels = View.bAOV ? &Queue.AOVSublevels : &Queue.Sublevels;
+	View.Folders = View.bAOV ? &Queue.AOVLightFolders : &Queue.LightFolders;
+
+	// 固定层在构建界面前补齐，保证 Color / Emissive 始终存在。
+	if (View.bAOV)
+	{
+		EnsureAOVLightFolder(*View.Folders);
+	}
+	else
+	{
+		EnsureSpecialLightFolders(*View.Folders);
+	}
+
+	return View;
+}
+
+TSharedRef<SWidget> SCGMainWindow::MakeLightingArea(const FText& Title, TSharedRef<SWidget> Body, const FString& StateKey)
+{
+	return SNew(SExpandableArea)
+		.InitiallyCollapsed(!CGUIState::IsLightingAreaExpanded(StateKey))
+		.OnAreaExpansionChanged_Lambda([StateKey](bool bExpanded) { CGUIState::SetLightingAreaExpanded(StateKey, bExpanded); })
+		.AreaTitle(Title)
+		.AreaTitleFont(MakeCJKFont(12, FName(TEXT("Bold"))))
+		.HeaderPadding(FMargin(8.0f, 4.0f))
+		.Padding(FMargin(4.0f))
+		.BorderImage(FAppStyle::Get().GetBrush("ToolPanel.GroupBorder"))
+		.BodyContent()
+		[ Body ];
+}
+
+TSharedRef<SWidget> SCGMainWindow::MakeLightingToggleRow(const FString& Label, bool* Value)
+{
+	return SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10.0f, 2.0f)
+		[
+			SNew(SCheckBox)
+			.IsChecked_Lambda([Value]() { return *Value ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
+			.OnCheckStateChanged_Lambda([this, Value](ECheckBoxState State) { *Value = (State == ECheckBoxState::Checked); SaveLighting(); })
+		]
+		+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center).Padding(0.0f, 2.0f)
+		[
+			SNew(STextBlock).Text(FText::FromString(Label)).ColorAndOpacity(FSlateColor(FLinearColor(0.62f, 0.62f, 0.62f)))
+		];
+}
+
+TSharedRef<SWidget> SCGMainWindow::MakeLightingActorArea(const FCGLightingDetailView& View)
+{
+	TArray<FCGActorState>* ActorsPtr = View.Actors;
+	// 兼容旧数据：显示前按名称 A-Z 排序，避免升级后旧列表还是扫描顺序。
+	if (ActorsPtr)
+	{
+		ActorsPtr->Sort([](const FCGActorState& A, const FCGActorState& B)
+		{
+			return A.ActorName.Compare(B.ActorName, ESearchCase::IgnoreCase) < 0;
+		});
+	}
+	TSharedRef<SVerticalBox> ActorBody = SNew(SVerticalBox);
+	ActorBody->AddSlot().AutoHeight().Padding(10.0f, 3.0f)
+	[
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)
+		[ SNew(SButton).Text(LOCTEXT("AllVisible", "全部可见")).OnClicked_Lambda([this, ActorsPtr]() { for (FCGActorState& A : *ActorsPtr) { A.Visibility = ECGActorVisibility::Visible; } SaveLighting(); return FReply::Handled(); }) ]
+		+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)
+		[ SNew(SButton).Text(LOCTEXT("AllShadow", "全部仅阴影")).OnClicked_Lambda([this, ActorsPtr]() { for (FCGActorState& A : *ActorsPtr) { A.Visibility = ECGActorVisibility::ShadowOnly; } SaveLighting(); return FReply::Handled(); }) ]
+		+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)
+		[ SNew(SButton).Text(LOCTEXT("AllHidden", "全部隐藏")).OnClicked_Lambda([this, ActorsPtr]() { for (FCGActorState& A : *ActorsPtr) { A.Visibility = ECGActorVisibility::Hidden; } SaveLighting(); return FReply::Handled(); }) ]
+		+ SHorizontalBox::Slot().AutoWidth()
+		[ SNew(SButton).Text(LOCTEXT("AllHoldout", "全部坚持")).OnClicked_Lambda([this, ActorsPtr]() { for (FCGActorState& A : *ActorsPtr) { A.Visibility = ECGActorVisibility::Holdout; } SaveLighting(); return FReply::Handled(); }) ]
+	];
+	for (int32 Index = 0; Index < ActorsPtr->Num(); ++Index)
+	{
+		ActorBody->AddSlot().AutoHeight().Padding(10.0f, 2.0f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+			[ SNew(STextBlock).Text(FText::FromString((*ActorsPtr)[Index].ActorName)).ColorAndOpacity(FSlateColor(FLinearColor(0.62f, 0.62f, 0.62f))) ]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(2, 0)
+			[ SNew(SButton)
+				.ButtonColorAndOpacity_Lambda([ActorsPtr, Index]() -> FSlateColor { return (ActorsPtr->IsValidIndex(Index) && (*ActorsPtr)[Index].Visibility == ECGActorVisibility::Visible) ? FSlateColor(FLinearColor(0.16f, 0.38f, 0.32f, 1.0f)) : FSlateColor(FLinearColor::White); })
+				.Text(LOCTEXT("VisVisible", "可见"))
+				.OnClicked_Lambda([this, ActorsPtr, Index]() { if (ActorsPtr->IsValidIndex(Index)) { (*ActorsPtr)[Index].Visibility = ECGActorVisibility::Visible; SaveLighting(); } return FReply::Handled(); }) ]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(2, 0)
+			[ SNew(SButton)
+				.ButtonColorAndOpacity_Lambda([ActorsPtr, Index]() -> FSlateColor { return (ActorsPtr->IsValidIndex(Index) && (*ActorsPtr)[Index].Visibility == ECGActorVisibility::ShadowOnly) ? FSlateColor(FLinearColor(0.38f, 0.32f, 0.12f, 1.0f)) : FSlateColor(FLinearColor::White); })
+				.Text(LOCTEXT("VisShadow", "仅阴影"))
+				.OnClicked_Lambda([this, ActorsPtr, Index]() { if (ActorsPtr->IsValidIndex(Index)) { (*ActorsPtr)[Index].Visibility = ECGActorVisibility::ShadowOnly; SaveLighting(); } return FReply::Handled(); }) ]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(2, 0)
+			[ SNew(SButton)
+				.ButtonColorAndOpacity_Lambda([ActorsPtr, Index]() -> FSlateColor { return (ActorsPtr->IsValidIndex(Index) && (*ActorsPtr)[Index].Visibility == ECGActorVisibility::Hidden) ? FSlateColor(FLinearColor(0.30f, 0.14f, 0.14f, 1.0f)) : FSlateColor(FLinearColor::White); })
+				.Text(LOCTEXT("VisHidden", "完全隐藏"))
+				.OnClicked_Lambda([this, ActorsPtr, Index]() { if (ActorsPtr->IsValidIndex(Index)) { (*ActorsPtr)[Index].Visibility = ECGActorVisibility::Hidden; SaveLighting(); } return FReply::Handled(); }) ]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(2, 0)
+			[ SNew(SButton)
+				.ButtonColorAndOpacity_Lambda([ActorsPtr, Index]() -> FSlateColor { return (ActorsPtr->IsValidIndex(Index) && (*ActorsPtr)[Index].Visibility == ECGActorVisibility::Holdout) ? FSlateColor(FLinearColor(0.18f, 0.26f, 0.45f, 1.0f)) : FSlateColor(FLinearColor::White); })
+				.Text(LOCTEXT("VisHoldout", "坚持"))
+				.ToolTipText(LOCTEXT("VisHoldoutTip", "对应组件细节面板 Rendering → 坚持（Holdout）：本体透明，保留阴影、反射、间接光。"))
+				.OnClicked_Lambda([this, ActorsPtr, Index]() { if (ActorsPtr->IsValidIndex(Index)) { (*ActorsPtr)[Index].Visibility = ECGActorVisibility::Holdout; SaveLighting(); } return FReply::Handled(); }) ]
+		];
+	}
+
+	return MakeLightingArea(View.bAOV ? LOCTEXT("ActorAreaAOV", "角色可见性（AOV）") : LOCTEXT("ActorArea", "角色可见性"), ActorBody, View.bAOV ? TEXT("Lighting.ActorAOV") : TEXT("Lighting.Actor"));
+}
+
+TSharedRef<SWidget> SCGMainWindow::MakeLightingFolderArea(const FCGLightingDetailView& View)
+{
+	TArray<FCGLightFolderState>* FoldersPtr = View.Folders;
+	TSharedRef<SVerticalBox> FolderBody = SNew(SVerticalBox);
+	FolderBody->AddSlot().AutoHeight().Padding(10.0f, 2.0f)
+	[
+		SNew(STextBlock)
+		.Text(View.bAOV
+			? LOCTEXT("FolderHintAOV", "AOV 模板单独配置，不扫描 _Light 子文件夹。")
+			: LOCTEXT("FolderHint", "只检测_Light结尾的大文件夹（大文件夹下必须拥有子文件夹），子文件夹不限命名；子文件夹下没有 Actor 时不显示，也不参与渲染。"))
+		.Font(MakeCJKFont(8))
+		.ColorAndOpacity(FSlateColor(FLinearColor(0.5f, 0.5f, 0.5f)))
+		.AutoWrapText(true)
+	];
+	for (int32 Index = 0; Index < FoldersPtr->Num(); ++Index)
+	{
+		FCGLightFolderState& Folder = (*FoldersPtr)[Index];
+		// 扫描时没有 Actor 的空子文件夹不显示（-1 为旧数据，按有 Actor 处理，兼容）。
+		if (Folder.ActorCount == 0)
+		{
+			continue;
+		}
+		FolderBody->AddSlot().AutoHeight()
+		[ MakeLightingToggleRow(Folder.FolderName, &Folder.bEnabled) ];
+
+		// Color 层：可展开选择参与渲染的灯光子文件夹（仅非 AOV）。
+		if (!View.bAOV && Folder.Kind == ECGLightLayerKind::ColorAll && Folder.Children.Num() > 0)
+		{
+			const bool bChildrenExpanded = CGUIState::IsLightingAreaExpanded(TEXT("Lighting.ColorChildren"), false);
+			TSharedRef<SVerticalBox> ChildBody = SNew(SVerticalBox);
+			for (int32 ChildIndex = 0; ChildIndex < Folder.Children.Num(); ++ChildIndex)
+			{
+				FCGLightSubfolderState& Child = Folder.Children[ChildIndex];
+				// 空子文件夹不显示，也无法勾选。
+				if (Child.ActorCount == 0)
+				{
+					continue;
+				}
+				ChildBody->AddSlot().AutoHeight().Padding(16.0f, 0.0f, 0.0f, 0.0f)
+				[ MakeLightingToggleRow(Child.FolderName, &Child.bEnabled) ];
+			}
+
+			FolderBody->AddSlot().AutoHeight().Padding(16.0f, 0.0f, 0.0f, 0.0f)
+			[
+				SNew(SExpandableArea)
+				.InitiallyCollapsed(!bChildrenExpanded)
+				.OnAreaExpansionChanged_Lambda([](bool bExpanded) { CGUIState::SetLightingAreaExpanded(TEXT("Lighting.ColorChildren"), bExpanded); })
+				.AreaTitle(LOCTEXT("ColorChildrenTitle", "选择灯光子文件夹"))
+				.AreaTitleFont(MakeCJKFont(9))
+				.HeaderPadding(FMargin(4.0f, 2.0f))
+				.Padding(FMargin(4.0f))
+				.BorderImage(FAppStyle::Get().GetBrush("ToolPanel.GroupBorder"))
+				.BodyContent()
+				[ ChildBody ]
+			];
+		}
+	}
+
+	return MakeLightingArea(View.bAOV ? LOCTEXT("FolderAreaAOV", "文件夹开关（AOV）") : LOCTEXT("FolderArea", "文件夹开关（灯光层）"), FolderBody, View.bAOV ? TEXT("Lighting.FolderAOV") : TEXT("Lighting.Folder"));
+}
+
+TSharedRef<SWidget> SCGMainWindow::MakeLightingSublevelArea(const FCGLightingDetailView& View)
+{
+	TArray<FCGSublevelState>* SublevelsPtr = View.Sublevels;
+	TSharedRef<SVerticalBox> SublevelBody = SNew(SVerticalBox);
+	for (int32 Index = 0; Index < SublevelsPtr->Num(); ++Index)
+	{
+		SublevelBody->AddSlot().AutoHeight()
+		[ MakeLightingToggleRow((*SublevelsPtr)[Index].SublevelName, &(*SublevelsPtr)[Index].bEnabled) ];
+	}
+
+	return MakeLightingArea(View.bAOV ? LOCTEXT("SublevelAreaAOV", "关卡开关（AOV）") : LOCTEXT("SublevelArea", "关卡开关"), SublevelBody, View.bAOV ? TEXT("Lighting.SublevelAOV") : TEXT("Lighting.Sublevel"));
+}
+
+void SCGMainWindow::RebuildLightingDetail()
+{
+	if (!LightingDetailRoot.IsValid())
+	{
+		return;
+	}
+
+	LightingDetailRoot->ClearChildren();
+	SyncSceneEmissiveFromQueue();
+
+	FCGSmallQueue* Queue = GetSelectedQueue();
+	if (!Queue)
+	{
+		LightingDetailRoot->AddSlot().AutoHeight().Padding(8.0f)
+		[
+			SNew(STextBlock)
+			.Text(LOCTEXT("NoQueueDetail", "请在左侧选择一个镜头与小队列。"))
+			.ColorAndOpacity(CGRenderManagerStyle::MutedText)
+		];
+		return;
+	}
+
+	const FCGLightingDetailView View = ResolveLightingDetailView(*Queue);
+
+	LightingDetailRoot->AddSlot().AutoHeight().Padding(0, 0, 0, 8)
+	[
+		MakeLightingActorArea(View)
+	];
+
+	LightingDetailRoot->AddSlot().AutoHeight()
+	[
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().FillWidth(0.65f).Padding(0, 0, 4, 0)
+		[ MakeLightingFolderArea(View) ]
+		+ SHorizontalBox::Slot().FillWidth(0.35f).Padding(4, 0, 0, 0)
+		[ MakeLightingSublevelArea(View) ]
+	];
+}
+
+
+#undef LOCTEXT_NAMESPACE

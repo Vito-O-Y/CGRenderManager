@@ -1,0 +1,253 @@
+// 临时诊断代码：CG.ScanDiag 复现「扫描关卡/定序器 -> 角色」链路并打印细节。
+// 验证完成后应删除本文件。
+
+#include "CoreMinimal.h"
+
+#include "Camera/CameraActor.h"
+#include "Components/PrimitiveComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Editor.h"
+#include "Engine/Level.h"
+#include "Engine/LevelStreaming.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "FileHelpers.h"
+#include "GameFramework/Actor.h"
+#include "GeometryCacheComponent.h"
+#include "GroomComponent.h"
+#include "HAL/IConsoleManager.h"
+#include "LevelSequence.h"
+#include "MovieScene.h"
+#include "MovieSceneBinding.h"
+#include "MovieSceneBindingReferences.h"
+#include "MovieScenePossessable.h"
+#include "MovieSceneSpawnable.h"
+#include "Bindings/MovieSceneSpawnableBinding.h"
+#include "MovieSceneSequence.h"
+#include "UniversalObjectLocatorResolveParams.h"
+
+#include "CGEditorHelpers.h"
+
+namespace
+{
+	bool DiagIsCharacterActor(AActor* Actor)
+	{
+		if (!Actor)
+		{
+			return false;
+		}
+
+		TInlineComponentArray<UPrimitiveComponent*> Components;
+		Actor->GetComponents(Components);
+		for (UPrimitiveComponent* Component : Components)
+		{
+			if (Component && (Component->IsA<USkeletalMeshComponent>() || Component->IsA<UGroomComponent>() || Component->IsA<UGeometryCacheComponent>()))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	FString DiagObjName(const UObject* Object)
+	{
+		return Object ? Object->GetName() : FString(TEXT("null"));
+	}
+
+	void DiagLogWorld(const TCHAR* Tag, UWorld* World)
+	{
+		if (!World)
+		{
+			UE_LOG(LogCGRenderManager, Display, TEXT("[Diag] %s world=null"), Tag);
+			return;
+		}
+
+		int32 ActorCount = 0;
+		for (TActorIterator<AActor> It(World); It; ++It)
+		{
+			++ActorCount;
+		}
+
+		UE_LOG(LogCGRenderManager, Display, TEXT("[Diag] %s world=%s type=%d levels=%d actors=%d streaming=%d"),
+			Tag, *World->GetName(), (int32)World->WorldType, World->GetLevels().Num(), ActorCount, World->GetStreamingLevels().Num());
+
+		int32 CharCount = 0;
+		for (TActorIterator<AActor> It(World); It; ++It)
+		{
+			AActor* Actor = *It;
+			if (DiagIsCharacterActor(Actor))
+			{
+				++CharCount;
+				UE_LOG(LogCGRenderManager, Display, TEXT("[Diag]   char actor: label='%s' name='%s' class=%s"),
+					*Actor->GetActorLabel(), *Actor->GetName(), *Actor->GetClass()->GetName());
+			}
+		}
+		UE_LOG(LogCGRenderManager, Display, TEXT("[Diag]   char actors=%d"), CharCount);
+	}
+
+	void RunScanDiag(const FString& MapPath, const FString& SeqPath)
+	{
+		UE_LOG(LogCGRenderManager, Display, TEXT("[Diag] ==== start map=%s seq=%s ===="), *MapPath, *SeqPath);
+
+		if (!MapPath.IsEmpty())
+		{
+			const bool bLoaded = FEditorFileUtils::LoadMap(MapPath, false, false);
+			UE_LOG(LogCGRenderManager, Display, TEXT("[Diag] LoadMap(%s) -> %d"), *MapPath, bLoaded ? 1 : 0);
+		}
+
+		UWorld* World = GEditor ? GEditor->GetEditorWorldContext().World() : nullptr;
+		if (World)
+		{
+			World->FlushLevelStreaming(EFlushLevelStreamingType::Full);
+		}
+		DiagLogWorld(TEXT("editor"), World);
+
+		ULevelSequence* Sequence = SeqPath.IsEmpty() ? nullptr : LoadObject<ULevelSequence>(nullptr, *SeqPath);
+		UE_LOG(LogCGRenderManager, Display, TEXT("[Diag] sequence=%s"), Sequence ? *Sequence->GetName() : TEXT("null"));
+		if (!Sequence)
+		{
+			return;
+		}
+
+		UMovieScene* MovieScene = Sequence->GetMovieScene();
+		if (!MovieScene)
+		{
+			UE_LOG(LogCGRenderManager, Display, TEXT("[Diag] MovieScene=null"));
+			return;
+		}
+
+		UE_LOG(LogCGRenderManager, Display, TEXT("[Diag] bindings=%d possessables=%d spawnables=%d"),
+			MovieScene->GetBindings().Num(), MovieScene->GetPossessableCount(), MovieScene->GetSpawnableCount());
+
+		const UE::UniversalObjectLocator::FResolveParams ResolveParams(World);
+		int32 BindingCount = 0;
+		int32 ResolvedCount = 0;
+		int32 Unresolved = 0;
+
+		TSet<AActor*> Seen;
+		for (const FMovieSceneBinding& Binding : MovieScene->GetBindings())
+		{
+			++BindingCount;
+			const FString BindingName = Binding.GetName();
+			const FGuid Guid = Binding.GetObjectGuid();
+			const FMovieScenePossessable* Possessable = MovieScene->FindPossessable(Guid);
+			const FMovieSceneSpawnable* Spawnable = MovieScene->FindSpawnable(Guid);
+
+			TArray<UObject*, TInlineAllocator<1>> BoundObjects;
+			Sequence->LocateBoundObjects(Guid, ResolveParams, nullptr, BoundObjects);
+
+			FString BoundDesc;
+			for (UObject* Bound : BoundObjects)
+			{
+				BoundDesc += FString::Printf(TEXT("[%s:%s]"), *DiagObjName(Bound), Bound ? *Bound->GetClass()->GetName() : TEXT("null"));
+			}
+
+			FString TemplateDesc;
+			if (Spawnable)
+			{
+				const UObject* Template = Spawnable->GetObjectTemplate();
+				TemplateDesc = FString::Printf(TEXT(" spawnableTemplate=%s:%s"), *DiagObjName(Template), Template ? *Template->GetClass()->GetName() : TEXT("null"));
+			}
+
+			int32 NameMatches = 0;
+			if (BoundObjects.Num() == 0 && World && !BindingName.IsEmpty())
+			{
+				for (TActorIterator<AActor> It(World); It; ++It)
+				{
+					AActor* Actor = *It;
+					if (!Actor || Actor->IsA<ACameraActor>())
+					{
+						continue;
+					}
+					const FString Label = Actor->GetActorLabel();
+					const FString Name = Actor->GetName();
+					if (Label.Equals(BindingName, ESearchCase::IgnoreCase) || Name.Equals(BindingName, ESearchCase::IgnoreCase)
+						|| Label.StartsWith(BindingName + TEXT(" "), ESearchCase::IgnoreCase)
+						|| Name.StartsWith(BindingName + TEXT("_"), ESearchCase::IgnoreCase))
+					{
+						++NameMatches;
+					}
+				}
+			}
+
+			bool bResolvedAny = false;
+			for (UObject* Bound : BoundObjects)
+			{
+				AActor* BoundActor = Cast<AActor>(Bound);
+				if (!BoundActor)
+				{
+					if (UActorComponent* Component = Cast<UActorComponent>(Bound))
+					{
+						BoundActor = Component->GetOwner();
+					}
+				}
+				if (!BoundActor || BoundActor->IsA<ACameraActor>())
+				{
+					continue;
+				}
+				bResolvedAny = true;
+				Seen.Add(BoundActor);
+				++ResolvedCount;
+			}
+			if (NameMatches > 0)
+			{
+				bResolvedAny = true;
+			}
+			if (!bResolvedAny)
+			{
+				++Unresolved;
+			}
+
+			UE_LOG(LogCGRenderManager, Display, TEXT("[Diag] binding[%d] name='%s' poss=%d spaw=%d bound=%d %s%s nameMatches=%d resolved=%d"),
+				BindingCount - 1, *BindingName, Possessable ? 1 : 0, Spawnable ? 1 : 0, BoundObjects.Num(),
+				*BoundDesc, *TemplateDesc, NameMatches, bResolvedAny ? 1 : 0);
+		}
+
+		UE_LOG(LogCGRenderManager, Display, TEXT("[Diag] BindingCount=%d ResolvedCount=%d Unresolved=%d => reverseLookup runs when ResolvedCount<BindingCount = %d"),
+			BindingCount, ResolvedCount, Unresolved, (ResolvedCount < BindingCount) ? 1 : 0);
+
+		// 逐演员反查（与 ScanActors 一致：只对角色类演员）。
+		int32 ReverseHits = 0;
+		if (World)
+		{
+			for (TActorIterator<AActor> It(World); It; ++It)
+			{
+				AActor* Actor = *It;
+				if (!Actor || Seen.Contains(Actor) || Actor->IsA<ACameraActor>() || !DiagIsCharacterActor(Actor))
+				{
+					continue;
+				}
+
+				PRAGMA_DISABLE_DEPRECATION_WARNINGS
+				const FGuid BindingId = Sequence->FindBindingFromObject(Actor, World);
+				PRAGMA_ENABLE_DEPRECATION_WARNINGS
+				if (BindingId.IsValid())
+				{
+					++ReverseHits;
+					UE_LOG(LogCGRenderManager, Display, TEXT("[Diag] reverse hit label='%s' name='%s' -> %s"),
+						*Actor->GetActorLabel(), *Actor->GetName(), *BindingId.ToString());
+				}
+			}
+		}
+		UE_LOG(LogCGRenderManager, Display, TEXT("[Diag] reverseHits=%d"), ReverseHits);
+		UE_LOG(LogCGRenderManager, Display, TEXT("[Diag] ==== done ===="));
+	}
+
+	FAutoConsoleCommand DiagScanCommand(
+		TEXT("CG.ScanDiag"),
+		TEXT("Diagnose sequence actor scan. Args: <MapPath> <SequencePath>"),
+		FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
+		{
+			FString MapPath = TEXT("/Game/Shots/Sc06/sq060_gusupv_470/Shot470_Map");
+			FString SeqPath = TEXT("/Game/Shots/Sc06/sq060_gusupv_470/Shot_470_Seq");
+			if (Args.Num() >= 1 && !Args[0].IsEmpty())
+			{
+				MapPath = Args[0];
+			}
+			if (Args.Num() >= 2 && !Args[1].IsEmpty())
+			{
+				SeqPath = Args[1];
+			}
+			RunScanDiag(MapPath, SeqPath);
+		}));
+}
