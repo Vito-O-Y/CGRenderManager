@@ -3,6 +3,60 @@
 发布路径固定为 `D:\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-10 记录 #33 — 起始帧/结束帧输入被静默丢弃（配置与界面不一致）
+
+- 编译：UE 5.6，`Test_ProjectsEditor` Win64 Development，`Result: Succeeded`
+- DLL：`UnrealEditor-CGRenderManager.dll` 1,546,240 字节，2026-12-10 10:57:03（SHA256 `B14C0CE5E9508D3622DA3610CAB9260AA1C41BEA4ED7CE3B0A077A6C336BCB52`）
+- 发布包：`D:\CGRenderManager_Precompiled_5.6.1.zip`，681,023 字节，2026-12-10 10:57:12
+  - SHA256 `498235485FEE5EC755687050AB5220BD24B1BF1AC92ED1723A032472D8E3B88C`
+- 复现证据：U100 的 `Config/CGRenderManager/ShotData.json` 中 Shot470 为 `startFrame: 0, endFrame: 142, frameMode: 1`，而界面显示「起始帧 141 / 结束帧 142」——起始帧的输入被拒后文本框仍显示 141，数据和界面不一致。
+- 根因：`SCGShotsPage.cpp` 的 `MakeShotFrameField` 在 `OnTextCommitted` 里校验「起始帧 > 结束帧」时直接 `return`，丢弃本次输入且不回写文本框。用户按「先起始帧 141（当时结束帧仍是默认 100 → 被拒）、再结束帧 142」的顺序填写，最终存下来的是 0–142，生成 Job 也就落到 0–142 而不是 141–142。
+- 修复：
+  - 去掉「起始帧 > 结束帧」的提交拦截（生成 Job 时 `ApplyOutputSettings` 已用 `Min/Max` 归一，顺序无关）；
+  - 提交后把解析后的值 `SetText` 回写文本框，非法输入则恢复为数据里的真实值，保证界面与配置始终一致；
+  - 文本框指针用 `TSharedPtr<TSharedPtr<SEditableTextBox>>` 持有，避免构造期捕获到空指针。
+- 行为：起止两个字段可任意顺序填写，例如先把起始帧改成 141、再改结束帧 142，`ShotData.json` 会保存 141/142，Job 输出 141–142（结束帧内部 +1）。
+- 安装：U100 编辑器（PID 13112）当时正开着占用 DLL，已启动后台任务，等编辑器退出后自动覆盖安装。
+
+## 2026-12-09 记录 #32 — 搜索框增加「清除」按钮
+
+- 编译：UE 5.6，`Test_ProjectsEditor` Win64 Development，`Result: Succeeded`
+- DLL：`UnrealEditor-CGRenderManager.dll` 1,545,216 字节，2026-12-09 19:45:56（SHA256 `DB9974E796F216EE8B659EF0398D5682D02ED2B8F413F4F1A3AAD2426111CB72`）
+- 发布包：`D:\CGRenderManager_Precompiled_5.6.1.zip`，680,255 字节，2026-12-09 19:46:02
+  - SHA256 `C0B160CF60736238D4AC28AC9198164EF9DD75CF6BA1484698612B553B8731F6`；包内 DLL 与本地一致；已覆盖安装到 U100
+- 改动：
+  - `SCGLightingScanAndDetail.cpp`：搜索框右侧新增「清除」按钮（6px 间距、24px 行高内），点击后清空 `LightingActorSearch`、清空输入框文本并 `RebuildLightingActorRows()` 恢复显示全部。
+  - `SCGMainWindow.h`：新增 `LightingActorSearchBox`（`TSharedPtr<SEditableTextBox>`）并补充 `#include "Widgets/Input/SEditableTextBox.h"`。
+- 行为：清除按钮只清搜索词，不改任何角色的可见性状态，不写配置。
+
+## 2026-12-09 记录 #31 — 角色可见性搜索框固定 230×24
+
+- 编译：UE 5.6，`Test_ProjectsEditor` Win64 Development，`Result: Succeeded`
+- DLL：`UnrealEditor-CGRenderManager.dll` 1,541,632 字节，2026-12-09 19:42:39（SHA256 `8722C37E9507F0AEF998AFB04C9FF278698BEF3E420232ADA9EBD024A3AFA8AC`）
+- 发布包：`D:\CGRenderManager_Precompiled_5.6.1.zip`，678,748 字节，2026-12-09 19:42:48
+  - SHA256 `F85825745DBC8FC49C1A775C3A14184B6B2AEBE43796261D447B1D96FE5690F4`；包内 DLL 与本地一致；已覆盖安装到 U100
+- 改动：`Source\CGRenderManager\Private\SCGLightingScanAndDetail.cpp` 的 `MakeLightingActorArea`：搜索框 `SBox` 由 `WidthOverride(160.0f)` 改为 `WidthOverride(230.0f).HeightOverride(24.0f)`。
+
+## 2026-12-09 记录 #30 — 角色可见性搜索框固定为 160px
+
+- 编译：UE 5.6，`Test_ProjectsEditor` Win64 Development，`Result: Succeeded`（编辑器未运行，直接 UBT 构建）
+- DLL：`UnrealEditor-CGRenderManager.dll` 1,541,120 字节，2026-12-09 19:39:54（SHA256 `3FBC7581F91E09E8381683057A1E566E4EA5EFFE6FD99C159A203FBA85649337`）
+- 发布包：`D:\CGRenderManager_Precompiled_5.6.1.zip`，678,775 字节，2026-12-09 19:40:00
+  - SHA256 `F86B7B9C9B7C45C7E86E941A849BA9B8D1E314CE4A5E02B94F137D3B7A70D518`；包内 DLL 与本地一致；已覆盖安装到 U100
+- 改动：`Source\CGRenderManager\Private\SCGLightingScanAndDetail.cpp` 的 `MakeLightingActorArea` 中，`SEditableTextBox` 外套 `SBox`，`WidthOverride(160.0f)`；搜索框不再随面板拉伸，固定 160px，「搜索：」标签与批量按钮位置不变。
+
+## 2026-12-09 记录 #29 — 角色可见性搜索框 + 批量按钮同态高亮
+
+- 编译：UE 5.6，`Test_ProjectsEditor` Win64 Development，`Result: Succeeded`（编辑器未运行，直接 UBT 构建）
+- DLL：`UnrealEditor-CGRenderManager.dll` 1,540,608 字节，2026-12-09 19:32:22（SHA256 `059D7FF8961362FFF549840A7BC5A62E9A89F277B66455B97112816E6168119E`）
+- 发布包：`D:\CGRenderManager_Precompiled_5.6.1.zip`，678,343 字节，2026-12-09 19:32:32
+  - SHA256 `119CD85E040996DD8879F152D6E3B2E13E55CABC562B96D09B405975453FEDFC`；已覆盖安装到 U100（包内 DLL 与本地一致，`Installed=true`，`EngineVersion=5.6.0-43139311+++UE5+Release-5.6`）
+- 改动：
+  - `Source\CGRenderManager\Private\SCGLightingScanAndDetail.cpp`：`MakeLightingActorArea` 重写为「搜索框 + 批量按钮行（独立容器 `LightingActorRowsBox`）+ 角色行」；新增 `RebuildLightingActorRows()`（只重建筛选结果，搜索框不失焦）；搜索为角色名大小写不敏感子串匹配，显示「显示 N / 共 M」；批量按钮只作用于当前筛选结果，筛选结果全部处于同一状态时对应按钮高亮（颜色与单角色四态一致）；单个角色按钮点击后仅重建行区、不再重载整页。
+  - `Source\CGRenderManager\Private\SCGMainWindow.h`：新增 `LightingActorSearch`、`LightingActorRowsBox`、`LightingActorRowsActors` 与 `RebuildLightingActorRows()` 声明；`SelectLightingShot` / `SelectLightingQueue` 切换时清空搜索词。
+  - `README.md`：角色可见性面板说明补充搜索框、筛选范围、批量按钮高亮规则。
+- 行为说明：搜索词不持久化，切换镜头/小队列或重开面板后回到「显示全部」；AOV 面板同样适用（过滤 AOV 角色列表）。
+
 ## 2026-12-08 记录 #28 — 清理排查期诊断代码（干净构建）
 
 - 编译：UE 5.6，`Test_ProjectsEditor` Win64 Development，`Result: Succeeded`（编辑器已关闭）

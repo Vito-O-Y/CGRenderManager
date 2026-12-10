@@ -276,7 +276,10 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotNumberField(const TSharedPtr<FCGRende
 TSharedRef<SWidget> SCGMainWindow::MakeShotFrameField(const TSharedPtr<FCGRenderManagerShot>& Shot, bool bStartFrame)
 {
 	const FText Label = bStartFrame ? LOCTEXT("StartFrameLabel", "起始帧") : LOCTEXT("EndFrameLabel", "结束帧");
-	const FText ValueText = bStartFrame ? FText::AsNumber(Shot->StartFrame) : FText::AsNumber(Shot->EndFrame);
+
+	// 文本框指针用二层 shared 持有：构造时先捕获持有者，运行期再取真实指针，
+	// 这样提交回调里能把「数据里的真实值」写回界面，避免显示值与 Job 实际帧数不一致。
+	TSharedPtr<TSharedPtr<SEditableTextBox>> FrameBoxHolder = MakeShareable(new TSharedPtr<SEditableTextBox>());
 
 	return SNew(SBox)
 		.IsEnabled(Shot->FrameMode == ECGFrameMode::CustomRange)
@@ -288,34 +291,38 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotFrameField(const TSharedPtr<FCGRender
 			]
 			+ SVerticalBox::Slot().AutoHeight()
 			[
-				SNew(SEditableTextBox)
-				.Text(ValueText)
-				.OnTextCommitted_Lambda([this, Shot, bStartFrame](const FText& Text, ETextCommit::Type)
+				SAssignNew(*FrameBoxHolder, SEditableTextBox)
+				.Text(FText::AsNumber(bStartFrame ? Shot->StartFrame : Shot->EndFrame))
+				.OnTextCommitted_Lambda([this, Shot, bStartFrame, FrameBoxHolder](const FText& Text, ETextCommit::Type)
 				{
 					int32 Value = 0;
 					if (!TryParseFrameNumber(Text.ToString(), Value))
 					{
+						// 非法输入：把界面恢复为数据里的值。
+						if (FrameBoxHolder.IsValid() && FrameBoxHolder->IsValid())
+						{
+							(*FrameBoxHolder)->SetText(FText::AsNumber(bStartFrame ? Shot->StartFrame : Shot->EndFrame));
+						}
 						return;
 					}
+
+					// 不拦截「起始帧 > 结束帧」：允许先填其中一边，提交 Job 时统一用 Min/Max 归一；
+					// 拦截会让本次输入被静默丢弃（典型：先填起始帧 141，结束帧还是默认的 100）。
 					if (bStartFrame)
 					{
-						if (Value > Shot->EndFrame)
-						{
-							UE_LOG(LogCGRenderManager, Warning, TEXT("[CGRenderManager] 起始帧不能大于结束帧。"));
-							return;
-						}
 						Shot->StartFrame = Value;
 					}
 					else
 					{
-						if (Value < Shot->StartFrame)
-						{
-							UE_LOG(LogCGRenderManager, Warning, TEXT("[CGRenderManager] 结束帧不能小于起始帧。"));
-							return;
-						}
 						Shot->EndFrame = Value;
 					}
 					SaveShots();
+
+					// 回写一次，顺带去掉前导零等格式差异。
+					if (FrameBoxHolder.IsValid() && FrameBoxHolder->IsValid())
+					{
+						(*FrameBoxHolder)->SetText(FText::AsNumber(Value));
+					}
 				})
 			]
 		];

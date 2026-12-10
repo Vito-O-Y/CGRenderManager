@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Containers/Ticker.h"
 #include "Widgets/SCompoundWidget.h"
+#include "Widgets/Input/SEditableTextBox.h"
 #include "CGShotData.h"
 #include "CGRenderSettingsData.h"
 #include "CGLightingData.h"
@@ -108,6 +109,8 @@ private:
 	TSharedRef<SWidget> MakeLightingArea(const FText& Title, TSharedRef<SWidget> Body, const FString& StateKey);
 	TSharedRef<SWidget> MakeLightingToggleRow(const FString& Label, bool* Value);
 	TSharedRef<SWidget> MakeLightingActorArea(const FCGLightingDetailView& View);
+	/** 重建「角色可见性」的批量按钮行与角色行（按搜索词过滤），搜索框本身不重建，保持输入焦点。 */
+	void RebuildLightingActorRows();
 	TSharedRef<SWidget> MakeLightingFolderArea(const FCGLightingDetailView& View);
 	TSharedRef<SWidget> MakeLightingSublevelArea(const FCGLightingDetailView& View);
 	void SelectLightingShot(int32 ShotIndex);
@@ -203,6 +206,14 @@ private:
 	TSharedPtr<SVerticalBox> LightingShotList;
 	TSharedPtr<SVerticalBox> LightingQueueList;
 	TSharedPtr<SVerticalBox> LightingDetailRoot;
+	/** 角色可见性列表的搜索关键字（不持久化，切换镜头/小队列时清空）。 */
+	FString LightingActorSearch;
+	/** 搜索输入框，供「清除」按钮清空文本。 */
+	TSharedPtr<SEditableTextBox> LightingActorSearchBox;
+	/** 角色行容器：搜索词或角色状态变化时只重建这里，搜索框保持焦点。 */
+	TSharedPtr<SVerticalBox> LightingActorRowsBox;
+	/** 角色行对应的数据数组（由当前详情视图决定，AOV 与非 AOV 指向不同数组）。 */
+	TArray<FCGActorState>* LightingActorRowsActors = nullptr;
 	int32 LightingShotIndex = -1;
 	int32 LightingQueueIndex = -1;
 	TArray<TSharedPtr<FString>> TemplateOptions;

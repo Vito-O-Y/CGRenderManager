@@ -453,6 +453,7 @@ void SCGMainWindow::SelectLightingShot(int32 ShotIndex)
 {
 	LightingShotIndex = ShotIndex;
 	LightingQueueIndex = -1;
+	LightingActorSearch.Reset();
 	RebuildLightingShotList();
 	RebuildLightingQueueList();
 }
@@ -460,6 +461,7 @@ void SCGMainWindow::SelectLightingShot(int32 ShotIndex)
 void SCGMainWindow::SelectLightingQueue(int32 QueueIndex)
 {
 	LightingQueueIndex = QueueIndex;
+	LightingActorSearch.Reset();
 	RebuildLightingQueueList();
 }
 

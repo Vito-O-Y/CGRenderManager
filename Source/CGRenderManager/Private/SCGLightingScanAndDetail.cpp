@@ -640,62 +640,281 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingToggleRow(const FString& Label, b
 		];
 }
 
+namespace
+{
+	/** 角色名是否命中搜索词（大小写不敏感的子串匹配；空搜索词视为全部命中）。 */
+	bool ActorMatchesSearch(const FCGActorState& Actor, const FString& SearchText)
+	{
+		return SearchText.IsEmpty() || Actor.ActorName.Contains(SearchText, ESearchCase::IgnoreCase);
+	}
+
+	/** 各可见性状态在按钮上的高亮色，与单个角色的四态按钮保持一致。 */
+	FLinearColor GetActorStateButtonColor(ECGActorVisibility Visibility)
+	{
+		switch (Visibility)
+		{
+		case ECGActorVisibility::Visible:
+			return FLinearColor(0.16f, 0.38f, 0.32f, 1.0f);
+		case ECGActorVisibility::ShadowOnly:
+			return FLinearColor(0.38f, 0.32f, 0.12f, 1.0f);
+		case ECGActorVisibility::Hidden:
+			return FLinearColor(0.30f, 0.14f, 0.14f, 1.0f);
+		case ECGActorVisibility::Holdout:
+			return FLinearColor(0.18f, 0.26f, 0.45f, 1.0f);
+		default:
+			return FLinearColor::White;
+		}
+	}
+
+	/** 这批角色是否全部处于同一状态；为空或状态混合时返回 false。 */
+	bool ComputeSharedActorState(const TArray<FCGActorState>& Actors, const TArray<int32>& Indices, ECGActorVisibility& OutState)
+	{
+		if (Indices.Num() == 0 || !Actors.IsValidIndex(Indices[0]))
+		{
+			return false;
+		}
+
+		OutState = Actors[Indices[0]].Visibility;
+		for (const int32 Index : Indices)
+		{
+			if (!Actors.IsValidIndex(Index) || Actors[Index].Visibility != OutState)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+}
+
 TSharedRef<SWidget> SCGMainWindow::MakeLightingActorArea(const FCGLightingDetailView& View)
 {
-	TArray<FCGActorState>* ActorsPtr = View.Actors;
+	LightingActorRowsActors = View.Actors;
 	// 兼容旧数据：显示前按名称 A-Z 排序，避免升级后旧列表还是扫描顺序。
-	if (ActorsPtr)
+	if (LightingActorRowsActors)
 	{
-		ActorsPtr->Sort([](const FCGActorState& A, const FCGActorState& B)
+		LightingActorRowsActors->Sort([](const FCGActorState& A, const FCGActorState& B)
 		{
 			return A.ActorName.Compare(B.ActorName, ESearchCase::IgnoreCase) < 0;
 		});
 	}
-	TSharedRef<SVerticalBox> ActorBody = SNew(SVerticalBox);
-	ActorBody->AddSlot().AutoHeight().Padding(10.0f, 3.0f)
+
+	TSharedRef<SVerticalBox> ActorAreaBody = SNew(SVerticalBox);
+
+	// 搜索框：放在面板标题下面、批量按钮上面，只过滤本面板的角色列表。
+	ActorAreaBody->AddSlot().AutoHeight().Padding(10.0f, 3.0f, 10.0f, 3.0f)
+	[
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 6, 0)
+		[
+			SNew(STextBlock)
+			.Text(LOCTEXT("ActorSearchLabel", "搜索："))
+			.ColorAndOpacity(CGRenderManagerStyle::MutedText)
+		]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+		[
+			SNew(SBox)
+			.WidthOverride(230.0f)
+			.HeightOverride(24.0f)
+			[
+				SAssignNew(LightingActorSearchBox, SEditableTextBox)
+				.Text(FText::FromString(LightingActorSearch))
+				.HintText(LOCTEXT("ActorSearchHint", "按角色名筛选，留空显示全部"))
+				.Font(MakeCJKFont(9))
+				.OnTextChanged_Lambda([this](const FText& NewText)
+				{
+					LightingActorSearch = NewText.ToString();
+					RebuildLightingActorRows();
+				})
+			]
+		]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.0f, 0.0f, 0.0f, 0.0f)
+		[
+			SNew(SButton)
+			.ContentPadding(FMargin(8.0f, 2.0f))
+			.Text(LOCTEXT("ActorSearchClear", "清除"))
+			.ToolTipText(LOCTEXT("ActorSearchClearTip", "清空搜索框内容，恢复显示全部角色。"))
+			.OnClicked_Lambda([this]()
+			{
+				LightingActorSearch.Reset();
+				if (LightingActorSearchBox.IsValid())
+				{
+					LightingActorSearchBox->SetText(FText::GetEmpty());
+				}
+				RebuildLightingActorRows();
+				return FReply::Handled();
+			})
+		]
+	];
+
+	// 批量按钮 + 角色行：放独立容器，搜索或状态变化时只重建这里。
+	ActorAreaBody->AddSlot().AutoHeight()
+	[
+		SAssignNew(LightingActorRowsBox, SVerticalBox)
+	];
+
+	RebuildLightingActorRows();
+
+	return MakeLightingArea(View.bAOV ? LOCTEXT("ActorAreaAOV", "角色可见性（AOV）") : LOCTEXT("ActorArea", "角色可见性"), ActorAreaBody, View.bAOV ? TEXT("Lighting.ActorAOV") : TEXT("Lighting.Actor"));
+}
+
+void SCGMainWindow::RebuildLightingActorRows()
+{
+	if (!LightingActorRowsBox.IsValid() || !LightingActorRowsActors)
+	{
+		return;
+	}
+
+	TArray<FCGActorState>& Actors = *LightingActorRowsActors;
+	TArray<int32> VisibleIndices;
+	for (int32 Index = 0; Index < Actors.Num(); ++Index)
+	{
+		if (ActorMatchesSearch(Actors[Index], LightingActorSearch))
+		{
+			VisibleIndices.Add(Index);
+		}
+	}
+
+	// 批量按钮：可见角色是否都处于同一状态；是则对应按钮高亮。
+	ECGActorVisibility SharedState = ECGActorVisibility::Visible;
+	const bool bAllSameState = ComputeSharedActorState(Actors, VisibleIndices, SharedState);
+
+	LightingActorRowsBox->ClearChildren();
+
+	LightingActorRowsBox->AddSlot().AutoHeight().Padding(10.0f, 3.0f)
 	[
 		SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)
-		[ SNew(SButton).Text(LOCTEXT("AllVisible", "全部可见")).OnClicked_Lambda([this, ActorsPtr]() { for (FCGActorState& A : *ActorsPtr) { A.Visibility = ECGActorVisibility::Visible; } SaveLighting(); return FReply::Handled(); }) ]
+		[
+			SNew(SButton)
+			.Text(LOCTEXT("AllVisible", "全部可见"))
+			.ToolTipText(LOCTEXT("AllVisibleTip", "把当前列表（含搜索结果）里的角色全部设为可见；若已全部为可见则按钮高亮。"))
+			.ButtonColorAndOpacity(bAllSameState && SharedState == ECGActorVisibility::Visible ? GetActorStateButtonColor(ECGActorVisibility::Visible) : FLinearColor::White)
+			.OnClicked_Lambda([this, VisibleIndices]()
+			{
+				if (LightingActorRowsActors)
+				{
+					for (const int32 Index : VisibleIndices)
+					{
+						if (LightingActorRowsActors->IsValidIndex(Index))
+						{
+							(*LightingActorRowsActors)[Index].Visibility = ECGActorVisibility::Visible;
+						}
+					}
+					SaveLighting();
+					RebuildLightingActorRows();
+				}
+				return FReply::Handled();
+			})
+		]
 		+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)
-		[ SNew(SButton).Text(LOCTEXT("AllShadow", "全部仅阴影")).OnClicked_Lambda([this, ActorsPtr]() { for (FCGActorState& A : *ActorsPtr) { A.Visibility = ECGActorVisibility::ShadowOnly; } SaveLighting(); return FReply::Handled(); }) ]
+		[
+			SNew(SButton)
+			.Text(LOCTEXT("AllShadow", "全部仅阴影"))
+			.ToolTipText(LOCTEXT("AllShadowTip", "把当前列表（含搜索结果）里的角色全部设为仅阴影；若已全部为仅阴影则按钮高亮。"))
+			.ButtonColorAndOpacity(bAllSameState && SharedState == ECGActorVisibility::ShadowOnly ? GetActorStateButtonColor(ECGActorVisibility::ShadowOnly) : FLinearColor::White)
+			.OnClicked_Lambda([this, VisibleIndices]()
+			{
+				if (LightingActorRowsActors)
+				{
+					for (const int32 Index : VisibleIndices)
+					{
+						if (LightingActorRowsActors->IsValidIndex(Index))
+						{
+							(*LightingActorRowsActors)[Index].Visibility = ECGActorVisibility::ShadowOnly;
+						}
+					}
+					SaveLighting();
+					RebuildLightingActorRows();
+				}
+				return FReply::Handled();
+			})
+		]
 		+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)
-		[ SNew(SButton).Text(LOCTEXT("AllHidden", "全部隐藏")).OnClicked_Lambda([this, ActorsPtr]() { for (FCGActorState& A : *ActorsPtr) { A.Visibility = ECGActorVisibility::Hidden; } SaveLighting(); return FReply::Handled(); }) ]
+		[
+			SNew(SButton)
+			.Text(LOCTEXT("AllHidden", "全部隐藏"))
+			.ToolTipText(LOCTEXT("AllHiddenTip", "把当前列表（含搜索结果）里的角色全部设为完全隐藏；若已全部为完全隐藏则按钮高亮。"))
+			.ButtonColorAndOpacity(bAllSameState && SharedState == ECGActorVisibility::Hidden ? GetActorStateButtonColor(ECGActorVisibility::Hidden) : FLinearColor::White)
+			.OnClicked_Lambda([this, VisibleIndices]()
+			{
+				if (LightingActorRowsActors)
+				{
+					for (const int32 Index : VisibleIndices)
+					{
+						if (LightingActorRowsActors->IsValidIndex(Index))
+						{
+							(*LightingActorRowsActors)[Index].Visibility = ECGActorVisibility::Hidden;
+						}
+					}
+					SaveLighting();
+					RebuildLightingActorRows();
+				}
+				return FReply::Handled();
+			})
+		]
 		+ SHorizontalBox::Slot().AutoWidth()
-		[ SNew(SButton).Text(LOCTEXT("AllHoldout", "全部坚持")).OnClicked_Lambda([this, ActorsPtr]() { for (FCGActorState& A : *ActorsPtr) { A.Visibility = ECGActorVisibility::Holdout; } SaveLighting(); return FReply::Handled(); }) ]
+		[
+			SNew(SButton)
+			.Text(LOCTEXT("AllHoldout", "全部坚持"))
+			.ToolTipText(LOCTEXT("AllHoldoutTip", "把当前列表（含搜索结果）里的角色全部设为坚持（Holdout）；若已全部为坚持则按钮高亮。"))
+			.ButtonColorAndOpacity(bAllSameState && SharedState == ECGActorVisibility::Holdout ? GetActorStateButtonColor(ECGActorVisibility::Holdout) : FLinearColor::White)
+			.OnClicked_Lambda([this, VisibleIndices]()
+			{
+				if (LightingActorRowsActors)
+				{
+					for (const int32 Index : VisibleIndices)
+					{
+						if (LightingActorRowsActors->IsValidIndex(Index))
+						{
+							(*LightingActorRowsActors)[Index].Visibility = ECGActorVisibility::Holdout;
+						}
+					}
+					SaveLighting();
+					RebuildLightingActorRows();
+				}
+				return FReply::Handled();
+			})
+		]
+		+ SHorizontalBox::Slot().FillWidth(1.0f).HAlign(HAlign_Right).VAlign(VAlign_Center)
+		[
+			SNew(STextBlock)
+			.Text(FText::FromString(FString::Printf(TEXT("显示 %d / 共 %d"), VisibleIndices.Num(), Actors.Num())))
+			.Font(MakeCJKFont(8))
+			.ColorAndOpacity(FSlateColor(FLinearColor(0.5f, 0.5f, 0.5f)))
+		]
 	];
-	for (int32 Index = 0; Index < ActorsPtr->Num(); ++Index)
+
+	for (const int32 Index : VisibleIndices)
 	{
-		ActorBody->AddSlot().AutoHeight().Padding(10.0f, 2.0f)
+		const FCGActorState& Actor = Actors[Index];
+		LightingActorRowsBox->AddSlot().AutoHeight().Padding(10.0f, 2.0f)
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
-			[ SNew(STextBlock).Text(FText::FromString((*ActorsPtr)[Index].ActorName)).ColorAndOpacity(FSlateColor(FLinearColor(0.62f, 0.62f, 0.62f))) ]
+			[ SNew(STextBlock).Text(FText::FromString(Actor.ActorName)).ColorAndOpacity(FSlateColor(FLinearColor(0.62f, 0.62f, 0.62f))) ]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(2, 0)
 			[ SNew(SButton)
-				.ButtonColorAndOpacity_Lambda([ActorsPtr, Index]() -> FSlateColor { return (ActorsPtr->IsValidIndex(Index) && (*ActorsPtr)[Index].Visibility == ECGActorVisibility::Visible) ? FSlateColor(FLinearColor(0.16f, 0.38f, 0.32f, 1.0f)) : FSlateColor(FLinearColor::White); })
+				.ButtonColorAndOpacity_Lambda([this, Index]() -> FSlateColor { return (LightingActorRowsActors && LightingActorRowsActors->IsValidIndex(Index) && (*LightingActorRowsActors)[Index].Visibility == ECGActorVisibility::Visible) ? FSlateColor(FLinearColor(0.16f, 0.38f, 0.32f, 1.0f)) : FSlateColor(FLinearColor::White); })
 				.Text(LOCTEXT("VisVisible", "可见"))
-				.OnClicked_Lambda([this, ActorsPtr, Index]() { if (ActorsPtr->IsValidIndex(Index)) { (*ActorsPtr)[Index].Visibility = ECGActorVisibility::Visible; SaveLighting(); } return FReply::Handled(); }) ]
+				.OnClicked_Lambda([this, Index]() { if (LightingActorRowsActors && LightingActorRowsActors->IsValidIndex(Index)) { (*LightingActorRowsActors)[Index].Visibility = ECGActorVisibility::Visible; SaveLighting(); RebuildLightingActorRows(); } return FReply::Handled(); }) ]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(2, 0)
 			[ SNew(SButton)
-				.ButtonColorAndOpacity_Lambda([ActorsPtr, Index]() -> FSlateColor { return (ActorsPtr->IsValidIndex(Index) && (*ActorsPtr)[Index].Visibility == ECGActorVisibility::ShadowOnly) ? FSlateColor(FLinearColor(0.38f, 0.32f, 0.12f, 1.0f)) : FSlateColor(FLinearColor::White); })
+				.ButtonColorAndOpacity_Lambda([this, Index]() -> FSlateColor { return (LightingActorRowsActors && LightingActorRowsActors->IsValidIndex(Index) && (*LightingActorRowsActors)[Index].Visibility == ECGActorVisibility::ShadowOnly) ? FSlateColor(FLinearColor(0.38f, 0.32f, 0.12f, 1.0f)) : FSlateColor(FLinearColor::White); })
 				.Text(LOCTEXT("VisShadow", "仅阴影"))
-				.OnClicked_Lambda([this, ActorsPtr, Index]() { if (ActorsPtr->IsValidIndex(Index)) { (*ActorsPtr)[Index].Visibility = ECGActorVisibility::ShadowOnly; SaveLighting(); } return FReply::Handled(); }) ]
+				.OnClicked_Lambda([this, Index]() { if (LightingActorRowsActors && LightingActorRowsActors->IsValidIndex(Index)) { (*LightingActorRowsActors)[Index].Visibility = ECGActorVisibility::ShadowOnly; SaveLighting(); RebuildLightingActorRows(); } return FReply::Handled(); }) ]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(2, 0)
 			[ SNew(SButton)
-				.ButtonColorAndOpacity_Lambda([ActorsPtr, Index]() -> FSlateColor { return (ActorsPtr->IsValidIndex(Index) && (*ActorsPtr)[Index].Visibility == ECGActorVisibility::Hidden) ? FSlateColor(FLinearColor(0.30f, 0.14f, 0.14f, 1.0f)) : FSlateColor(FLinearColor::White); })
+				.ButtonColorAndOpacity_Lambda([this, Index]() -> FSlateColor { return (LightingActorRowsActors && LightingActorRowsActors->IsValidIndex(Index) && (*LightingActorRowsActors)[Index].Visibility == ECGActorVisibility::Hidden) ? FSlateColor(FLinearColor(0.30f, 0.14f, 0.14f, 1.0f)) : FSlateColor(FLinearColor::White); })
 				.Text(LOCTEXT("VisHidden", "完全隐藏"))
-				.OnClicked_Lambda([this, ActorsPtr, Index]() { if (ActorsPtr->IsValidIndex(Index)) { (*ActorsPtr)[Index].Visibility = ECGActorVisibility::Hidden; SaveLighting(); } return FReply::Handled(); }) ]
+				.OnClicked_Lambda([this, Index]() { if (LightingActorRowsActors && LightingActorRowsActors->IsValidIndex(Index)) { (*LightingActorRowsActors)[Index].Visibility = ECGActorVisibility::Hidden; SaveLighting(); RebuildLightingActorRows(); } return FReply::Handled(); }) ]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(2, 0)
 			[ SNew(SButton)
-				.ButtonColorAndOpacity_Lambda([ActorsPtr, Index]() -> FSlateColor { return (ActorsPtr->IsValidIndex(Index) && (*ActorsPtr)[Index].Visibility == ECGActorVisibility::Holdout) ? FSlateColor(FLinearColor(0.18f, 0.26f, 0.45f, 1.0f)) : FSlateColor(FLinearColor::White); })
+				.ButtonColorAndOpacity_Lambda([this, Index]() -> FSlateColor { return (LightingActorRowsActors && LightingActorRowsActors->IsValidIndex(Index) && (*LightingActorRowsActors)[Index].Visibility == ECGActorVisibility::Holdout) ? FSlateColor(FLinearColor(0.18f, 0.26f, 0.45f, 1.0f)) : FSlateColor(FLinearColor::White); })
 				.Text(LOCTEXT("VisHoldout", "坚持"))
 				.ToolTipText(LOCTEXT("VisHoldoutTip", "对应组件细节面板 Rendering → 坚持（Holdout）：本体透明，保留阴影、反射、间接光。"))
-				.OnClicked_Lambda([this, ActorsPtr, Index]() { if (ActorsPtr->IsValidIndex(Index)) { (*ActorsPtr)[Index].Visibility = ECGActorVisibility::Holdout; SaveLighting(); } return FReply::Handled(); }) ]
+				.OnClicked_Lambda([this, Index]() { if (LightingActorRowsActors && LightingActorRowsActors->IsValidIndex(Index)) { (*LightingActorRowsActors)[Index].Visibility = ECGActorVisibility::Holdout; SaveLighting(); RebuildLightingActorRows(); } return FReply::Handled(); }) ]
 		];
 	}
-
-	return MakeLightingArea(View.bAOV ? LOCTEXT("ActorAreaAOV", "角色可见性（AOV）") : LOCTEXT("ActorArea", "角色可见性"), ActorBody, View.bAOV ? TEXT("Lighting.ActorAOV") : TEXT("Lighting.Actor"));
 }
 
 TSharedRef<SWidget> SCGMainWindow::MakeLightingFolderArea(const FCGLightingDetailView& View)
