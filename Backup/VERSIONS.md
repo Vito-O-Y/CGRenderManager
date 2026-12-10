@@ -3,6 +3,17 @@
 发布路径固定为 `D:\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-10 记录 #35 — UE 5.5 预编译包（v1.0.0）
+
+- 用途：给客户提供 v1.0.0 的 UE 5.5 预编译包。
+- 编译环境：UE_5.5（BuildId 37670630），临时工程 `D:\Test_Projects_55`（复制 Source/Config 与 5.6 工程的插件源码，`EngineAssociation` 5.5）。
+- 编译：`UnrealEditor-CGRenderManager.dll` 1,502,208 字节，2026-12-10 13:01:40，SHA256 `7EDEBF25EA2702AB90661A2BB04F9864C2B640958DECF5F6BA4D80A95A884430`。
+- 打包：`Tools\PackagePrecompiled.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.5" -OutputZip D:\CGRenderManager_Precompiled_5.5.zip`
+  - `CGRenderManager_Precompiled_5.5.zip`，672,661 字节，2026-12-10 13:01:47
+  - SHA256 `F8C20054A34C7492312130EDFB953FA1BD6253CB6586435676EA1667748A83E2`
+  - `.uplugin`：`EngineVersion 5.5.0-37670630+++UE5+Release-5.5`、`Installed: true`，无 pdb。
+- GitHub Release：v1.0.0 tag 的 Release 被 GitHub 不可变规则锁定（无法追加/修改附件），改用 tag `v1.0.1` 承载同一版本内容（标题仍为 v1.0.0），附件含 5.6.1 包、5.5 包与源码包。
+
 ## 2026-12-10 记录 #34 — 源码兼容 UE 5.5（API 版本分支）
 
 - 背景：用户询问源码包能否用于其他 UE 版本。用 UE 5.5 引擎实际编译验证。
