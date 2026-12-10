@@ -3,6 +3,16 @@
 发布路径固定为 `D:\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-10 记录 #34 — 源码兼容 UE 5.5（API 版本分支）
+
+- 背景：用户询问源码包能否用于其他 UE 版本。用 UE 5.5 引擎实际编译验证。
+- 差异：UE 5.6 起 `UMovieSceneTrack::IsEvalDisabled(const bool bInCheckLocal)`、`IsRowEvalDisabled(int32, const bool bInCheckLocal)`；5.5 及更早无该参数。
+- 修改：
+  - `SCGLightingScanAndDetail.cpp` 的 `IsTrackDeactivated` 加 `#if !UE_VERSION_OLDER_THAN(5, 6, 0)` 分支；
+  - `CGEditorHelpers.h` 增加 `#include "Misc/EngineVersionComparison.h"`。
+- 验证：UE 5.5 编译通过（`Test_ProjectsEditor` Win64 Development，DLL 1,502,208 字节）；UE 5.6 编译通过、行为不变。
+- 其他版本：5.4/5.3 本机引擎头文件 `ConcurrentLinearAllocator.h` 在现有 MSVC 工具链下报错（引擎环境问题）；5.7 工程级 BuildSettings 冲突，未验证。README 已新增「引擎版本兼容性」一节。
+
 ## 2026-12-10 记录 #33 — 起始帧/结束帧输入被静默丢弃（配置与界面不一致）
 
 - 编译：UE 5.6，`Test_ProjectsEditor` Win64 Development，`Result: Succeeded`

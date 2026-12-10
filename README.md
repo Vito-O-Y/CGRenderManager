@@ -212,6 +212,13 @@ CGRenderManager/
 3. 右键 `.uproject` 生成项目文件，编译 Editor Target。
 4. 启动 UE，在主工具栏打开 CG Render Manager。
 
+## 引擎版本兼容性
+
+- **已完整验证**：UE **5.6.1**（本仓库发布包使用的版本，`5.6.0-43139311+++UE5+Release-5.6`，Win64）。
+- **源码编译通过**：UE **5.5**。插件里对 API 差异做了版本分支（`#if !UE_VERSION_OLDER_THAN(5, 6, 0)`），主要差异是 UE 5.6 起 `UMovieSceneTrack::IsEvalDisabled` / `IsRowEvalDisabled` 增加了 `bInCheckLocal` 参数。
+- **未验证**：UE 5.4 / 5.3（本机 5.4 引擎自身头文件 `ConcurrentLinearAllocator.h` 在现有 MSVC 工具链下报 `__has_feature` 未定义，属于引擎/工具链环境问题，不是插件问题）；UE 5.7（工程级 `UndefinedIdentifierWarningLevel` 构建配置冲突未验证）。
+- 换引擎版本时请**只用源码包**（不要拷贝预编译包的 `Binaries`），删除 `Binaries/Intermediate` 后重新生成工程文件并编译；`.uplugin` 的源码版本不带 `EngineVersion`/`Installed` 字段，不会锁版本。
+
 ## 打包与分发
 
 源码包 / 预编译包的完整打包流程见 [Tools/PACKAGING.md](Tools/PACKAGING.md)。

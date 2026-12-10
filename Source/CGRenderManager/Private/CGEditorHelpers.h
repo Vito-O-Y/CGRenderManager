@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Misc/EngineVersionComparison.h"
 #include "CGLightingData.h"
 #include "CGRenderSettingsData.h"
 #include "CGOutputSettingsObject.h"

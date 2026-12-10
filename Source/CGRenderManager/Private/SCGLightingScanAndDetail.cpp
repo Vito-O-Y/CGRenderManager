@@ -194,6 +194,7 @@ namespace
 	/**
 	 * 该轨道是否已「停用并禁用评估」：
 	 * 轨道级停用（整条轨道）或所有段所在行都被停用时，这条轨道不参与求值。
+	 * 注：UE 5.6 起 IsEvalDisabled/IsRowEvalDisabled 增加了 bInCheckLocal 参数，5.5 及更早没有。
 	 */
 	bool IsTrackDeactivated(const UMovieSceneTrack* Track)
 	{
@@ -202,14 +203,27 @@ namespace
 			return true;
 		}
 
+#if !UE_VERSION_OLDER_THAN(5, 6, 0)
 		if (Track->IsEvalDisabled(/*bInCheckLocal=*/true))
+#else
+		if (Track->IsEvalDisabled())
+#endif
 		{
 			return true;
 		}
 
 		for (const UMovieSceneSection* Section : Track->GetAllSections())
 		{
-			if (Section && !Track->IsRowEvalDisabled(Section->GetRowIndex(), /*bInCheckLocal=*/true))
+			if (!Section)
+			{
+				continue;
+			}
+#if !UE_VERSION_OLDER_THAN(5, 6, 0)
+			const bool bRowEvalDisabled = Track->IsRowEvalDisabled(Section->GetRowIndex(), /*bInCheckLocal=*/true);
+#else
+			const bool bRowEvalDisabled = Track->IsRowEvalDisabled(Section->GetRowIndex());
+#endif
+			if (!bRowEvalDisabled)
 			{
 				return false;
 			}
