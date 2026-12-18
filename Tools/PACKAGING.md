@@ -1,4 +1,4 @@
-﻿# CGRenderManager 打包与分发说明
+# CGRenderManager 打包与分发说明
 
 > 本文件记录插件的两种打包方式。后续按此流程执行即可。
 
@@ -179,3 +179,12 @@ CompatibleWith = 主.次.0-兼容Changelist+分支名
   - 需要排查问题时可以**只读**查看它的日志（`D:\bug\U100\Saved\Logs`），但不得写入任何文件。
 - 一句话总结：**代码只改 `D:\Plugin_Develop\Test_Projects\Plugins\CGRenderManager`，发只发 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，U100 只读不写。**
 
+## 七、Git 本地提交约定（重要）
+
+用户于 2026-12-18 明确要求，之后固定执行：
+
+- **每次修改完源代码并打包完，都要在插件仓库（`D:\Plugin_Develop\Test_Projects\Plugins\CGRenderManager`）做一次 Git 本地提交**：
+  `git add -A` → `git commit -m "..."`；提交信息写清对应的记录号与改动摘要。
+- **只提交到本地，不碰 GitHub**：不 `push`、不 `fetch` / `pull`，不在远程打 tag，不建/改 Release，不改 remote 配置。
+  本地 `main` 会领先 `origin/main`，这是预期状态；需要时用户会另外指定推送。
+- 仅做本地提交前，先 `git status` 确认工作区里的改动都是本次源码/文档/版本记录的改动。
