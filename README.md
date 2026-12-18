@@ -79,6 +79,10 @@ CG影视渲染分层管理工具 —— 面向 UE 5.5+ 的原生 Movie Render Qu
     - **自发光通道**：扫描（以及每次重建面板）时读取「材质参数集」里所有名字以 `Emissive` 开头（大小写不敏感）的标量参数，每个参数生成一个「自发光通道」固定层（勾选状态按参数名保留，新通道默认不勾选）。换材质参数集或参数变动后自动增删对应的层。旧数据的 `Emissive00` 改名为 `EmissiveAll` 并保留勾选，`Emissive01` 删除。
     - **AOV 固定层**：**AOV / AOV1 / AOV2 / AOV3**（默认只开 AOV）；**ID 固定层**：**ID1 / ID2 / ID3 / ID4**（默认只开 ID1）。
     - 固定层与扫描子文件夹的开关**默认不勾选**；Color 下的子文件夹默认勾选。
+    - **名字归类（灯光层）**（只属于 Lumen / 路径追踪，面板最下方独立的 `SExpandableArea`）：按「名字前缀 → 目标灯光层」的规则，把名字匹配前缀的**灯**（`ALight`：点光 / 聚光 / 矩形光 / 平行光，以及 `ASkyLight` 天光）也算进目标灯光层 —— 即使它挂在角色插槽上、已经不在 `_Light/<层>/` 文件夹里（那种灯文件夹扫描扫不到）。前缀同时比对 `ActorLabel` 与对象名，不区分大小写、按开头匹配；同一盏灯可被多条规则归入多个层，也仍属于它原来所在的文件夹层。规则行是 `前缀输入框 → 目标层下拉 → 删除`，「添加规则」默认指向第一个普通灯光层；目标层只能选现有普通灯光层（固定层 Color / EmissiveAll / 自发光通道不能当目标）。改动（提交前缀 / 选层 / 删除）后立即保存并重扫关卡，层列表马上反映规则。
+      - 扫描：被规则命中的灯计入目标层的 `ActorCount`；目标层没有任何文件夹成员时按规则把这一层建出来（大文件夹取该灯原来所在的 `_Light` 大文件夹）。
+      - 提交渲染：普通灯光层按「文件夹匹配 **或** 名字前缀规则归入目标层」显示（`UCGFolderIsolationSetting::LightNameRules`）；Color 层以勾选的子文件夹为目标层，规则归入这些目标层的灯也跟着显示；EmissiveAll 与自发光通道层照旧隐藏全部灯光层物件（包括命中名字规则的灯）；AOV / ID 队列不做灯光隔离，也不使用名字规则。
+      - 数据：写在 `LightingData.json` 每个小队列的 `LightNameRules: [{NamePrefix, LayerName}]`（旧数据缺省为空，不需要迁移）。
 
 - 顶部：**重新加载**（保存是自动的，改动即落盘）；**扫描关卡/定序器** 位于灯光拆解面板右上角。
 - **实时同步**：镜头管理页新增 / 删除 / 改名镜头后，灯光拆解页的镜头与小队列列表立即刷新，无需重新加载。
@@ -132,7 +136,7 @@ CG影视渲染分层管理工具 —— 面向 UE 5.5+ 的原生 Movie Render Qu
 | 设置类 | 作用 |
 |---|---|
 | `UCGSublevelVisibilitySetting` | 子关卡开关：**勾选 = 固定加载**（`ULevelStreamingAlwaysLoaded`），**取消 = 蓝图流送**（`ULevelStreamingDynamic`）；渲染世界的流送列表里没有的子关卡，按扫描记录的完整包路径兜底加载 |
-| `UCGFolderIsolationSetting` | 文件夹隔离：按灯光层隐藏其它 `_Light/子文件夹` 里的演员；Color 用勾选的子文件夹，EmissiveAll 与自发光通道层全隐藏；**直接放在 `_Light` 根下（没有子文件夹）的演员不参与隔离，始终可见**；层文件夹本身以 `_Light` 结尾（如 `character_light/env_Light`）时照常参与隔离 |
+| `UCGFolderIsolationSetting` | 文件夹隔离：按灯光层隐藏其它 `_Light/子文件夹` 里的演员；Color 用勾选的子文件夹，EmissiveAll 与自发光通道层全隐藏；**直接放在 `_Light` 根下（没有子文件夹）的演员不参与隔离，始终可见**；层文件夹本身以 `_Light` 结尾（如 `character_light/env_Light`）时照常参与隔离；**名字前缀规则**命中的灯（`ALight` / `ASkyLight`，比对 ActorLabel 与对象名，不区分大小写前缀匹配）即使不在 `_Light` 文件夹里也算目标灯光层的物件，普通灯光层与 Color 层（按勾选的目标层）会把它显示出来，其它层照常隐藏它 |
 | `UCGCharacterVisibilitySetting` | 角色可见性：可见 / 仅阴影 / 隐藏 / 坚持（Holdout），作用于骨骼网格 / Groom / 静态网格 / GeometryCache 组件。四态只改**角色自身组件**的可见性（`SetVisibility(..., NoPropagation)`），不向 AttachChildren 传播：挂在角色插槽上的灯等子组件保持各自状态，不会被连带隐藏 / 显示；其它附着子 Actor 也不再跟随角色四态 |
 
 > **坚持（Holdout）**：直接写组件的 `bHoldout`（Actor 细节面板 Rendering → 坚持），本体渲染黑色且 alpha 为 0，阴影、反射、间接光保留。需要项目设置开启 **Alpha Output**；延迟渲染还需要 **Support Primitive Alpha Holdout**，否则不生效。

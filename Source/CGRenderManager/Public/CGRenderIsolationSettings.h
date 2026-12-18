@@ -3,6 +3,7 @@
 #include "Containers/Ticker.h"
 #include "CoreMinimal.h"
 #include "MoviePipelineSetting.h"
+#include "CGLightingData.h"
 #include "CGRenderIsolationSettings.generated.h"
 
 class UMoviePipeline;
@@ -58,6 +59,8 @@ public:
 	UPROPERTY() TArray<FString> TargetFolders;
 	UPROPERTY() TArray<FString> CandidateFolders;
 	UPROPERTY() ECGFolderIsolationMode Mode = ECGFolderIsolationMode::Normal;
+	/** 按名字前缀归类灯光的规则（ActorLabel / 对象名前缀 → 归入的灯光层）。 */
+	UPROPERTY() TArray<FCGLightNameRule> LightNameRules;
 
 	virtual FText GetDisplayText() const override { return NSLOCTEXT("CGRenderManager", "FolderIso", "文件夹隔离渲染"); }
 	virtual bool IsValidOnShots() const override { return false; }

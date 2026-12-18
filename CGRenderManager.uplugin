@@ -1,7 +1,7 @@
 ﻿{
 	"FileVersion": 3,
-	"Version": 105,
-	"VersionName": "1.0.5",
+	"Version": 106,
+	"VersionName": "1.0.6",
 	"FriendlyName": "CG Render Manager",
 	"Description": "CG影视渲染分层管理工具 - UE原生Movie Render Queue前置分层管理工具。",
 	"Icons": {

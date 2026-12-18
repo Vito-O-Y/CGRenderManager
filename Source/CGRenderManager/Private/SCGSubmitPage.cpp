@@ -304,6 +304,30 @@ void SCGMainWindow::ApplyIsolationSettings(UMoviePipelinePrimaryConfig* Config, 
 	{
 		FolderSetting->CandidateFolders.Reset();
 		FolderSetting->TargetFolders.Reset();
+		FolderSetting->LightNameRules.Reset();
+		for (const FCGLightNameRule& Rule : SmallQueue.LightNameRules)
+		{
+			const FString Prefix = Rule.NamePrefix.TrimStartAndEnd();
+			const FString WantedLayer = Rule.LayerName.TrimStartAndEnd();
+			if (Prefix.IsEmpty() || WantedLayer.IsEmpty() || IsReservedLightLayerName(WantedLayer, SmallQueue.EmissiveChannels))
+			{
+				continue;
+			}
+			// 层名归并到已有普通层名的大小写写法（与扫描建层的归并规则一致）。
+			FString LayerName = WantedLayer;
+			for (const FCGLightFolderState& Folder : SmallQueue.LightFolders)
+			{
+				if (Folder.Kind == ECGLightLayerKind::Normal && Folder.ActorCount != 0 && Folder.FolderName.Equals(WantedLayer, ESearchCase::IgnoreCase))
+				{
+					LayerName = Folder.FolderName;
+					break;
+				}
+			}
+			FCGLightNameRule CleanRule;
+			CleanRule.NamePrefix = Prefix;
+			CleanRule.LayerName = LayerName;
+			FolderSetting->LightNameRules.Add(CleanRule);
+		}
 		for (const FCGLightFolderState& Folder : SmallQueue.LightFolders)
 		{
 			// 空子文件夹（扫描到 0 个 Actor）不参与隔离。
@@ -366,9 +390,9 @@ void SCGMainWindow::ApplyIsolationSettings(UMoviePipelinePrimaryConfig* Config, 
 	if (FolderSetting != nullptr)
 	{
 		UE_LOG(LogCGRenderManager, Log,
-			TEXT("[CGRenderManager] 隔离配置：%s / %s，模式 %d，目标 [%s]，子关卡 %d，角色 %d。"),
+			TEXT("[CGRenderManager] 隔离配置：%s / %s，模式 %d，目标 [%s]，名字归类规则 %d 条，子关卡 %d，角色 %d。"),
 			*SmallQueue.QueueName, *LightFolder.FolderName, static_cast<int32>(FolderSetting->Mode),
-			*FString::Join(FolderSetting->TargetFolders, TEXT(",")), SublevelCount, CharCount);
+			*FString::Join(FolderSetting->TargetFolders, TEXT(",")), FolderSetting->LightNameRules.Num(), SublevelCount, CharCount);
 	}
 	else
 	{

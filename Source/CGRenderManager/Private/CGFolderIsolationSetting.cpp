@@ -68,10 +68,12 @@ void UCGFolderIsolationSetting::CollectHidden(UWorld* World)
 
 			++ScannedActorCount;
 
-			// 只有「_Light/子文件夹」里的物件参与灯光层隔离；
+			// 只有「_Light/子文件夹」里的物件，或名字命中名字归类规则的灯光，才参与灯光层隔离；
 			// 直接放在 _Light 根下（没有子文件夹）的物件不是灯光层，保持可见。
 			const FString Folder = Actor->GetFolderPath().ToString();
-			if (!IsLightLayerFolderPath(Folder))
+			const bool bFolderLayer = IsLightLayerFolderPath(Folder);
+			const bool bNameRuleLight = ActorMatchesAnyLightNameRule(Actor, LightNameRules);
+			if (!bFolderLayer && !bNameRuleLight)
 			{
 				// 诊断：路径里看起来有 _Light 却没被识别（结尾多空格、_Light1、_灯光 等），
 				// 这类命名会让整个灯光层绕过隔离（表现为「全部灯光都渲染」）。
@@ -96,7 +98,13 @@ void UCGFolderIsolationSetting::CollectHidden(UWorld* World)
 				bHide = true;
 				for (const FString& Target : TargetFolders)
 				{
-					if (!Target.IsEmpty() && FolderMatchesTarget(Folder, Target))
+					if (Target.IsEmpty())
+					{
+						continue;
+					}
+					// 文件夹匹配照旧；名字命中「目标层」的前缀规则也算进这一层。
+					if ((bFolderLayer && FolderMatchesTarget(Folder, Target))
+						|| ActorMatchesLightNameRule(Actor, LightNameRules, Target))
 					{
 						bHide = false;
 						break;
@@ -150,9 +158,9 @@ void UCGFolderIsolationSetting::RefreshWorld()
 
 		LastLoggedHiddenCount = HiddenActors.Num();
 		UE_LOG(LogCGRenderManager, Log,
-			TEXT("[CGRenderManager] 文件夹隔离：作用世界 = %s，关卡 %d，演员 %d（其中 _Light 子层 %d），目标 [%s]，隐藏 %d 个。"),
+			TEXT("[CGRenderManager] 文件夹隔离：作用世界 = %s，关卡 %d，演员 %d（其中 _Light 子层 %d），目标 [%s]，名字规则 %d 条，隐藏 %d 个。"),
 			*DescribeIsolationWorld(World), World->GetLevels().Num(), ScannedActorCount, ScannedLightActorCount,
-			*FString::Join(TargetFolders, TEXT(",")), HiddenActors.Num());
+			*FString::Join(TargetFolders, TEXT(",")), LightNameRules.Num(), HiddenActors.Num());
 	}
 	else if (HiddenActors.Num() == 0 || (++CollectTickCounter % 60) == 0)
 	{

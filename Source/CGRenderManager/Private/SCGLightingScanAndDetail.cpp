@@ -105,6 +105,80 @@ void SCGMainWindow::ScanSublevelsAndFolders(UWorld* SceneWorld, FCGSmallQueue& Q
 		}
 	}
 
+	// 按名字前缀归类：名字命中规则的灯（ActorLabel 或对象名，不区分大小写）也算进规则指定的灯光层。
+	// 放在第二遍：让全部 _Light 子文件夹层先登记好，规则按已有的层名（大小写不敏感）归并；
+	// 目标层没有任何文件夹成员时（灯全被挂到角色上、已经不在 _Light 文件夹里），用规则把这一层建出来。
+	int32 RuleLayerCount = 0;
+	if (Queue.LightNameRules.Num() > 0)
+	{
+		for (TActorIterator<AActor> It(SceneWorld); It; ++It)
+		{
+			AActor* Actor = *It;
+			if (!Actor || !IsLightActorForNameRule(Actor))
+			{
+				continue;
+			}
+
+			TArray<TPair<FString, FString>> ActorLayers;
+			const FString FolderPath = Actor->GetFolderPath().ToString();
+			if (IsLightFolderPath(FolderPath))
+			{
+				GetLightFolderLayers(FolderPath, ActorLayers);
+			}
+
+			// 已经被文件夹归进这些层的，不重复计数。
+			TArray<FString> CountedLayers;
+			for (const TPair<FString, FString>& Layer : ActorLayers)
+			{
+				CountedLayers.Add(Layer.Value);
+			}
+
+			for (const FCGLightNameRule& Rule : Queue.LightNameRules)
+			{
+				if (!LightNameMatchesPrefix(Actor, Rule.NamePrefix))
+				{
+					continue;
+				}
+
+				const FString WantedLayer = Rule.LayerName.TrimStartAndEnd();
+				if (WantedLayer.IsEmpty() || IsReservedLightLayerName(WantedLayer, Queue.EmissiveChannels))
+				{
+					// 固定层（Color / EmissiveAll / 自发光通道）不能当普通灯光层的归类目标。
+					continue;
+				}
+
+				// 归并到已有层名的大小写写法；没有就新建这一层。
+				FString TargetLayer;
+				bool bLayerExists = false;
+				for (const TPair<FString, FString>& Known : LayerParents)
+				{
+					if (Known.Key.Equals(WantedLayer, ESearchCase::IgnoreCase))
+					{
+						TargetLayer = Known.Key;
+						bLayerExists = true;
+						break;
+					}
+				}
+				if (!bLayerExists)
+				{
+					TargetLayer = WantedLayer;
+					LayerParents.Add(TargetLayer, ActorLayers.Num() > 0 ? ActorLayers[0].Key : FString());
+					++RuleLayerCount;
+				}
+
+				const bool bAlreadyCounted = CountedLayers.ContainsByPredicate([&TargetLayer](const FString& Name)
+				{
+					return Name.Equals(TargetLayer, ESearchCase::IgnoreCase);
+				});
+				if (!bAlreadyCounted)
+				{
+					++LayerActorCounts.FindOrAdd(TargetLayer);
+					CountedLayers.Add(TargetLayer);
+				}
+			}
+		}
+	}
+
 	// 同步：普通文件夹按本次扫描重建（保留已勾选、刷新大文件夹名），移除已不存在的文件夹；
 	// 固定层（Color / EmissiveAll / 自发光通道）的状态从旧数据保留。
 	// 按名称排序，保证多次扫描后列表顺序稳定（TMap 的迭代顺序不固定）。
@@ -146,11 +220,14 @@ void SCGMainWindow::ScanSublevelsAndFolders(UWorld* SceneWorld, FCGSmallQueue& Q
 	TSet<FString> BigFolders;
 	for (const TPair<FString, FString>& Pair : LayerParents)
 	{
-		BigFolders.Add(Pair.Value);
+		if (!Pair.Value.IsEmpty())
+		{
+			BigFolders.Add(Pair.Value);
+		}
 	}
 	UE_LOG(LogCGRenderManager, Display,
-		TEXT("[CGRenderManager] 灯光子文件夹：大文件夹 %d 个，子文件夹 %d 个（无 Actor 的子文件夹不显示）。"),
-		BigFolders.Num(), LayerActorCounts.Num());
+		TEXT("[CGRenderManager] 灯光子文件夹：大文件夹 %d 个，子文件夹 %d 个（含按名字前缀归类新建 %d 个；无 Actor 的子文件夹不显示）。"),
+		BigFolders.Num(), LayerActorCounts.Num(), RuleLayerCount);
 }
 
 namespace
@@ -1100,6 +1177,175 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingFolderArea(const FCGLightingDetai
 	return MakeLightingArea(FolderAreaTitle, FolderBody, FolderAreaKey);
 }
 
+TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue)
+{
+	const int32 RuleCount = Queue.LightNameRules.Num();
+
+	// 目标灯光层候选：现有的普通灯光层（有 Actor 的）。
+	TSharedPtr<TArray<TSharedPtr<FString>>> LayerOptions = MakeShared<TArray<TSharedPtr<FString>>>();
+	for (const FCGLightFolderState& Folder : Queue.LightFolders)
+	{
+		if (Folder.Kind == ECGLightLayerKind::Normal && Folder.ActorCount != 0)
+		{
+			LayerOptions->Add(MakeShared<FString>(Folder.FolderName));
+		}
+	}
+
+	TSharedRef<SVerticalBox> RuleBody = SNew(SVerticalBox);
+	RuleBody->AddSlot().AutoHeight().Padding(10.0f, 2.0f)
+	[
+		SNew(STextBlock)
+		.Text(LOCTEXT("LightNameRuleHint", "名字以指定前缀开头的灯（点光 / 聚光 / 矩形光 / 平行光 / 天光）也算进目标灯光层——就算它挂在角色上、不在该层的 _Light 文件夹里。前缀同时比对 ActorLabel 与对象名，不区分大小写；同一盏灯可以被多条规则归入多个层。规则改动后会自动重扫灯光层。"))
+		.Font(MakeCJKFont(8))
+		.ColorAndOpacity(FSlateColor(FLinearColor(0.5f, 0.5f, 0.5f)))
+		.AutoWrapText(true)
+	];
+
+	if (RuleCount == 0)
+	{
+		RuleBody->AddSlot().AutoHeight().Padding(10.0f, 4.0f)
+		[
+			SNew(STextBlock)
+			.Text(LOCTEXT("LightNameRuleEmpty", "还没有归类规则。"))
+			.Font(MakeCJKFont(8))
+			.ColorAndOpacity(CGRenderManagerStyle::MutedText)
+		];
+	}
+
+	for (int32 RuleIndex = 0; RuleIndex < RuleCount; ++RuleIndex)
+	{
+		RuleBody->AddSlot().AutoHeight().Padding(10.0f, 2.0f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(0.42f).VAlign(VAlign_Center).Padding(0.0f, 0.0f, 4.0f, 0.0f)
+			[
+				SNew(SEditableTextBox)
+				.Text(FText::FromString(Queue.LightNameRules[RuleIndex].NamePrefix))
+				.HintText(LOCTEXT("LightNameRulePrefixHint", "名字前缀"))
+				.ToolTipText(LOCTEXT("LightNameRulePrefixTip", "灯的 ActorLabel 或对象名以这个前缀开头（不区分大小写）就命中。"))
+				.Font(MakeCJKFont(8))
+				.OnTextCommitted_Lambda([this, RuleIndex](const FText& Text, ETextCommit::Type)
+				{
+					FCGSmallQueue* Selected = GetSelectedQueue();
+					if (Selected && Selected->LightNameRules.IsValidIndex(RuleIndex))
+					{
+						const FString Prefix = Text.ToString().TrimStartAndEnd();
+						if (Selected->LightNameRules[RuleIndex].NamePrefix != Prefix)
+						{
+							Selected->LightNameRules[RuleIndex].NamePrefix = Prefix;
+							RefreshAfterLightNameRuleChanged();
+						}
+					}
+				})
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 4.0f, 0.0f)
+			[
+				SNew(STextBlock)
+				.Text(LOCTEXT("LightNameRuleArrow", "归入"))
+				.Font(MakeCJKFont(8))
+			]
+			+ SHorizontalBox::Slot().FillWidth(0.43f).VAlign(VAlign_Center).Padding(0.0f, 0.0f, 4.0f, 0.0f)
+			[
+				SNew(SComboBox<TSharedPtr<FString>>)
+				.OptionsSource(LayerOptions.Get())
+				.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item)
+				{
+					return SNew(STextBlock).Text(FText::FromString(Item.IsValid() ? *Item : FString())).Font(MakeCJKFont(8));
+				})
+				.OnSelectionChanged_Lambda([this, RuleIndex, LayerOptions](TSharedPtr<FString> Item, ESelectInfo::Type)
+				{
+					if (!Item.IsValid())
+					{
+						return;
+					}
+					FCGSmallQueue* Selected = GetSelectedQueue();
+					if (Selected && Selected->LightNameRules.IsValidIndex(RuleIndex) && Selected->LightNameRules[RuleIndex].LayerName != *Item)
+					{
+						Selected->LightNameRules[RuleIndex].LayerName = *Item;
+						RefreshAfterLightNameRuleChanged();
+					}
+				})
+				[
+					SNew(STextBlock)
+					.Font(MakeCJKFont(8))
+					.Text_Lambda([this, RuleIndex]()
+					{
+						const FCGSmallQueue* Selected = GetSelectedQueue();
+						if (Selected && Selected->LightNameRules.IsValidIndex(RuleIndex) && !Selected->LightNameRules[RuleIndex].LayerName.IsEmpty())
+						{
+							return FText::FromString(Selected->LightNameRules[RuleIndex].LayerName);
+						}
+						return LOCTEXT("LightNameRulePickLayer", "选择灯光层");
+					})
+				]
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				SNew(SButton)
+				.Text(LOCTEXT("LightNameRuleRemove", "删除"))
+				.OnClicked_Lambda([this, RuleIndex]()
+				{
+					FCGSmallQueue* Selected = GetSelectedQueue();
+					if (Selected && Selected->LightNameRules.IsValidIndex(RuleIndex))
+					{
+						Selected->LightNameRules.RemoveAt(RuleIndex);
+						RefreshAfterLightNameRuleChanged();
+					}
+					return FReply::Handled();
+				})
+			]
+		];
+	}
+
+	RuleBody->AddSlot().AutoHeight().Padding(10.0f, 4.0f, 10.0f, 6.0f)
+	[
+		SNew(SButton)
+		.Text(LOCTEXT("LightNameRuleAdd", "添加规则"))
+		.ToolTipText(LOCTEXT("LightNameRuleAddTip", "新增一条规则：名字匹配前缀的灯 → 目标灯光层。目标层从现有灯光层里选。"))
+		.OnClicked_Lambda([this]()
+		{
+			FCGSmallQueue* Selected = GetSelectedQueue();
+			if (Selected)
+			{
+				FCGLightNameRule& NewRule = Selected->LightNameRules.AddDefaulted_GetRef();
+				// 默认指向第一个普通灯光层，省一步选择。
+				for (const FCGLightFolderState& Folder : Selected->LightFolders)
+				{
+					if (Folder.Kind == ECGLightLayerKind::Normal && Folder.ActorCount != 0)
+					{
+						NewRule.LayerName = Folder.FolderName;
+						break;
+					}
+				}
+				SaveLighting();
+				RebuildLightingDetail();
+			}
+			return FReply::Handled();
+		})
+	];
+
+	return MakeLightingArea(LOCTEXT("LightNameRuleAreaTitle", "名字归类（灯光层）"), RuleBody, TEXT("Lighting.NameRules"));
+}
+
+void SCGMainWindow::RefreshAfterLightNameRuleChanged()
+{
+	FCGSmallQueue* Queue = GetSelectedQueue();
+	if (!Queue)
+	{
+		return;
+	}
+	SaveLighting();
+	if (!Queue->Level.IsNull())
+	{
+		// 立即重扫：按新规则把灯光层建出来 / 更新计数（OnScanLightingClicked 内部会保存并重建详情面板）。
+		OnScanLightingClicked();
+	}
+	else
+	{
+		RebuildLightingDetail();
+	}
+}
+
 TSharedRef<SWidget> SCGMainWindow::MakeLightingSublevelArea(const FCGLightingDetailView& View)
 {
 	TArray<FCGSublevelState>* SublevelsPtr = View.Sublevels;
@@ -1160,6 +1406,14 @@ void SCGMainWindow::RebuildLightingDetail()
 		+ SHorizontalBox::Slot().FillWidth(0.35f).Padding(4, 0, 0, 0)
 		[ MakeLightingSublevelArea(View) ]
 	];
+
+	if (!View.bAOV && !View.bID)
+	{
+		LightingDetailRoot->AddSlot().AutoHeight().Padding(0, 8, 0, 0)
+		[
+			MakeLightingNameRuleArea(*Queue)
+		];
+	}
 }
 
 

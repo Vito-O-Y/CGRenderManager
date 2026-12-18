@@ -3,6 +3,21 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-18 记录 #48 — 名字归类规则：按名字前缀把灯算进指定灯光层
+
+- 需求（用户 m09509 / m09510）：按「名字里带某个前缀的灯也算进某层」的逻辑添加匹配规则。
+- 数据（`CGLightingData.h`）：新增 `FCGLightNameRule { NamePrefix, LayerName }`；`FCGSmallQueue::LightNameRules`（写入 `LightingData.json`，旧数据缺省为空）。
+- 匹配（`CGEditorHelpers.h`）：`IsLightActorForNameRule`（`ALight` 点光 / 聚光 / 矩形光 / 平行光 + `ASkyLight` 天光）、`LightNameMatchesPrefix`（`GetActorLabel()` 或 `GetName()` 不区分大小写、StartsWith）、`ActorMatchesLightNameRule` / `ActorMatchesAnyLightNameRule`、`IsReservedLightLayerName`（Color / EmissiveAll / 自发光通道不能当目标）。
+- 扫描（`SCGLightingScanAndDetail.cpp::ScanSublevelsAndFolders`）：第二遍扫描灯，命中规则的灯按目标层（大小写不敏感归并到已有层名）计入 `ActorCount`；目标层没有任何文件夹成员时按规则新建这一层（大文件夹取该灯原来的 `_Light` 大文件夹）；同一盏灯已被文件夹计入同一层时不重复计数，可被多条规则归入多个层。日志补充新建层数。
+- 运行时（`CGRenderIsolationSettings.h` / `CGFolderIsolationSetting.cpp`）：`UCGFolderIsolationSetting::LightNameRules`；`CollectHidden` 里 `bFolderLayer = IsLightLayerFolderPath(Folder)`、`bNameRuleLight = ActorMatchesAnyLightNameRule(...)`，任一成立即算灯光层物件（参与隐藏判定）；普通 / Color 模式目标层匹配 = 文件夹匹配 **或** `ActorMatchesLightNameRule(Actor, LightNameRules, Target)`；EmissiveAll / 自发光通道模式照旧全隐藏。
+- 提交（`SCGSubmitPage.cpp::ApplyIsolationSettings`）：把规则去空、过滤固定层、层名归并后写入 `FolderSetting->LightNameRules`；日志补充规则条数。
+- UI（`SCGLightingScanAndDetail.cpp::MakeLightingNameRuleArea` / `SCGMainWindow.h`）：Lumen / 路径追踪模板在灯光拆解面板底部新增可折叠区「名字归类（灯光层）」——每行「前缀输入框 → 归入 → 目标灯光层下拉 → 删除」，「添加规则」默认指向第一个普通灯光层；目标层为现有普通灯光层（有 Actor）的下拉。提交前缀 / 选层 / 删除后 `RefreshAfterLightNameRuleChanged`：保存，关卡已指定就立即调用 `OnScanLightingClicked` 重扫并重建详情。
+- 兼容：AOV / ID 不显示、不使用规则；旧 `LightingData.json` 无需迁移。
+- 版本：1.0.5 → 1.0.6（Version 106，打包脚本自增）。
+- 编译：`Build.bat Test_ProjectsEditor Win64 Development` 成功（21 action，50.77 秒）；DLL 1,601,024 B（2026-12-18 18:16:46），SHA256 `8B5BA12513DD2A65AD917E5D3B65CCCB7F9C13587984DB93FE159553F959C1E5`。
+- 发布包：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，719,414 B（18:17:01），SHA256 `EE5A1AA5EDC802008A7F6D3793B8A61320E0AD31D17A2DB4B54882EA4017D90A`；60 项，不含 Backup；包内 DLL 哈希一致，`uplugin` VersionName=1.0.6 / Version=106 / Installed=true / EngineVersion=5.6.0-43139311+++UE5+Release-5.6。
+- 备注：未改动 `D:\bug\U100`；未触碰 GitHub；未在编辑器中实际运行验证。
+
 ## 2026-12-18 记录 #47 — 角色四态不再向 AttachChildren 传播可见性（方案 1：改 5 处布尔值）
 
 - 需求（用户 m09440）：方案 1 —— 只改 5 处布尔值，让四态（可见 / 仅阴影 / 隐藏 / 坚持）只作用于角色自身组件，挂在角色插槽上的灯不再被连带隐藏 / 显示。

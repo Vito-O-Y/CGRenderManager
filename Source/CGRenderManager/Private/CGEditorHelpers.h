@@ -11,6 +11,9 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Materials/MaterialParameterCollection.h"
+#include "GameFramework/Actor.h"
+#include "Engine/Light.h"
+#include "Engine/SkyLight.h"
 
 CGRENDERMANAGER_API DECLARE_LOG_CATEGORY_EXTERN(LogCGRenderManager, Log, All);
 
@@ -439,6 +442,87 @@ inline bool FolderMatchesTarget(const FString& Folder, const FString& Target)
 	for (const FString& Segment : Segments)
 	{
 		if (Segment.Equals(Target, ESearchCase::IgnoreCase))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/** 名字前缀规则里，该演员是否算「灯」（点光 / 聚光 / 矩形光 / 平行光 / 天光）。 */
+inline bool IsLightActorForNameRule(const AActor* Actor)
+{
+	return Actor != nullptr && (Actor->IsA<ALight>() || Actor->IsA<ASkyLight>());
+}
+
+/** 灯光名字是否命中前缀：同时比对 ActorLabel 与对象名，不区分大小写，按前缀匹配。 */
+inline bool LightNameMatchesPrefix(const AActor* Actor, const FString& Prefix)
+{
+	if (!Actor)
+	{
+		return false;
+	}
+	const FString Trimmed = Prefix.TrimStartAndEnd();
+	if (Trimmed.IsEmpty())
+	{
+		return false;
+	}
+	return Actor->GetActorLabel().StartsWith(Trimmed, ESearchCase::IgnoreCase)
+		|| Actor->GetName().StartsWith(Trimmed, ESearchCase::IgnoreCase);
+}
+
+/** 层名是否是固定层（Color / EmissiveAll / 自发光通道），固定层不能当名字前缀规则的目标层。 */
+inline bool IsReservedLightLayerName(const FString& LayerName, const TArray<FString>& EmissiveChannels)
+{
+	if (LayerName.Equals(TEXT("Color"), ESearchCase::IgnoreCase) || LayerName.Equals(TEXT("EmissiveAll"), ESearchCase::IgnoreCase))
+	{
+		return true;
+	}
+	for (const FString& Channel : EmissiveChannels)
+	{
+		if (Channel.Equals(LayerName, ESearchCase::IgnoreCase))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/** 该演员是否被某条名字前缀规则归入 Target 灯光层（层名不区分大小写）。 */
+inline bool ActorMatchesLightNameRule(const AActor* Actor, const TArray<FCGLightNameRule>& Rules, const FString& TargetLayer)
+{
+	if (TargetLayer.IsEmpty() || Rules.Num() == 0 || !IsLightActorForNameRule(Actor))
+	{
+		return false;
+	}
+	for (const FCGLightNameRule& Rule : Rules)
+	{
+		if (!Rule.LayerName.TrimStartAndEnd().Equals(TargetLayer, ESearchCase::IgnoreCase))
+		{
+			continue;
+		}
+		if (LightNameMatchesPrefix(Actor, Rule.NamePrefix))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/** 该演员是否命中任意一条有效的名字前缀规则（命中即视为灯光层物件，参与可见 / 隐藏判定）。 */
+inline bool ActorMatchesAnyLightNameRule(const AActor* Actor, const TArray<FCGLightNameRule>& Rules)
+{
+	if (Rules.Num() == 0 || !IsLightActorForNameRule(Actor))
+	{
+		return false;
+	}
+	for (const FCGLightNameRule& Rule : Rules)
+	{
+		if (Rule.LayerName.TrimStartAndEnd().IsEmpty())
+		{
+			continue;
+		}
+		if (LightNameMatchesPrefix(Actor, Rule.NamePrefix))
 		{
 			return true;
 		}
