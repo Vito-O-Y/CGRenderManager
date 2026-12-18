@@ -29,11 +29,13 @@ namespace
 			return;
 		}
 
+		// 四态只作用于角色自身的组件，不向 AttachChildren 传播可见性：
+		// 第二参传 false（NoPropagation），挂在角色上的灯等子组件保持各自状态。
 		// 「坚持 / Holdout」：本体渲染黑色且 alpha 为 0，阴影、反射、间接光等保留。
 		// 需要项目设置开启 Alpha Output，延迟渲染还需要 Support Primitive Alpha Holdout。
 		if (Mode == 3)
 		{
-			Component->SetVisibility(true, true);
+			Component->SetVisibility(true, false);
 			Component->bCastHiddenShadow = false;
 			Component->SetCastShadow(true);
 			Component->SetHoldout(true);
@@ -46,7 +48,7 @@ namespace
 
 		if (Mode == 2)
 		{
-			Component->SetVisibility(false, true);
+			Component->SetVisibility(false, false);
 			Component->bCastHiddenShadow = false;
 			Component->MarkRenderStateDirty();
 			return;
@@ -54,14 +56,14 @@ namespace
 
 		if (Mode == 1)
 		{
-			Component->SetVisibility(false, true);
+			Component->SetVisibility(false, false);
 			Component->bCastHiddenShadow = true;
 			Component->SetCastShadow(true);
 			Component->MarkRenderStateDirty();
 			return;
 		}
 
-		Component->SetVisibility(true, true);
+		Component->SetVisibility(true, false);
 		Component->bCastHiddenShadow = false;
 		Component->SetCastShadow(true);
 		Component->MarkRenderStateDirty();
@@ -227,7 +229,7 @@ void UCGCharacterVisibilitySetting::TeardownForPipelineImpl(UMoviePipeline* InPi
 	{
 		if (UPrimitiveComponent* Component = Entry.Component.Get())
 		{
-			Component->SetVisibility(true, true);
+			Component->SetVisibility(true, false);
 			Component->bCastHiddenShadow = false;
 			Component->SetCastShadow(true);
 			Component->SetHoldout(false);
