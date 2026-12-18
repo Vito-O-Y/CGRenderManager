@@ -24,7 +24,8 @@ enum class ECGQueueTemplate : uint8
 {
 	Lumen       UMETA(DisplayName = "Lumen"),
 	PathTracing UMETA(DisplayName = "路径追踪"),
-	AOV         UMETA(DisplayName = "AOV")
+	AOV         UMETA(DisplayName = "AOV"),
+	ID          UMETA(DisplayName = "ID")
 };
 
 /** AOV ID 类型（对应 MoviePipelineObjectIdPass 的 ID 类型），按小队列配置。 */
@@ -56,14 +57,16 @@ struct FCGSublevelState
 	bool bEnabled = true;
 };
 
-/** 灯光文件夹层类型：普通子文件夹 / Color（渲染全部灯光）/ 自发光（去掉全部灯光）。 */
+/** 灯光文件夹层类型：普通子文件夹 / Color（渲染全部灯光）/ 自发光（去掉全部灯光）/ 自发光通道（只保留该通道）。 */
 UENUM(BlueprintType)
 enum class ECGLightLayerKind : uint8
 {
 	Normal       UMETA(DisplayName = "普通"),
 	ColorAll     UMETA(DisplayName = "Color（渲染全部灯光）"),
 	EmissiveNone UMETA(DisplayName = "自发光（去掉全部灯光）"),
-	AOV          UMETA(DisplayName = "AOV")
+	EmissiveChannel UMETA(DisplayName = "自发光通道（只保留该通道）"),
+	AOV          UMETA(DisplayName = "AOV"),
+	ID           UMETA(DisplayName = "ID")
 };
 
 /** 灯光子文件夹（用于 Color 层的可选子集）。 */
@@ -102,9 +105,13 @@ struct FCGLightFolderState
 	UPROPERTY(EditAnywhere, meta = (DisplayName = "类型"))
 	ECGLightLayerKind Kind = ECGLightLayerKind::Normal;
 
-	/** 灯光层所属的大文件夹（"xxx_Light" 段）。固定层（Color / Emissive00 / Emissive01 / AOV）为空。 */
+	/** 灯光层所属的大文件夹（"xxx_Light" 段）。固定层（Color / EmissiveAll / 自发光通道 / AOV / ID）为空。 */
 	UPROPERTY(EditAnywhere, meta = (DisplayName = "大文件夹"))
 	FString ParentFolder;
+
+	/** 自发光通道层专用：对应的材质参数集标量参数名（EmissiveChannel 层才有值）。 */
+	UPROPERTY(EditAnywhere, meta = (DisplayName = "参数名"))
+	FString ParameterName;
 
 	/** Color 层专用：可选择参与渲染的灯光子文件夹。 */
 	UPROPERTY(EditAnywhere, meta = (DisplayName = "子文件夹"))
@@ -145,12 +152,16 @@ struct FCGSmallQueue
 	UPROPERTY(EditAnywhere, meta = (DisplayName = "定序器"))
 	TSoftObjectPtr<ULevelSequence> Sequence;
 
-	/** 勾选后：普通灯光层渲染时把材质参数集的 Emissive 设为 0（屏蔽自发光）；Color/Emissive/AOV 保持 1。 */
+	/** 勾选后：普通灯光层 / Color 层渲染时把所有自发光通道设为 0（屏蔽自发光）；不勾选则这些层不写自发光参数。 */
 	UPROPERTY(EditAnywhere, meta = (DisplayName = "屏蔽灯光层自发光"))
 	bool bHideLightLayerEmissive = false;
 
 	UPROPERTY(EditAnywhere, meta = (DisplayName = "材质参数集"))
 	TSoftObjectPtr<UMaterialParameterCollection> MaterialCollection;
+
+	/** 最近一次扫描到的自发光通道：材质参数集里所有名字以 Emissive 开头的标量参数（大小写不敏感），扫描顺序保存。 */
+	UPROPERTY(EditAnywhere, meta = (DisplayName = "自发光通道"))
+	TArray<FString> EmissiveChannels;
 
 	UPROPERTY(EditAnywhere, meta = (DisplayName = "关卡开关"))
 	TArray<FCGSublevelState> Sublevels;
@@ -174,6 +185,20 @@ struct FCGSmallQueue
 	/** AOV 模板专用：对象 ID Pass 的 ID 类型（在「灯光拆解 → 其他设置 （Aov）」里配置）。 */
 	UPROPERTY(EditAnywhere, meta = (DisplayName = "AOV ID 类型"))
 	ECGAOVIdType AOVIdType = ECGAOVIdType::Full;
+
+	/** ID 模板专用：对象 ID Pass 的 ID 类型（与 AOV 独立）。 */
+	UPROPERTY()
+	ECGAOVIdType IDIdType = ECGAOVIdType::Full;
+
+	// ID 模板专用（与 AOV / Lumen / 路径追踪分开，不扫描 _Light 子文件夹）。
+	UPROPERTY(EditAnywhere, meta = (DisplayName = "ID 关卡开关"))
+	TArray<FCGSublevelState> IDSublevels;
+
+	UPROPERTY(EditAnywhere, meta = (DisplayName = "ID 文件夹开关"))
+	TArray<FCGLightFolderState> IDLightFolders;
+
+	UPROPERTY(EditAnywhere, meta = (DisplayName = "ID 角色可见性"))
+	TArray<FCGActorState> IDActors;
 
 	/** 勾选后：创建 Job 时把延迟渲染/路径追踪器的「累加器包含透明度」覆盖为 True；默认不勾选=不覆盖，沿用主设置（模板）里的值。 */
 	UPROPERTY(EditAnywhere, meta = (DisplayName = "累加器包含透明度"))

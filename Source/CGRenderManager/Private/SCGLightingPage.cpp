@@ -73,7 +73,8 @@ public:
 
 		SetDragOver(false);
 
-		const FVector2D LocalPos = MyGeometry.AbsoluteToLocal(DragDropEvent.GetScreenSpacePosition());		const bool bInsertAfter = LocalPos.Y > MyGeometry.GetLocalSize().Y * 0.5f;
+		const FVector2D LocalPos = MyGeometry.AbsoluteToLocal(DragDropEvent.GetScreenSpacePosition());
+		const bool bInsertAfter = LocalPos.Y > MyGeometry.GetLocalSize().Y * 0.5f;
 		int32 InsertIndex = RowIndex + (bInsertAfter ? 1 : 0);
 		if (Op->SourceIndex < InsertIndex)
 		{
@@ -266,7 +267,7 @@ void SCGMainWindow::LoadLighting()
 	{
 		for (FCGSmallQueue& Queue : Pair.Value)
 		{
-			EnsureSpecialLightFolders(Queue.LightFolders);
+			EnsureSpecialLightFolders(Queue.LightFolders, Queue.EmissiveChannels);
 		}
 	}
 }
@@ -398,7 +399,7 @@ void SCGMainWindow::RebuildLightingQueueList()
 					.OnGetMenuContent_Lambda([this, ShotNumber, Index]()
 					{
 						FMenuBuilder MenuBuilder(true, nullptr);
-						const TCHAR* Presets[] = { TEXT("Scene"), TEXT("Characters"), TEXT("Aov_All"), TEXT("Prop") };
+						const TCHAR* Presets[] = { TEXT("Scene"), TEXT("Characters"), TEXT("Prop"), TEXT("Aov_All"), TEXT("FX") };
 						for (const TCHAR* Preset : Presets)
 						{
 							const FString PresetString(Preset);
@@ -424,7 +425,7 @@ void SCGMainWindow::RebuildLightingQueueList()
 						if (Q && Q->IsValidIndex(Index) && Item.IsValid())
 						{
 							const FString& Name = *Item;
-							(*Q)[Index].Template = Name == TEXT("路径追踪") ? ECGQueueTemplate::PathTracing : Name == TEXT("AOV") ? ECGQueueTemplate::AOV : ECGQueueTemplate::Lumen;
+							(*Q)[Index].Template = Name == TEXT("路径追踪") ? ECGQueueTemplate::PathTracing : Name == TEXT("AOV") ? ECGQueueTemplate::AOV : Name == TEXT("ID") ? ECGQueueTemplate::ID : ECGQueueTemplate::Lumen;
 							SaveLighting();
 
 							// 模板决定右侧详情面板的类别（自发光 / AOV 设置）和灯光层数据源，
@@ -436,7 +437,7 @@ void SCGMainWindow::RebuildLightingQueueList()
 							}
 						}
 					})
-					[ SNew(STextBlock).Text_Lambda([this, ShotNumber, Index]() { const TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber); const ECGQueueTemplate T = (Q && Q->IsValidIndex(Index)) ? (*Q)[Index].Template : ECGQueueTemplate::Lumen; return FText::FromString(T == ECGQueueTemplate::PathTracing ? TEXT("路径追踪") : T == ECGQueueTemplate::AOV ? TEXT("AOV") : TEXT("Lumen")); }) ] ]
+					[ SNew(STextBlock).Text_Lambda([this, ShotNumber, Index]() { const TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber); const ECGQueueTemplate T = (Q && Q->IsValidIndex(Index)) ? (*Q)[Index].Template : ECGQueueTemplate::Lumen; return FText::FromString(T == ECGQueueTemplate::PathTracing ? TEXT("路径追踪") : T == ECGQueueTemplate::AOV ? TEXT("AOV") : T == ECGQueueTemplate::ID ? TEXT("ID") : TEXT("Lumen")); }) ] ]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)
 				[ SNew(SButton).Text(LOCTEXT("CopyQueue", "复制")).ToolTipText(LOCTEXT("CopyQueueTip", "复制当前小队列的全部设置，紧跟在它后面生成一条新的小队列。"))
 					.OnClicked_Lambda([this, Index]() { return OnCopyLightingQueueClicked(Index); }) ]
@@ -475,7 +476,7 @@ FReply SCGMainWindow::OnAddLightingQueueClicked()
 	TArray<FCGSmallQueue>& Queues = LightingQueues.FindOrAdd(Shots[LightingShotIndex]->ShotNumber);
 	FCGSmallQueue NewQueue;
 	NewQueue.QueueName = FString();
-	EnsureSpecialLightFolders(NewQueue.LightFolders);
+	EnsureSpecialLightFolders(NewQueue.LightFolders, NewQueue.EmissiveChannels);
 	Queues.Add(NewQueue);
 	LightingQueueIndex = Queues.Num() - 1;
 	SaveLighting();

@@ -36,10 +36,11 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Scene", meta = (DisplayName = "定序器"))
 	TSoftObjectPtr<ULevelSequence> Sequence;
 
-	UPROPERTY(EditAnywhere, Category = "Emissive", meta = (DisplayName = "材质参数集"))
+	/** 材质参数集：所有名字以 Emissive 开头的标量参数都算一个自发光通道；换参数集/重新扫描后自动生成对应的通道层。 */
+	UPROPERTY(EditAnywhere, Category = "Emissive", meta = (DisplayName = "材质参数集", ToolTip = "材质参数集里名字以 Emissive 开头的标量参数会作为自发光通道（每个通道在「文件夹开关」里生成一层）。"))
 	TSoftObjectPtr<UMaterialParameterCollection> MaterialCollection;
 
-	/** 勾选后：普通灯光层渲染时把材质参数集的 Emissive 设为 0；Color/Emissive/AOV 保持 1。 */
+	/** 勾选后：普通灯光层与 Color 层渲染时把所有自发光通道设为 0（屏蔽自发光）；EmissiveAll / 自发光通道层按各自规则写 0/1。 */
 	UPROPERTY(EditAnywhere, Category = "Emissive", meta = (DisplayName = "屏蔽灯光层自发光"))
 	bool bHideLightLayerEmissive = false;
 
@@ -56,7 +57,17 @@ public:
 	 */
 	bool bAOVMode = false;
 
+	/**
+	 * 当前小队列是否为 ID 模板。
+	 * ID 时不判定自发光，面板把「其他设置」类别换成「其他设置 （ID）」。
+	 */
+	bool bIDMode = false;
+
 	/** AOV 模板专用：对象 ID Pass 的 ID 类型。 */
 	UPROPERTY(EditAnywhere, Category = "AOV", meta = (DisplayName = "AOV ID 类型"))
 	ECGAOVIdType AOVIdType = ECGAOVIdType::Full;
+
+	/** ID 模板专用：对象 ID Pass 的 ID 类型（与 AOV 独立）。 */
+	UPROPERTY(EditAnywhere, Category = "ID", meta = (DisplayName = "ID 类型"))
+	ECGAOVIdType IDIdType = ECGAOVIdType::Full;
 };

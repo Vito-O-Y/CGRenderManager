@@ -253,7 +253,7 @@ UMoviePipelinePrimaryConfig* SCGMainWindow::MakeJobTemplateConfig(ECGQueueTempla
 	return Cast<UMoviePipelinePrimaryConfig>(FSoftObjectPath(ConfigPath).TryLoad());
 }
 
-void SCGMainWindow::ApplyAOVIdSetting(UMoviePipelinePrimaryConfig* Config, ECGAOVIdType IdType)
+void SCGMainWindow::ApplyObjectIdTypeSetting(UMoviePipelinePrimaryConfig* Config, ECGAOVIdType IdType)
 {
 	if (!Config)
 	{
@@ -270,20 +270,24 @@ void SCGMainWindow::ApplyAOVIdSetting(UMoviePipelinePrimaryConfig* Config, ECGAO
 	}
 }
 
-void SCGMainWindow::ApplyIsolationSettings(UMoviePipelinePrimaryConfig* Config, const FCGSmallQueue& SmallQueue, const FCGLightFolderState& LightFolder, bool bAOVQueue)
+void SCGMainWindow::ApplyIsolationSettings(UMoviePipelinePrimaryConfig* Config, const FCGSmallQueue& SmallQueue, const FCGLightFolderState& LightFolder)
 {
 	if (!Config)
 	{
 		return;
 	}
 
+	const bool bAOVQueue = IsAOVTemplate(SmallQueue.Template);
+	const bool bIDQueue = IsIDTemplate(SmallQueue.Template);
+	const bool bSeparateData = bAOVQueue || bIDQueue;
+
 	// 子关卡可见性。
 	if (UCGSublevelVisibilitySetting* SublevelSetting = Cast<UCGSublevelVisibilitySetting>(Config->FindOrAddSettingByClass(UCGSublevelVisibilitySetting::StaticClass())))
 	{
 		SublevelSetting->LevelVisibility.Reset();
-		// AOV 与 Lumen/路径追踪各自独立：AOV 只读 AOV 数据，不回退。
-		// 回退会让 AOV 面板里没扫到的开关静默套用 Lumen 的配置，与「独立数据」的约定矛盾。
-		const TArray<FCGSublevelState>& States = bAOVQueue ? SmallQueue.AOVSublevels : SmallQueue.Sublevels;
+		// AOV / ID 与 Lumen/路径追踪各自独立：只读自己模板的数据，不回退。
+		// 回退会让独立面板里没扫到的开关静默套用别的模板配置，与「独立数据」的约定矛盾。
+		const TArray<FCGSublevelState>& States = bAOVQueue ? SmallQueue.AOVSublevels : (bIDQueue ? SmallQueue.IDSublevels : SmallQueue.Sublevels);
 		for (const FCGSublevelState& State : States)
 		{
 			// 优先用完整包路径作为键：渲染世界里没有这条流送时，子关卡设置可以按它兜底加载。
@@ -292,8 +296,8 @@ void SCGMainWindow::ApplyIsolationSettings(UMoviePipelinePrimaryConfig* Config, 
 		}
 	}
 
-	// 文件夹隔离：AOV 不做灯光隔离；Color 用子文件夹勾选；Emissive 去掉全部。
-	UCGFolderIsolationSetting* FolderSetting = bAOVQueue
+	// 文件夹隔离：AOV / ID 不做灯光隔离；Color 用子文件夹勾选；EmissiveAll 与自发光通道层去掉全部灯光。
+	UCGFolderIsolationSetting* FolderSetting = bSeparateData
 		? nullptr
 		: Cast<UCGFolderIsolationSetting>(Config->FindOrAddSettingByClass(UCGFolderIsolationSetting::StaticClass()));
 	if (FolderSetting != nullptr)
@@ -320,7 +324,7 @@ void SCGMainWindow::ApplyIsolationSettings(UMoviePipelinePrimaryConfig* Config, 
 				}
 			}
 		}
-		else if (LightFolder.Kind == ECGLightLayerKind::EmissiveNone)
+		else if (LightFolder.Kind == ECGLightLayerKind::EmissiveNone || LightFolder.Kind == ECGLightLayerKind::EmissiveChannel)
 		{
 			FolderSetting->Mode = ECGFolderIsolationMode::EmissiveNone;
 		}
@@ -340,7 +344,7 @@ void SCGMainWindow::ApplyIsolationSettings(UMoviePipelinePrimaryConfig* Config, 
 	if (UCGCharacterVisibilitySetting* CharSetting = Cast<UCGCharacterVisibilitySetting>(Config->FindOrAddSettingByClass(UCGCharacterVisibilitySetting::StaticClass())))
 	{
 		CharSetting->ActorModes.Reset();
-		const TArray<FCGActorState>& ActorStates = bAOVQueue ? SmallQueue.AOVActors : SmallQueue.Actors;
+		const TArray<FCGActorState>& ActorStates = bAOVQueue ? SmallQueue.AOVActors : (bIDQueue ? SmallQueue.IDActors : SmallQueue.Actors);
 		for (const FCGActorState& ActorState : ActorStates)
 		{
 			int32 Mode = 0;
@@ -356,8 +360,9 @@ void SCGMainWindow::ApplyIsolationSettings(UMoviePipelinePrimaryConfig* Config, 
 	}
 
 	// 诊断日志：把本次 Job 实际写入的隔离数据打出来，便于在其它机器上确认设置是否真的生效。
-	const int32 SublevelCount = (bAOVQueue ? SmallQueue.AOVSublevels : SmallQueue.Sublevels).Num();
-	const int32 CharCount = (bAOVQueue ? SmallQueue.AOVActors : SmallQueue.Actors).Num();
+	const TCHAR* TemplateLabel = bAOVQueue ? TEXT("AOV") : (bIDQueue ? TEXT("ID") : TEXT("普通"));
+	const int32 SublevelCount = (bAOVQueue ? SmallQueue.AOVSublevels : (bIDQueue ? SmallQueue.IDSublevels : SmallQueue.Sublevels)).Num();
+	const int32 CharCount = (bAOVQueue ? SmallQueue.AOVActors : (bIDQueue ? SmallQueue.IDActors : SmallQueue.Actors)).Num();
 	if (FolderSetting != nullptr)
 	{
 		UE_LOG(LogCGRenderManager, Log,
@@ -368,17 +373,19 @@ void SCGMainWindow::ApplyIsolationSettings(UMoviePipelinePrimaryConfig* Config, 
 	else
 	{
 		UE_LOG(LogCGRenderManager, Log,
-			TEXT("[CGRenderManager] 隔离配置：%s / %s（AOV 队列不做文件夹隔离），子关卡 %d，角色 %d。"),
-			*SmallQueue.QueueName, *LightFolder.FolderName, SublevelCount, CharCount);
+			TEXT("[CGRenderManager] 隔离配置：%s / %s（%s 队列不做文件夹隔离），子关卡 %d，角色 %d。"),
+			*SmallQueue.QueueName, *LightFolder.FolderName, TemplateLabel, SublevelCount, CharCount);
 	}
 }
 
-void SCGMainWindow::ApplyOutputSettings(UMoviePipelinePrimaryConfig* Config, const TSharedPtr<FCGRenderManagerShot>& Shot, const FCGSmallQueue& SmallQueue, const FCGLightFolderState& LightFolder, bool bAOVQueue)
+void SCGMainWindow::ApplyOutputSettings(UMoviePipelinePrimaryConfig* Config, const TSharedPtr<FCGRenderManagerShot>& Shot, const FCGSmallQueue& SmallQueue, const FCGLightFolderState& LightFolder)
 {
 	if (!Config || !Shot.IsValid())
 	{
 		return;
 	}
+
+	const bool bAOVQueue = IsAOVTemplate(SmallQueue.Template);
 
 	const FCGGlobalOutputSettings& Output = RenderSettings.Output;
 	FString BaseDir = ResolveBaseOutputDir();
@@ -558,25 +565,83 @@ void SCGMainWindow::ApplyEmissiveSetting(UMoviePipelinePrimaryConfig* Config, co
 		return;
 	}
 
-	// AOV 渲染不判定自发光：不写材质参数集，直接跳过。
-	if (IsAOVTemplate(SmallQueue.Template))
+	// AOV / ID 渲染不判定自发光：不写材质参数集，直接跳过。
+	if (IsSeparateDataTemplate(SmallQueue.Template))
 	{
 		return;
 	}
 
-	// 未勾选「屏蔽灯光层自发光」时直接跳过判定。
-	if (!SmallQueue.bHideLightLayerEmissive)
+	// 自发光通道表：旧数据（队列里还没有通道表）回退到单个 "Emissive" 标量，保持旧行为。
+	TArray<FString> ChannelNames = SmallQueue.EmissiveChannels;
+	if (ChannelNames.Num() == 0)
 	{
+		ChannelNames.Add(TEXT("Emissive"));
+	}
+
+	TArray<FCGEmissiveOverride> Overrides;
+	auto BuildUniformOverrides = [&Overrides](const TArray<FString>& InChannelNames, float InValue)
+	{
+		Overrides.Reset();
+		for (const FString& ChannelName : InChannelNames)
+		{
+			FCGEmissiveOverride Override;
+			Override.ParameterName = ChannelName;
+			Override.Value = InValue;
+			Overrides.Add(Override);
+		}
+	};
+
+	switch (LightFolder.Kind)
+	{
+	case ECGLightLayerKind::Normal:
+	case ECGLightLayerKind::ColorAll:
+		// 普通灯光层 / Color 层：只有勾选「屏蔽灯光层自发光」才写（全部通道 = 0）；不勾选则不写任何参数。
+		if (!SmallQueue.bHideLightLayerEmissive)
+		{
+			return;
+		}
+		BuildUniformOverrides(ChannelNames, 0.0f);
+		break;
+	case ECGLightLayerKind::EmissiveNone:
+		// EmissiveAll：所有自发光通道都保留（=1），同时不渲染任何灯光层。
+		BuildUniformOverrides(ChannelNames, 1.0f);
+		break;
+	case ECGLightLayerKind::EmissiveChannel:
+	{
+		// 自发光通道层：只保留自己这个通道（=1），其它通道全部屏蔽（=0）。
+		const FString& OwnChannel = LightFolder.ParameterName.IsEmpty() ? LightFolder.FolderName : LightFolder.ParameterName;
+		bool bOwnChannelFound = false;
+		Overrides.Reserve(ChannelNames.Num());
+		for (const FString& ChannelName : ChannelNames)
+		{
+			const bool bOwnChannel = ChannelName.Equals(OwnChannel, ESearchCase::IgnoreCase);
+			bOwnChannelFound |= bOwnChannel;
+			FCGEmissiveOverride Override;
+			Override.ParameterName = ChannelName;
+			Override.Value = bOwnChannel ? 1.0f : 0.0f;
+			Overrides.Add(Override);
+		}
+		if (!bOwnChannelFound)
+		{
+			UE_LOG(LogCGRenderManager, Warning,
+				TEXT("[CGRenderManager] 自发光通道层「%s」在材质参数集的通道表里找不到同名参数（可能已被改名/删除）：本 Job 该层的所有自发光通道都为 0，请重新扫描。"),
+				*OwnChannel);
+		}
+		break;
+	}
+	default:
 		return;
 	}
 
-	// 普通灯光层屏蔽自发光（0）；Color / Emissive00 / Emissive01 / AOV 保持 1。
-	const bool bNormalLight = (LightFolder.Kind == ECGLightLayerKind::Normal);
+	if (Overrides.Num() == 0)
+	{
+		return;
+	}
 
 	if (UCGEmissiveSetting* EmissiveSetting = Cast<UCGEmissiveSetting>(Config->FindOrAddSettingByClass(UCGEmissiveSetting::StaticClass())))
 	{
 		EmissiveSetting->Collection = SmallQueue.MaterialCollection;
-		EmissiveSetting->Value = bNormalLight ? 0.0f : 1.0f;
+		EmissiveSetting->Overrides = MoveTemp(Overrides);
 	}
 }
 
@@ -658,6 +723,7 @@ FReply SCGMainWindow::OnGenerateMRQJobs(){
 			}
 
 			const bool bAOVQueue = IsAOVTemplate(SmallQueue.Template);
+			const bool bIDQueue = IsIDTemplate(SmallQueue.Template);
 
 			// AOV 使用独立数据，不再回退 Lumen/路径追踪的开关；空数据时提示重新扫描，避免静默无隔离。
 			if (bAOVQueue && SmallQueue.AOVSublevels.Num() == 0 && SmallQueue.AOVActors.Num() == 0
@@ -667,7 +733,15 @@ FReply SCGMainWindow::OnGenerateMRQJobs(){
 					TEXT("[CGRenderManager] 镜头 %s / 小队列 \"%s\" 使用 AOV 模板，但 AOV 的子关卡与角色数据为空：本 Job 不应用子关卡/角色隔离。请切到 AOV 模板后重新「扫描关卡/定序器」。"),
 					*Shot->ShotNumber, *SmallQueue.QueueName);
 			}
-			const TArray<FCGLightFolderState>& QueueLightFolders = bAOVQueue ? SmallQueue.AOVLightFolders : SmallQueue.LightFolders;
+			// ID 同样使用独立数据：空数据时提示重新扫描，避免静默无隔离。
+			if (bIDQueue && SmallQueue.IDSublevels.Num() == 0 && SmallQueue.IDActors.Num() == 0
+				&& (SmallQueue.Sublevels.Num() > 0 || SmallQueue.Actors.Num() > 0))
+			{
+				UE_LOG(LogCGRenderManager, Warning,
+					TEXT("[CGRenderManager] 镜头 %s / 小队列「%s」使用 ID 模板，但 ID 的子关卡与角色数据为空：本 Job 不应用子关卡/角色隔离。请切到 ID 模板后重新「扫描关卡/定序器」。"),
+					*Shot->ShotNumber, *SmallQueue.QueueName);
+			}
+			const TArray<FCGLightFolderState>& QueueLightFolders = bAOVQueue ? SmallQueue.AOVLightFolders : (bIDQueue ? SmallQueue.IDLightFolders : SmallQueue.LightFolders);
 
 			// 文件名与输出目录都不含灯光层时，同一队列的多个灯光层会写到同名文件互相覆盖。
 			int32 EnabledLayerCount = 0;
@@ -723,12 +797,16 @@ FReply SCGMainWindow::OnGenerateMRQJobs(){
 
 				if (bAOVQueue)
 				{
-					ApplyAOVIdSetting(Config, SmallQueue.AOVIdType);
+					ApplyObjectIdTypeSetting(Config, SmallQueue.AOVIdType);
 				}
-				ApplyIsolationSettings(Config, SmallQueue, LightFolder, bAOVQueue);
+				else if (bIDQueue)
+				{
+					ApplyObjectIdTypeSetting(Config, SmallQueue.IDIdType);
+				}
+				ApplyIsolationSettings(Config, SmallQueue, LightFolder);
 				ApplyEmissiveSetting(Config, SmallQueue, LightFolder);
 				ApplyAccumulatorAlpha(Config, SmallQueue);
-				ApplyOutputSettings(Config, Shot, SmallQueue, LightFolder, bAOVQueue);
+				ApplyOutputSettings(Config, Shot, SmallQueue, LightFolder);
 
 				// Job 归属在生成时就记录下来，避免后续按名字前缀反推（Shot001 会串到 Shot0010）。
 				FCGQueueJobRow Row;

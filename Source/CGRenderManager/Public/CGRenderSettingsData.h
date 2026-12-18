@@ -2,12 +2,13 @@
 
 #include "CoreMinimal.h"
 
-/** 三套影片流程主配置模板。 */
+/** 四套影片流程主配置模板。 */
 enum class ECGRenderTemplateType : uint8
 {
 	Lumen = 0,
 	PathTracing = 1,
-	AOV = 2
+	AOV = 2,
+	ID = 3
 };
 
 /**
@@ -86,6 +87,11 @@ inline FCGRenderTemplate MakeDefaultRenderTemplate(ECGRenderTemplateType Type)
 		Template.Description = TEXT("多通道 EXR。为后期合成提供分层数据（受渲染路径与 Render Pass 支持限制）。");
 		break;
 
+	case ECGRenderTemplateType::ID:
+		Template.Name = TEXT("ID");
+		Template.Description = TEXT("对象 ID / 蒙版数据。独立模板与数据，用于后期按 ID 提取；不做 _Light 子文件夹拆解。");
+		break;
+
 	default:
 		break;
 	}
@@ -99,5 +105,6 @@ inline FCGRenderSettings MakeDefaultRenderSettings()
 	Settings.Templates.Add(MakeDefaultRenderTemplate(ECGRenderTemplateType::Lumen));
 	Settings.Templates.Add(MakeDefaultRenderTemplate(ECGRenderTemplateType::PathTracing));
 	Settings.Templates.Add(MakeDefaultRenderTemplate(ECGRenderTemplateType::AOV));
+	Settings.Templates.Add(MakeDefaultRenderTemplate(ECGRenderTemplateType::ID));
 	return Settings;
 }

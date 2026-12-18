@@ -72,8 +72,7 @@ namespace
 		}
 
 		const FString FilePath = CGUIState::GetPath();
-		IFileManager::Get().MakeDirectory(*FPaths::GetPath(FilePath), true);
-		if (!FFileHelper::SaveStringToFile(JsonText, *FilePath))
+		if (!SaveJsonAtomically(FilePath, JsonText))
 		{
 			UE_LOG(LogCGRenderManager, Warning, TEXT("[CGRenderManager] UIState.json 保存失败: %s"), *FilePath);
 		}

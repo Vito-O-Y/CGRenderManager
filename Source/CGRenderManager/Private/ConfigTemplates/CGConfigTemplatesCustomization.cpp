@@ -20,4 +20,5 @@ void FCGConfigTemplatesCustomization::CustomizeDetails(IDetailLayoutBuilder& Det
 	Category.AddProperty(GET_MEMBER_NAME_CHECKED(UCGConfigTemplatesObject, LumenConfig));
 	Category.AddProperty(GET_MEMBER_NAME_CHECKED(UCGConfigTemplatesObject, PathTracingConfig));
 	Category.AddProperty(GET_MEMBER_NAME_CHECKED(UCGConfigTemplatesObject, AOVConfig));
+	Category.AddProperty(GET_MEMBER_NAME_CHECKED(UCGConfigTemplatesObject, IDConfig));
 }

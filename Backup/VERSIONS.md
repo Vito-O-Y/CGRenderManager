@@ -1,7 +1,151 @@
 # 版本记录（CGRenderManager）
 
-发布路径固定为 `D:\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）。
+发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
+
+## 2026-12-18 记录 #46 — 文件夹开关（Lumen / 路径追踪）说明文字改为 1~4 分条
+
+- 需求（用户 m09040）：把「文件夹开关（灯光层）」在 Lumen / 路径追踪模板下的说明文字改为 4 条：
+  1、只检测 _Light 结尾的大文件夹（大文件夹下必须拥有子文件夹）。
+  2、子文件夹不限命名；子文件夹下没有 Actor 时不显示，也不参与渲染。
+  3、Color层（启用后默认渲染 _Light 下全部子文件夹）
+  4、EmissiveAll层（启用后保留全部自发光通道，渲染时去掉 _Light 下全部子文件夹）
+- 修改：`SCGLightingScanAndDetail.cpp` 的 `MakeLightingFolderArea` 中 `LOCTEXT("FolderHint", ...)` 替换为上述 4 行（以 `\n` 分行显示）；AOV / ID 的说明文字不变。README 第 77 行说明同步。
+- 版本：1.0.3 → 1.0.4（Version 104，打包脚本自增）。
+- 编译：`Build.bat Test_ProjectsEditor Win64 Development` 成功；DLL 1,551,872 B（2026-12-18 13:57:00），SHA256 `82942C006FC87CC90A358B4A42FC7813B547DC4A85134A6F6C2D68F6FC903809`。
+- 发布包：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，694,508 B（13:57:10），SHA256 `4308C822485914424D6D68D43D794FDCDCF4666347FED422222699776C821C21`；59 项，包内 DLL 长度一致，`uplugin` VersionName 1.0.4。
+
+## 2026-12-18 记录 #45 — 角色可见性：生成类绑定取 Possessable 名；隔离只按 ActorLabel / GetName 匹配
+
+- 需求（用户 m08916 / m08955）：角色可见性扫描改为「生成类绑定直接取 Possessable 名」；隔离匹配改为「ActorLabel / GetName 精确匹配，去掉资产名候选」。
+- 扫描（`SCGLightingScanAndDetail.cpp`）：新增 `IsSpawnBinding(Sequence, BindingGuid, Spawnable)`——旧式 `FindSpawnable` 命中，或 `Sequence->GetBindingReferences()->GetReferences(Guid)` 中 `CustomBinding->IsA<UMovieSceneSpawnableBindingBase>()`（UE5.6 的 `MovieSceneSpawnableActorBinding`：「转为可生成」后 `FindSpawnable` 为空）。生成类绑定的显示名直接取 `Possessable->GetName()`（运行时演员 Label / 对象名都由它生成）；旧式 Spawnable 没有 Possessable 时仍走 `ResolveBindingDisplayName` 回退链（演员 Label → 模板演员 Label → possessable 名 → spawnable 名 → 绑点名）；普通 possessable（绑定关卡已放置演员）保持 BoundActor Label。新增 include `MovieSceneBindingReferences.h`、`Bindings/MovieSceneSpawnableBinding.h`。
+- 隔离（`CGCharacterVisibilitySetting.cpp::CollectComponents`）：候选名只保留 `Actor->GetActorLabel()` 与 `Actor->GetName()`——先 Label 再对象名、全名大小写不敏感匹配、结果不受 `TMap` 遍历顺序影响；不再用 `SkeletalMeshAsset / GroomAsset / StaticMesh` 资产名候选（修复共用网格资产 `gspv_luofengchun` 的两个骨骼互相误伤）。
+- 兼容性：旧存档 `LightingData.json` 中按旧名字（模板 Label / 资产名）存的行对不上名字会被丢弃并重置为 Visible，需重新扫描后在各 queue 里重设一次隐藏状态。
+- README 同步更新（扫描名字规则、隔离第 3 条）。
+- 版本：1.0.2 → 1.0.3（Version 103，打包脚本自增）。
+- 编译：`Build.bat Test_ProjectsEditor Win64 Development` 成功；DLL 1,551,872 B（2026-12-18 13:18:34），SHA256 `29E4B62FB4092C8ACB158265EBE6778F66675C2062BFBC08D78ACFB28903BBE1`。
+- 发布包：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，694,502 B（13:18:42），SHA256 `F8830B81EDE222B054FA20EFB5A066F32D693CB96A34A3585D67D989D3201EF2`；59 项、不含 Backup；包内 DLL 哈希一致，`uplugin` 为 Installed=true / VersionName 1.0.3 / EngineVersion 5.6.0-43139311+++UE5+Release-5.6。
+
+## 2026-12-17 记录 #44 — 自发光通道分层：EmissiveAll + 每个 Emissive* 标量参数一个通道层
+
+- 需求（用户 m08038 / m08039）：材质参数集里所有名字以 `Emissive` 开头的标量参数各算一个「自发光通道」；删除旧的 `Emissive01`，`Emissive00` 改名 `EmissiveAll`（只保留这一个固定的「全通道」自发光层），其余按 m08038 方案实现。
+- 数据（`CGLightingData.h`）：`ECGLightLayerKind` 增加 `EmissiveChannel`；`FCGLightFolderState` 增加 `ParameterName`；`FCGSmallQueue` 增加 `EmissiveChannels`（扫描到的通道表）。注释同步。
+- 扫描 / 固定层（`CGEditorHelpers.h`）：新增 `ScanEmissiveChannels()`（取 `UMaterialParameterCollection::GetScalarParameterNames()` 里以 Emissive 开头的标量参数，忽略大小写，保持参数集顺序）；`EnsureSpecialLightFolders(Folders, Channels)` 生成 Color / EmissiveAll / 每个通道的 EmissiveChannel 层 / 普通层（旧 `Emissive00` → `EmissiveAll` 保留勾选，`Emissive01` 丢弃）。三处调用（`SCGLightingPage.cpp` 的 `LoadLighting` / `OnAddLightingQueueClicked`、`SCGLightingScanAndDetail.cpp` 的扫描同步）改传 `Queue.EmissiveChannels`。
+- 面板（`SCGLightingScanAndDetail.cpp` / `SCGMainWindow.h`）：新增 `RefreshEmissiveChannels()`——每次重建灯光拆解面板时、以及换了材质参数集时重扫通道表并补齐/移除通道层；换 MPC 时延迟一帧重建详情视图。面板提示文字更新；`CGSceneEmissiveObject.h` 注释 / ToolTip 更新。
+- 提交（`SCGSubmitPage.cpp`）：`ApplyIsolationSettings` 把 `EmissiveChannel` 当作 `EmissiveNone`（隐藏所有 `_Light` 演员）；`ApplyEmissiveSetting` 改为生成 `FCGEmissiveOverride` 参数表：普通灯光层 / Color 勾了屏蔽 → 全通道 0，未勾 → 不写任何自发光参数；`EmissiveAll` → 全通道 1；通道层 → 自己 1、其余 0；旧数据无通道表回退到单个 `Emissive` 标量。
+- Setting（`CGRenderIsolationSettings.h` / `CGEmissiveSetting.cpp`）：`UCGEmissiveSetting` 的 `Value` 换成 `Overrides`（`FCGEmissiveOverride{ParameterName, Value}`）参数表；`Apply()` 整表脏检查后逐个写 MPC（参数在材质参数集里不存在则跳过并 Warning）；`TeardownForPipelineImpl` 按 `GetScalarParameterDefaultValue` 恢复材质参数集里的默认值（不再硬编码 1.0）。
+- README 同步更新（其他设置、固定层 / 自发光通道说明、提交矩阵、隔离机制表）。
+- 构建：`Test_ProjectsEditor` Win64 Development，`Result: Succeeded`（21 action，总执行 337 秒）。
+- 构建 DLL：`Binaries/Win64/UnrealEditor-CGRenderManager.dll`，1,552,896 字节，2026-12-17 23:35:58，SHA256 `52296f89bc65104149d9b9cca8304695e035c8ccea449fe9837c0d951b05c32c`。
+- 发布包：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，693,437 字节，2026-12-17 23:36:06，SHA256 `1b19309125e9d685bd410ed1775e1844fac11d09714de80b4631d2543f3a28c9`（59 条目，包内 `VersionName=1.0.2`、`Version=102`、`Installed=true`、`EngineVersion=5.6.0-43139311+++UE5+Release-5.6`）。
+- 备注：未改动 `D:\bug\U100`（只改源码工程并出包）；`.uplugin` 版本由打包脚本自动从 1.0.1 升到 1.0.2。
+
+## 2026-12-12 记录 #43 — 工程迁移到 D:\Plugin_Develop（源码 / 发布包新位置）
+
+- 需求（用户 m07886）：源码插件位置改为 `D:\Plugin_Develop\Test_Projects`，发布包位置改为 `D:\Plugin_Develop`。
+- 变更：
+  - 文档路径全部更新：`Tools/PACKAGING.md`（示例、命令、约定）、`README.md`（团队约定行）、`VERSIONS.md` 顶部固定发布路径；历史记录保持原样。
+  - 迁移后从新工程路径重新编译：`Test_ProjectsEditor` Win64 Development，`Result: Succeeded`（31 action，395 秒），`Intermediate` 里的旧绝对路径已由 UBT 重新生成。
+  - 用 `-NoBump` 重新打包（纯迁移、无代码改动，版本保持 1.0.1）。
+- 构建 DLL：`Binaries/Win64/UnrealEditor-CGRenderManager.dll`，1,532,416 字节，2026-12-12 17:29:43，SHA256 `22c83b5e15d447c5939ba1272c3c5bd932d56e52f6589922ebce4cd76fa740ec`。
+- 发布包：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，682,881 字节，2026-12-12 17:29:51，SHA256 `239b3e483130e45edfb535c9319495bd60049fe9accf94be91d59d2d06197486`（59 条目，包内 `VersionName=1.0.1`、`Installed=true`、`EngineVersion=5.6.0-43139311+++UE5+Release-5.6`）。
+- 安装：`D:\bug\U100\Plugins\CGRenderManager`（编辑器已关闭，覆盖 DLL，校验一致）。
+- 备注：旧位置 `D:\Test_Projects` 已不存在；插件目录里的 `.git` 随目录一起迁移，仓库可继续本地提交（GitHub 发布仍暂停）。
+
+## 2026-12-12 记录 #42 — 面板版本号改为 1.0.1，打包自动迭代版本号
+
+- 需求（用户 m07751）：面板版本号改成 1.0.1；后续每次修改/打包自动迭代版本号，并同步到面板。
+- 修改：
+  - `CGRenderManager.uplugin`：`VersionName` 由 `1.0.0` 改为 `1.0.1`，整数 `Version` 改为 `101`。
+  - `Tools/PackagePrecompiled.ps1`：新增 `-NoBump`；默认每次打包把 `.uplugin` 的补丁号 +1，同时写回整数 `Version = 主*100 + 次*10 + 修订`；写文件保持 UTF-8 带 BOM。
+  - `Tools/PACKAGING.md` 新增 3.4「版本号（面板显示的就是它）」；`README.md` 版本行改为 1.0.1。
+- 面板同步：`SCGMainWindow.cpp` 的 `GetPluginVersionString()` 直接读 `.uplugin` 的 `VersionName`（无缓存、无第二份拷贝），打包后重启编辑器或重开面板即显示新版本号，无需改代码/重新编译。
+- 验证：去掉 `-NoBump` 测试一次，输出 `1.0.2 -> 1.0.3`（自增生效）；随后把版本改回 1.0.1 并用 `-NoBump` 出包。
+- 构建：无代码改动，未触发编译。
+- 发布包：`D:\CGRenderManager_Precompiled_5.6.1.zip`，682,569 字节，2026-12-12 11:11:16，SHA256 `40e0af9b30495774c5a92cb96f3baf4f2d9030b322a7b2b5acea66349d2fad75`（包内 `VersionName=1.0.1`、`Installed=true`、`EngineVersion=5.6.0-43139311+++UE5+Release-5.6`）。
+- 安装：`D:\bug\U100\Plugins\CGRenderManager`（DLL 未变，1,532,416 / `1c935fb5…`；`.uplugin` 版本改为 1.0.1，保留 Installed/EngineVersion）。
+
+## 2026-12-12 记录 #41 — ID 独立设置面板「其他设置 （ID）」
+
+- 需求（用户 m07640）：ID 模板要有独立设置面板，含 ID 类型（Full / Material / Actor / ActorWithHierarchy / Folder / Layer）；ID 模式下材质参数集与「屏蔽灯光层自发光」整体隐藏，提交时也不写材质参数集。
+- 修改：
+  - 数据：`CGLightingData.h` 的 `FCGSmallQueue` 增加 `IDIdType`（与 `AOVIdType` 独立保存）。
+  - 面板对象：`CGSceneEmissiveObject.h` 增加 `bIDMode` 与 `IDIdType`（`DisplayName="ID 类型"`）。
+  - 面板：`CGSceneEmissiveCustomization.cpp` 改为三分支——AOV 显示「其他设置 （Aov）」、ID 显示「其他设置 （ID）」、其余显示「其他设置」；ID 分支隐藏材质参数集 / 屏蔽灯光层自发光，只保留 ID 类型与累加器包含透明度。
+  - 同步：`SCGLightingScanAndDetail.cpp` 的 `SyncSceneEmissiveFromQueue` / `OnSceneEmissiveChanged` 同步 `bIDMode` 与 `IDIdType`。
+  - 提交：`SCGSubmitPage.cpp` 的 `ApplyAOVIdSetting` 改名为 `ApplyObjectIdTypeSetting`，AOV 队列写 `AOVIdType`、ID 队列写 `IDIdType`（`MoviePipelineObjectIdRenderPass.IdType`）。
+- README 同步更新（其他设置 （ID）、提交规则、累加器说明）。
+- 构建：`Test_ProjectsEditor` Win64 Development，`Result: Succeeded`（21 action，24.66 秒）。
+- DLL：`UnrealEditor-CGRenderManager.dll`，1,532,416 字节，2026-12-12 11:06:26，SHA256 `1c935fb569cfe70c50518753d27afe04b120dc416ab770d844f2a5aa467608a7`。
+- 发布包：`D:\CGRenderManager_Precompiled_5.6.1.zip`，682,108 字节，2026-12-12 11:06:41，SHA256 `1ad3ff52fe71b45c1e2619dfe174ddd40288e68bc018a4146f6919d72ce32723`。
+- 安装：`D:\bug\U100\Plugins\CGRenderManager`（编辑器已关闭，覆盖安装，DLL 校验一致）。
+
+## 2026-12-12 记录 #40 — 新增 ID 模板 + AOV/ID 独立灯光层开关（每层一个 Job）
+
+- 需求（用户 m07239）：配置模板增加第 4 个 `MoviePipelinePrimaryConfig` 选择器（ID）；小队列模板选项同步为 Lumen / 路径追踪 / AOV / ID；预设 ▾ 增加 FX（顺序 Scene / Characters / Prop / Aov_All / FX）；AOV 固定层扩为 AOV/AOV1/AOV2/AOV3（默认只开 AOV）；ID 使用完全独立的模板与数据、不扫描 `_Light` 子文件夹，固定层 ID1~ID4（默认只开 ID1）；AOV/ID 每勾选一层生成一个独立 Job。
+- 修改：
+  - 模板：`CGRenderSettingsData.h` 增加 `ECGRenderTemplateType::ID`、`FCGRenderSettings::IDTemplate`；`CGConfigTemplatesObject.h` 增加 `IDConfig`；`CGConfigTemplatesCustomization.cpp` 增加 `AddProperty`；`CGRenderSettingsStore.cpp` 的 `TemplateTypeFromInt`（3→ID）与 `NormalizeSettings`（循环 4 种）同步；`SCGSettingsPage.cpp` 增加 ID 的 `SyncTemplatesObjectFromSettings` / `SyncSettingsFromTemplatesObject` 分支。
+  - 数据：`CGLightingData.h` 增加 `ECGQueueTemplate::ID`、`ECGLightLayerKind::ID`、`FCGSmallQueue::{IDSublevels, IDLightFolders, IDActors}`。
+  - 固定层：`CGEditorHelpers.h` 用 `RebuildFixedLightFolders` 统一实现，`EnsureAOVLightFolders` 固定 AOV/AOV1/AOV2/AOV3、`EnsureIDLightFolders` 固定 ID1~ID4；新增 `IsIDTemplate` / `IsSeparateDataTemplate`。
+  - 灯光拆解：`SCGMainWindow.h` 的 `FCGLightingDetailView` 增加 `bID`，扫描/同步接口由 `bool bAOV` 改为 `ECGQueueTemplate`；`SCGLightingScanAndDetail.cpp` 三套数据各自扫描与同步，区域标题/展开状态键增加 ID 版本（`角色可见性（ID）`、`文件夹开关（ID）`、`关卡开关（ID）`），AOV/ID 均不扫描 `_Light` 子文件夹；`SCGMainWindow.cpp` 模板下拉增加「ID」；`SCGLightingPage.cpp` 模板映射/显示增加 ID，预设顺序改为 Scene / Characters / Prop / Aov_All / FX。
+  - 提交：`SCGSubmitPage.cpp` 的 `ApplyIsolationSettings` / `ApplyOutputSettings` 由模板推导 AOV/ID（AOV/ID 不做文件夹隔离、不写材质参数集与自发光），子关卡/角色按各自数组取；`OnGenerateMRQJobs` 增加 ID 空数据警告，AOV/ID 层数组分别生成 Job。
+- README 同步更新（模板选择器、预设、模板区分、固定层、提交与输出规则）。
+- 构建：`Test_ProjectsEditor` Win64 Development，`Result: Succeeded`（22 action，322 秒）。
+- DLL：`UnrealEditor-CGRenderManager.dll`，1,530,368 字节，2026-12-12 10:55:34，SHA256 `dd980d9c37e92e9cc125456f76bbd6e0cc2a230eda367c0a3c9ca030299c6c52`。
+- 发布包：`D:\CGRenderManager_Precompiled_5.6.1.zip`，681,687 字节，2026-12-12 10:55:47，SHA256 `c6af4968680db36832f25f87a319d4d80df36b9804050c04c55ef31a92e05b9d`。
+- 安装：`D:\bug\U100\Plugins\CGRenderManager`（编辑器已关闭，覆盖安装，DLL 校验一致）。
+
+
+## 2026-12-11 记录 #39 — 扫描把「静态网格演员」纳入角色
+
+- 需求：AOV 用的 Plane / 替代物件就是 StaticMeshActor，之前扫描只认 Skeletal / Groom / GeometryCache，这类绑定被滤掉，用户要求把静态网格演员也当成角色扫进来。
+- 修改：`SCGLightingScanAndDetail.cpp` 的 `IsCharacterClass()` 增加 `Class->IsChildOf(AStaticMeshActor::StaticClass())`（新增 `#include "Engine/StaticMeshActor.h"`）；`README.md` 角色判定说明补充 `StaticMeshActor`。
+- 构建：`Test_ProjectsEditor` Win64 Development，Succeeded（15 action，87 秒）。
+- 产物：`Binaries/Win64/UnrealEditor-CGRenderManager.dll`，1,522,688 字节，2026-12-11 21:44:00，SHA256 `e680c4126f91a662719a69962e35b17f1b917628ad0f2f3d643d2538ea330633`。
+- 发布包：`D:\CGRenderManager_Precompiled_5.6.1.zip`，678,458 字节，2026-12-11 21:44:39，SHA256 `5ba47598311ad676c9d5c1f17bef697787e4bd86be087cae2c6531a587cb5445`。
+- 安装：`D:\bug\U100\Plugins\CGRenderManager`（编辑器已关闭，直接覆盖 Binaries）。
+
+## 2026-12-11 记录 #38 — 角色可见性匹配改为「全名」，修复同名前缀物体被误隐藏
+
+- 现象：在 Seq 里把 `hongzhi` 设为隐藏后，场景里 `hongzhi1`、`hongzhi01`、`hongzhi99` 等名字以 `hongzhi` 开头的物体也被一起隐藏。
+- 根因：`CGCharacterVisibilitySetting.cpp` 的 `CollectComponents()` 在精确名没命中后会走兜底前缀匹配 `Candidate.StartsWith(Pair.Key)`，任何以该名字开头的演员/组件都会被套用同一个状态。
+- 修改：删除前缀兜底，改为遍历 `ActorModes` 做**大小写不敏感的全名匹配**（`Candidate.Equals(Pair.Key, ESearchCase::IgnoreCase)`）；候选名来源不变（演员 Label、Actor Name、骨骼网格资产名、Groom 资产名、静态网格资产名）。
+- 影响：只有名字完全一致的演员会被作用；PIE 中 spawnable 演员的 Label 与 Seq 绑定名一致，正常情况仍能命中。
+- README：角色可见性说明改为「全名匹配（大小写不敏感），不做前缀匹配」。
+- 编译：UE 5.6，`Test_ProjectsEditor` Win64 Development，`Result: Succeeded`
+- DLL：`UnrealEditor-CGRenderManager.dll` 1,522,688 字节，2026-12-11 20:06:39，SHA256 `4E6CE94438CA910763826FBD10FB3786140D952078510697497AE71BA6E762A2`
+- 发布包：`D:\CGRenderManager_Precompiled_5.6.1.zip`，678,245 字节，2026-12-11 20:06:50
+  - SHA256 `18E221EB3EA008F5DD38C93A523C88767418831CE8923E1DF97983FF777C1890`
+
+## 2026-12-10 记录 #37 — 备份目录规范 + UI 去重
+
+- 目的：按用户要求把配置备份统一放到 `Config/CGRenderManager/backup/`，并收敛 UI 层重复代码。
+- 修改：
+  1. `CGEditorHelpers.h` 的 `SaveJsonAtomically()`：`.bak` 由“与配置文件同目录”改为 `Config/CGRenderManager/backup/<文件名>.bak`（自动创建目录，四类配置统一）；临时文件仍在原文件旁。
+  2. `SCGMainWindow.cpp`：抽出 `MakePluginDetailsViewArgs()`，四个 `IDetailsView`（输出/配置模板/场景其他设置/灯光改名）不再各复制一份 `FDetailsViewArgs` 配置。
+  3. `SCGLightingScanAndDetail.cpp`：新增 `ApplyBulkActorVisibility()` 与 `MakeActorStateButton()`；“全部可见/全部仅阴影/全部隐藏/全部坚持”四个批量按钮收敛为一个 `MakeBulkButton` 局部工厂，角色行四个状态按钮收敛为 `MakeActorStateButton`，点击与高亮逻辑只保留一份。
+  4. `SCGShotsPage.cpp`：新增 `MakeShotFrameModeButton()`，“默认模式/起始帧结束帧/关键帧”三个按钮共用同一套高亮与切换逻辑。
+  5. `SCGLightingPage.cpp`：`SCGQueueDropArea::OnDrop` 里两条语句挤在同一行的格式问题修复（行为不变）。
+- 编译：UE 5.6，`Test_ProjectsEditor` Win64 Development，`Result: Succeeded`
+- DLL：`UnrealEditor-CGRenderManager.dll` 1,522,688 字节，2026-12-10 20:18:02，SHA256 `CDC6E33C91BCCE82FEBC271203120459FEB73BEE036CDF96119F6380FCCCF305`
+- 发布包：`D:\CGRenderManager_Precompiled_5.6.1.zip`，678,235 字节，2026-12-10 20:18:17
+  - SHA256 `F4E3C567C967B1AF90DCB52165B18D220D1696E805E0546940EEBBD865A880A3`
+  - 59 个条目；`.uplugin` 为 `Installed: true`、`EngineVersion 5.6.0-43139311+++UE5+Release-5.6`；包内 DLL 与构建产物 SHA 一致。
+- README：三处数据存储说明改为 `Config/CGRenderManager/backup/*.bak`。
+
+## 2026-12-10 记录 #36 — P0：镜头改号迁移 + 配置原子保存
+
+- 目的：按代码审查的 P0 清单处理两项数据安全问题；复制小队列去重按用户要求不做。
+- 修改：
+  1. 镜头改号迁移：`SCGShotsPage.cpp` 的 `MakeShotNumberField` 改编号时，把 `LightingQueues` 里旧编号的队列整体迁移到新编号（`Find` → `Remove` → `FindOrAdd + Append`，写回 `LightingData.json`，日志记录迁移条数）。改回旧编号不会再“复活”旧数据，也不会丢失原队列配置。
+  2. 配置原子保存：`CGEditorHelpers.h` 新增 `SaveJsonAtomically()` —— 先写 `<文件>.tmp`，旧文件复制为 `<文件>.bak`，最后 `IFileManager::Move` 整文件替换；失败清理临时文件。`CGLightingStore`、`CGShotStore`、`CGRenderSettingsStore`、`CGUIState` 的保存全部改走该函数（统一 UTF-8 无 BOM）。
+- README：镜头管理补充「改号迁移」说明；三处数据存储说明补充 `.bak` 备份。
+- 编译：UE 5.6，`Test_ProjectsEditor` Win64 Development，`Result: Succeeded`
+- DLL：`UnrealEditor-CGRenderManager.dll` 1,547,776 字节，2026-12-10 20:04:37，SHA256 `516F203067D370040CC3EE5025EFCDEC87702524DF26387088ED546A3837FDD7`
+- 发布包：`D:\CGRenderManager_Precompiled_5.6.1.zip`，683,293 字节，2026-12-10 20:05
+  - SHA256 `00E1F1D32B380E729A929A8071F2DDD8764E464E6DEF55C79F67FD80D3E5B0D1`
+  - 59 个条目；`.uplugin` 为 `Installed: true`、`EngineVersion 5.6.0-43139311+++UE5+Release-5.6`；包内 DLL 与构建产物 SHA 一致。
+- 未做：`Load` 失败可见（返回值 + UI 提示 + 坏文件另存）本轮不涉及，按用户要求暂缓。
 
 ## 2026-12-10 记录 #35 — UE 5.5 预编译包（v1.0.0）
 

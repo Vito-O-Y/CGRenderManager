@@ -117,55 +117,25 @@ void UCGCharacterVisibilitySetting::CollectComponents(UWorld* World)
 				continue;
 			}
 
-			// PIE spawnable 演员的标名字不可靠，用演员名、网格资产名、Groom 资产名多路匹配			
-
-			TArray<FString> Candidates;
-			Candidates.Add(Actor->GetActorLabel());
-			Candidates.Add(Actor->GetName());
-			if (SkelComp && SkelComp->GetSkeletalMeshAsset())
-			{
-				Candidates.Add(SkelComp->GetSkeletalMeshAsset()->GetName());
-			}
-			if (GroomComp && GroomComp->GroomAsset)
-			{
-				Candidates.Add(GroomComp->GroomAsset->GetName());
-			}
-			if (StaticComp && StaticComp->GetStaticMesh())
-			{
-				Candidates.Add(StaticComp->GetStaticMesh()->GetName());
-			}
-
+			// 只按 ActorLabel / GetName 全名（大小写不敏感）匹配，不再用网格 / Groom / 静态网格资产名：
+			// 资产名不是身份（多个演员可共用同一个网格资产，按资产名会互相误伤）。
+			// 先比 Label 再比对象名：生成类绑定的 Label 就是 Possessable 名（扫描时写入的名字），
+			// 对象名只是它在 PersistentLevel 里的唯一名（重名时会带后缀）。
+			// 不做前缀匹配，避免 hongzhi 误伤场景里的 hongzhi1 / hongzhi01 / hongzhi99。
+			const FString Candidates[2] = { Actor->GetActorLabel(), Actor->GetName() };
 			int32 Mode = -1;
-			for (const FString& Candidate : Candidates)
+			for (int32 CandidateIndex = 0; CandidateIndex < 2 && Mode < 0; ++CandidateIndex)
 			{
+				const FString& Candidate = Candidates[CandidateIndex];
 				if (Candidate.IsEmpty())
 				{
 					continue;
 				}
-				if (const int32* Found = ActorModes.Find(Candidate))
-				{
-					Mode = *Found;
-					break;
-				}
-			}
-			if (Mode < 0)
-			{
 				for (const TPair<FString, int32>& Pair : ActorModes)
 				{
-					if (Pair.Key.IsEmpty())
+					if (!Pair.Key.IsEmpty() && Candidate.Equals(Pair.Key, ESearchCase::IgnoreCase))
 					{
-						continue;
-					}
-					for (const FString& Candidate : Candidates)
-					{
-						if (!Candidate.IsEmpty() && Candidate.StartsWith(Pair.Key))
-						{
-							Mode = Pair.Value;
-							break;
-						}
-					}
-					if (Mode >= 0)
-					{
+						Mode = Pair.Value;
 						break;
 					}
 				}

@@ -25,7 +25,8 @@
 #>
 param(
     [string]$EngineRoot = "",
-    [string]$OutputZip = ""
+    [string]$OutputZip = "",
+    [switch]$NoBump = $false
 )
 
 $ErrorActionPreference = 'Stop'
@@ -33,6 +34,36 @@ $ErrorActionPreference = 'Stop'
 $PluginDir  = Split-Path -Parent $PSScriptRoot
 $PluginName = Split-Path -Leaf $PluginDir
 $binDir     = Join-Path $PluginDir 'Binaries\Win64'
+
+# 0) 自动迭代版本号：每次打包默认把 .uplugin 的补丁号 +1（同时同步整数 Version），面板读取的就是它。
+#    首次把版本设成 1.0.1 时用 -NoBump 打包，避免刚设定就被 +1。
+if (-not $NoBump)
+{
+    $upluginSrc = Join-Path $PluginDir ($PluginName + '.uplugin')
+    if (-not (Test-Path $upluginSrc)) { throw "未找到插件描述文件: $upluginSrc" }
+
+    $upluginText = [IO.File]::ReadAllText($upluginSrc, [System.Text.Encoding]::UTF8)
+    if ($upluginText -match '"VersionName"\s*:\s*"(\d+)\.(\d+)\.(\d+)"')
+    {
+        $oldVersionName = "$([int]$Matches[1]).$([int]$Matches[2]).$([int]$Matches[3])"
+        $major = [int]$Matches[1]
+        $minor = [int]$Matches[2]
+        $patch = [int]$Matches[3] + 1
+        $newVersionName = "$major.$minor.$patch"
+
+        $upluginText = $upluginText -replace '("VersionName"\s*:\s*)"\d+\.\d+\.\d+"', ('${1}"' + $newVersionName + '"')
+        $upluginText = $upluginText -replace '("Version"\s*:\s*)\d+', ('${1}' + ($major * 100 + $minor * 10 + $patch))
+
+        $utf8Bom = New-Object System.Text.UTF8Encoding($true)
+        [IO.File]::WriteAllText($upluginSrc, $upluginText, $utf8Bom)
+        Write-Host ("版本号   : " + $oldVersionName + " -> " + $newVersionName)
+    }
+    else
+    {
+        Write-Host "版本号   : .uplugin 里没找到 VersionName，跳过自动 +1"
+    }
+}
+
 
 # 1) 校验 Binaries
 $dll = Get-ChildItem $binDir -Filter 'UnrealEditor-*.dll' -ErrorAction SilentlyContinue | Select-Object -First 1

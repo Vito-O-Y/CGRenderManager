@@ -138,6 +138,9 @@ void SCGMainWindow::SyncTemplatesObjectFromSettings()
 		case ECGRenderTemplateType::AOV:
 			TemplatesObject->AOVConfig = MakeSoft(Template.SourceConfigPath);
 			break;
+		case ECGRenderTemplateType::ID:
+			TemplatesObject->IDConfig = MakeSoft(Template.SourceConfigPath);
+			break;
 		default:
 			break;
 		}
@@ -168,6 +171,9 @@ void SCGMainWindow::SyncSettingsFromTemplatesObject()
 			break;
 		case ECGRenderTemplateType::AOV:
 			Template.SourceConfigPath = GetSoft(TemplatesObject->AOVConfig);
+			break;
+		case ECGRenderTemplateType::ID:
+			Template.SourceConfigPath = GetSoft(TemplatesObject->IDConfig);
 			break;
 		default:
 			break;

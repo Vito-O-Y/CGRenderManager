@@ -191,6 +191,28 @@ void SCGMainWindow::RebuildShotList()
 }
 
 
+TSharedRef<SWidget> SCGMainWindow::MakeShotFrameModeButton(const TSharedPtr<FCGRenderManagerShot>& Shot, ECGFrameMode Mode, const FText& Label)
+{
+	return SNew(SButton)
+		.Text(Label)
+		.ButtonColorAndOpacity_Lambda([Shot, Mode]()
+		{
+			return Shot.IsValid() && Shot->FrameMode == Mode
+				? FSlateColor(FLinearColor(0.16f, 0.38f, 0.32f, 1.0f))
+				: FSlateColor(FLinearColor::White);
+		})
+		.OnClicked_Lambda([this, Shot, Mode]()
+		{
+			if (Shot.IsValid())
+			{
+				Shot->FrameMode = Mode;
+				SaveShots();
+				RebuildShotList();
+			}
+			return FReply::Handled();
+		});
+}
+
 TSharedRef<SWidget> SCGMainWindow::MakeShotHeaderRow(const TSharedPtr<FCGRenderManagerShot>& Shot)
 {
 	return SNew(SHorizontalBox)
@@ -204,26 +226,11 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotHeaderRow(const TSharedPtr<FCGRenderM
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0)
-			[
-				SNew(SButton)
-				.Text(LOCTEXT("FrameModeDefault", "默认模式"))
-				.ButtonColorAndOpacity_Lambda([Shot]() { return Shot->FrameMode == ECGFrameMode::Default ? FSlateColor(FLinearColor(0.16f, 0.38f, 0.32f, 1.0f)) : FSlateColor(FLinearColor::White); })
-				.OnClicked_Lambda([this, Shot]() { Shot->FrameMode = ECGFrameMode::Default; SaveShots(); RebuildShotList(); return FReply::Handled(); })
-			]
+			[ MakeShotFrameModeButton(Shot, ECGFrameMode::Default, LOCTEXT("FrameModeDefault", "默认模式")) ]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0)
-			[
-				SNew(SButton)
-				.Text(LOCTEXT("FrameModeRange", "起始帧/结束帧"))
-				.ButtonColorAndOpacity_Lambda([Shot]() { return Shot->FrameMode == ECGFrameMode::CustomRange ? FSlateColor(FLinearColor(0.16f, 0.38f, 0.32f, 1.0f)) : FSlateColor(FLinearColor::White); })
-				.OnClicked_Lambda([this, Shot]() { Shot->FrameMode = ECGFrameMode::CustomRange; SaveShots(); RebuildShotList(); return FReply::Handled(); })
-			]
+			[ MakeShotFrameModeButton(Shot, ECGFrameMode::CustomRange, LOCTEXT("FrameModeRange", "起始帧/结束帧")) ]
 			+ SHorizontalBox::Slot().AutoWidth()
-			[
-				SNew(SButton)
-				.Text(LOCTEXT("FrameModeKeyframe", "关键帧"))
-				.ButtonColorAndOpacity_Lambda([Shot]() { return Shot->FrameMode == ECGFrameMode::Keyframe ? FSlateColor(FLinearColor(0.16f, 0.38f, 0.32f, 1.0f)) : FSlateColor(FLinearColor::White); })
-				.OnClicked_Lambda([this, Shot]() { Shot->FrameMode = ECGFrameMode::Keyframe; SaveShots(); RebuildShotList(); return FReply::Handled(); })
-			]
+			[ MakeShotFrameModeButton(Shot, ECGFrameMode::Keyframe, LOCTEXT("FrameModeKeyframe", "关键帧")) ]
 		]
 		+ SHorizontalBox::Slot().AutoWidth()
 		[
@@ -266,6 +273,22 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotNumberField(const TSharedPtr<FCGRende
 					UE_LOG(LogCGRenderManager, Warning, TEXT("[CGRenderManager] 镜头编号重复: %s"), *NewNumber);
 					return;
 				}
+
+				// 改号时同步迁移灯光拆解数据，避免旧编号下的队列变成孤立数据（改回旧号时「复活」）。
+				const FString OldNumber = Shot->ShotNumber;
+				if (!NewNumber.Equals(OldNumber, ESearchCase::CaseSensitive))
+				{
+					if (TArray<FCGSmallQueue>* OldQueues = LightingQueues.Find(OldNumber))
+					{
+						TArray<FCGSmallQueue> MigratedQueues = *OldQueues;
+						LightingQueues.Remove(OldNumber);
+						TArray<FCGSmallQueue>& TargetQueues = LightingQueues.FindOrAdd(NewNumber);
+						TargetQueues.Append(MigratedQueues);
+						UE_LOG(LogCGRenderManager, Log, TEXT("[CGRenderManager] 镜头改号 %s → %s，已迁移 %d 条灯光拆解队列。"), *OldNumber, *NewNumber, MigratedQueues.Num());
+						SaveLighting();
+					}
+				}
+
 				Shot->ShotNumber = NewNumber;
 				SaveShots();
 				RebuildShotList();

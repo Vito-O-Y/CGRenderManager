@@ -124,7 +124,17 @@ private:
 	int32 CollectTickCounter = 0;
 };
 
-/** 自发光屏蔽：按 Job 把材质参数集的 Emissive 标量设为 0 / 1。 */
+/** 自发光通道写入项：参数名 + 写入值（0 屏蔽 / 1 保留）。 */
+USTRUCT()
+struct FCGEmissiveOverride
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString ParameterName;
+	UPROPERTY() float Value = 1.0f;
+};
+
+/** 自发光通道：按 Job 把材质参数集里各 Emissive* 标量参数设为 0 / 1（未列出的参数不动）。 */
 UCLASS()
 class CGRENDERMANAGER_API UCGEmissiveSetting : public UMoviePipelineSetting
 {
@@ -132,9 +142,10 @@ class CGRENDERMANAGER_API UCGEmissiveSetting : public UMoviePipelineSetting
 
 public:
 	UPROPERTY() TSoftObjectPtr<UMaterialParameterCollection> Collection;
-	UPROPERTY() float Value = 1.0f;
+	/** 本 Job 要写的自发光通道参数表；为空表示不写任何参数。 */
+	UPROPERTY() TArray<FCGEmissiveOverride> Overrides;
 
-	virtual FText GetDisplayText() const override { return NSLOCTEXT("CGRenderManager", "EmissiveSetting", "自发光屏蔽"); }
+	virtual FText GetDisplayText() const override { return NSLOCTEXT("CGRenderManager", "EmissiveSetting", "自发光通道"); }
 	virtual bool IsValidOnShots() const override { return false; }
 	virtual bool IsValidOnPrimary() const override { return true; }
 	virtual bool CanBeDisabled() const override { return false; }
@@ -147,7 +158,8 @@ private:
 
 	TWeakObjectPtr<UMoviePipeline> CachedPipeline;
 	FTSTicker::FDelegateHandle TickerHandle;
-	/** 上次写入的世界与值，值未变时跳过写 MPC。 */
+	/** 上次写入的世界与参数表，世界和参数表都未变时跳过写 MPC。 */
 	TWeakObjectPtr<UWorld> LastWorld;
-	float LastAppliedValue = -1.0f;
+	TArray<FCGEmissiveOverride> LastAppliedOverrides;
+	bool bHasLastApplied = false;
 };

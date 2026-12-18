@@ -7,6 +7,10 @@
 #include "CGOutputSettingsObject.h"
 #include "UObject/UnrealType.h"
 #include "Logging/LogMacros.h"
+#include "HAL/FileManager.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Materials/MaterialParameterCollection.h"
 
 CGRENDERMANAGER_API DECLARE_LOG_CATEGORY_EXTERN(LogCGRenderManager, Log, All);
 
@@ -26,23 +30,72 @@ inline bool TryParseFrameNumber(const FString& Input, int32& OutValue)
 	return true;
 }
 
-/** 确保「文件夹开关（灯光层）」始终包含 Color / Emissive00 / Emissive01 三个固定层。 */
-inline void EnsureSpecialLightFolders(TArray<FCGLightFolderState>& Folders)
+/**
+ * JSON 文件原子保存：先写临时文件，把旧版本留一份为 <文件名>.bak，最后整文件替换。
+ * 这样写盘中途崩溃/断电时，磁盘上至少保留一份完整可读的旧配置。
+ */
+inline bool SaveJsonAtomically(const FString& FilePath, const FString& JsonText)
 {
-	struct FSpecialLayer
-	{
-		const TCHAR* Name;
-		ECGLightLayerKind Kind;
-		bool bDefaultEnabled;
-	};
+	IFileManager& FileManager = IFileManager::Get();
 
-	const FSpecialLayer Specials[] =
+	const FString Directory = FPaths::GetPath(FilePath);
+	if (!Directory.IsEmpty())
 	{
-		{ TEXT("Color"), ECGLightLayerKind::ColorAll, false },
-		{ TEXT("Emissive00"), ECGLightLayerKind::EmissiveNone, false },
-		{ TEXT("Emissive01"), ECGLightLayerKind::EmissiveNone, false }
-	};
+		FileManager.MakeDirectory(*Directory, true);
+	}
 
+	const FString TempPath = FilePath + TEXT(".tmp");
+	if (!FFileHelper::SaveStringToFile(JsonText, *TempPath, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
+	{
+		UE_LOG(LogCGRenderManager, Error, TEXT("[CGRenderManager] 临时文件写入失败: %s"), *TempPath);
+		FileManager.Delete(*TempPath, false);
+		return false;
+	}
+
+	// 旧版本统一备份到 <目录>/backup/ 下；失败也继续替换，避免因为备份失败导致配置无法保存。
+	if (FileManager.FileExists(*FilePath))
+	{
+		const FString BackupDirectory = FPaths::Combine(FPaths::GetPath(FilePath), TEXT("backup"));
+		FileManager.MakeDirectory(*BackupDirectory, true);
+		const FString BackupPath = FPaths::Combine(BackupDirectory, FPaths::GetCleanFilename(FilePath) + TEXT(".bak"));
+		FileManager.Delete(*BackupPath, false);
+		if (FileManager.Copy(*BackupPath, *FilePath, true) != COPY_OK)
+		{
+			UE_LOG(LogCGRenderManager, Warning, TEXT("[CGRenderManager] 旧配置备份失败（继续替换）: %s"), *FilePath);
+		}
+	}
+
+	if (!FileManager.Move(*FilePath, *TempPath))
+	{
+		UE_LOG(LogCGRenderManager, Error, TEXT("[CGRenderManager] 替换配置失败: %s"), *FilePath);
+		FileManager.Delete(*TempPath, false);
+		return false;
+	}
+	return true;
+}
+
+/** 扫描材质参数集：所有名字以 Emissive 开头（大小写不敏感）的标量参数都算一个自发光通道，保持参数集里的顺序。 */
+inline TArray<FString> ScanEmissiveChannels(const TSoftObjectPtr<UMaterialParameterCollection>& Collection)
+{
+	TArray<FString> Channels;
+	const UMaterialParameterCollection* CollectionAsset = Collection.LoadSynchronous();
+	if (!CollectionAsset)
+	{
+		return Channels;
+	}
+	for (const FName& ParameterName : CollectionAsset->GetScalarParameterNames())
+	{
+		if (ParameterName.ToString().StartsWith(TEXT("Emissive"), ESearchCase::IgnoreCase))
+		{
+			Channels.Add(ParameterName.ToString());
+		}
+	}
+	return Channels;
+}
+
+/** 确保「文件夹开关（灯光层）」始终包含 Color / EmissiveAll 两个固定层 + 每个自发光通道一个 EmissiveChannel 层。 */
+inline void EnsureSpecialLightFolders(TArray<FCGLightFolderState>& Folders, const TArray<FString>& Channels)
+{
 	TArray<FCGLightFolderState> NormalFolders;
 	for (const FCGLightFolderState& Folder : Folders)
 	{
@@ -53,52 +106,84 @@ inline void EnsureSpecialLightFolders(TArray<FCGLightFolderState>& Folders)
 	}
 
 	TArray<FCGLightFolderState> Result;
-	for (const FSpecialLayer& Special : Specials)
-	{
-		FCGLightFolderState* Existing = Folders.FindByPredicate([&Special](const FCGLightFolderState& Folder)
-		{
-			return Folder.FolderName == Special.Name;
-		});
 
+	// Color：旧数据保留勾选；子文件夹清单按当前扫描结果重建（已有的保留原勾选，新出现的默认勾选）。
+	{
+		const FCGLightFolderState* Existing = Folders.FindByPredicate([](const FCGLightFolderState& Folder)
+		{
+			return Folder.Kind == ECGLightLayerKind::ColorAll || Folder.FolderName == TEXT("Color");
+		});
 		FCGLightFolderState State;
 		if (Existing)
 		{
 			State = *Existing;
 		}
-		else
-		{
-			State.FolderName = Special.Name;
-			State.bEnabled = Special.bDefaultEnabled;
-		}
-		State.Kind = Special.Kind;
-		// 固定层不属于任何 _Light 大文件夹。
+		State.FolderName = TEXT("Color");
+		State.Kind = ECGLightLayerKind::ColorAll;
 		State.ParentFolder.Reset();
+		State.ParameterName.Reset();
 
-		if (Special.Kind == ECGLightLayerKind::ColorAll)
+		TArray<FCGLightSubfolderState> NewChildren;
+		for (const FCGLightFolderState& Normal : NormalFolders)
 		{
-			TArray<FCGLightSubfolderState> NewChildren;
-			for (const FCGLightFolderState& Normal : NormalFolders)
+			const FString& Name = Normal.FolderName;
+			FCGLightSubfolderState* ExistingChild = State.Children.FindByPredicate([&Name](const FCGLightSubfolderState& Child)
 			{
-				const FString& Name = Normal.FolderName;
-				FCGLightSubfolderState* ExistingChild = State.Children.FindByPredicate([&Name](const FCGLightSubfolderState& Child)
-				{
-					return Child.FolderName == Name;
-				});
+				return Child.FolderName == Name;
+			});
 
-				FCGLightSubfolderState Child;
-				Child.FolderName = Name;
-				Child.bEnabled = ExistingChild ? ExistingChild->bEnabled : true;
-				Child.ActorCount = Normal.ActorCount;
-				NewChildren.Add(Child);
-			}
-			State.Children = MoveTemp(NewChildren);
+			FCGLightSubfolderState Child;
+			Child.FolderName = Name;
+			Child.bEnabled = ExistingChild ? ExistingChild->bEnabled : true;
+			Child.ActorCount = Normal.ActorCount;
+			NewChildren.Add(Child);
 		}
-		else
+		State.Children = MoveTemp(NewChildren);
+		Result.Add(MoveTemp(State));
+	}
+
+	// EmissiveAll：渲染所有自发光通道（不渲染灯光层）。旧的 Emissive00 改名而来、保留勾选；旧的 Emissive01 丢弃。
+	{
+		const FCGLightFolderState* Existing = Folders.FindByPredicate([](const FCGLightFolderState& Folder)
 		{
-			State.Children.Reset();
+			return Folder.FolderName == TEXT("EmissiveAll") || Folder.FolderName == TEXT("Emissive00") || Folder.Kind == ECGLightLayerKind::EmissiveNone;
+		});
+		FCGLightFolderState State;
+		if (Existing)
+		{
+			State = *Existing;
 		}
+		State.FolderName = TEXT("EmissiveAll");
+		State.Kind = ECGLightLayerKind::EmissiveNone;
+		State.ParentFolder.Reset();
+		State.ParameterName.Reset();
+		State.Children.Reset();
+		Result.Add(MoveTemp(State));
+	}
 
-		Result.Add(State);
+	// 每个自发光通道一个固定层：只保留该通道（=1），其余自发光通道 =0，同时隐藏全部 _Light 演员。
+	for (const FString& Channel : Channels)
+	{
+		if (Channel.IsEmpty())
+		{
+			continue;
+		}
+		const FCGLightFolderState* Existing = Folders.FindByPredicate([&Channel](const FCGLightFolderState& Folder)
+		{
+			return Folder.Kind == ECGLightLayerKind::EmissiveChannel
+				&& (Folder.ParameterName.Equals(Channel, ESearchCase::IgnoreCase) || Folder.FolderName.Equals(Channel, ESearchCase::IgnoreCase));
+		});
+		FCGLightFolderState State;
+		if (Existing)
+		{
+			State = *Existing;
+		}
+		State.FolderName = Channel;
+		State.Kind = ECGLightLayerKind::EmissiveChannel;
+		State.ParentFolder.Reset();
+		State.ParameterName = Channel;
+		State.Children.Reset();
+		Result.Add(MoveTemp(State));
 	}
 
 	for (const FCGLightFolderState& Folder : Folders)
@@ -112,30 +197,55 @@ inline void EnsureSpecialLightFolders(TArray<FCGLightFolderState>& Folders)
 	Folders = MoveTemp(Result);
 }
 
-/** AOV 模板：只保留一个 AOV 开关。 */
-inline void EnsureAOVLightFolder(TArray<FCGLightFolderState>& Folders)
+/** 按名字保留固定灯光层的旧开关状态，缺失的层按默认开关补齐；同类的其它层丢弃。 */
+inline void RebuildFixedLightFolders(TArray<FCGLightFolderState>& Folders, ECGLightLayerKind Kind, const TArray<TPair<FString, bool>>& Definitions)
 {
-	FCGLightFolderState* Existing = Folders.FindByPredicate([](const FCGLightFolderState& Folder)
+	TArray<FCGLightFolderState> Result;
+	for (const TPair<FString, bool>& Definition : Definitions)
 	{
-		return Folder.Kind == ECGLightLayerKind::AOV;
+		FCGLightFolderState State;
+		if (const FCGLightFolderState* Existing = Folders.FindByPredicate([Kind, &Definition](const FCGLightFolderState& Folder)
+		{
+			return Folder.Kind == Kind && Folder.FolderName.Equals(Definition.Key, ESearchCase::IgnoreCase);
+		}))
+		{
+			State = *Existing;
+		}
+		else
+		{
+			State.bEnabled = Definition.Value;
+		}
+
+		State.FolderName = Definition.Key;
+		State.Kind = Kind;
+		State.ParentFolder.Reset();
+		State.Children.Reset();
+		Result.Add(State);
+	}
+
+	Folders = MoveTemp(Result);
+}
+
+/** AOV 模板：固定 AOV / AOV1 / AOV2 / AOV3 四个灯光层开关，默认只开 AOV。 */
+inline void EnsureAOVLightFolders(TArray<FCGLightFolderState>& Folders)
+{
+	RebuildFixedLightFolders(Folders, ECGLightLayerKind::AOV, {
+		{ TEXT("AOV"), true },
+		{ TEXT("AOV1"), false },
+		{ TEXT("AOV2"), false },
+		{ TEXT("AOV3"), false }
 	});
+}
 
-	FCGLightFolderState State;
-	if (Existing)
-	{
-		State = *Existing;
-	}
-	else
-	{
-		State.FolderName = TEXT("AOV");
-		State.bEnabled = true;
-	}
-	State.Kind = ECGLightLayerKind::AOV;
-	State.ParentFolder.Reset();
-	State.Children.Reset();
-
-	Folders.Reset();
-	Folders.Add(State);
+/** ID 模板：固定 ID1 / ID2 / ID3 / ID4 四个灯光层开关，默认只开 ID1。 */
+inline void EnsureIDLightFolders(TArray<FCGLightFolderState>& Folders)
+{
+	RebuildFixedLightFolders(Folders, ECGLightLayerKind::ID, {
+		{ TEXT("ID1"), true },
+		{ TEXT("ID2"), false },
+		{ TEXT("ID3"), false },
+		{ TEXT("ID4"), false }
+	});
 }
 
 /** 通过反射按名称设置枚举属性。 */
@@ -199,6 +309,18 @@ inline bool SetEnumPropertyByName(UObject* Object, FName PropertyName, const FSt
 inline bool IsAOVTemplate(ECGQueueTemplate Template)
 {
 	return Template == ECGQueueTemplate::AOV;
+}
+
+/** 小队列模板是否为 ID。 */
+inline bool IsIDTemplate(ECGQueueTemplate Template)
+{
+	return Template == ECGQueueTemplate::ID;
+}
+
+/** 是否使用独立数据（AOV / ID）：与 Lumen/路径追踪的灯光层数据互不共用。 */
+inline bool IsSeparateDataTemplate(ECGQueueTemplate Template)
+{
+	return IsAOVTemplate(Template) || IsIDTemplate(Template);
 }
 
 /** 队列名是否为 AOV 汇总队列（Aov_All / All_AOV，大小写不敏感，兼容 1/2/3 等后缀）。 */

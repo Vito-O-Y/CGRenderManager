@@ -59,6 +59,8 @@ private:
 	void RebuildShotList();
 	TSharedRef<SWidget> MakeShotRow(const TSharedPtr<FCGRenderManagerShot>& Shot);
 	TSharedRef<SWidget> MakeShotHeaderRow(const TSharedPtr<FCGRenderManagerShot>& Shot);
+	/** 镜头帧范围模式按钮（默认模式/起始帧结束帧/关键帧），三种模式共用同一套高亮与点击逻辑。 */
+	TSharedRef<SWidget> MakeShotFrameModeButton(const TSharedPtr<FCGRenderManagerShot>& Shot, ECGFrameMode Mode, const FText& Label);
 	TSharedRef<SWidget> MakeShotFieldsRow(const TSharedPtr<FCGRenderManagerShot>& Shot);
 	TSharedRef<SWidget> MakeShotNumberField(const TSharedPtr<FCGRenderManagerShot>& Shot);
 	TSharedRef<SWidget> MakeShotFrameField(const TSharedPtr<FCGRenderManagerShot>& Shot, bool bStartFrame);
@@ -95,10 +97,11 @@ private:
 	void RebuildLightingShotList();
 	void RebuildLightingQueueList();
 
-	/** 详情页数据视图：模板（Lumen/路径追踪 或 AOV）决定读取哪一套数据。 */
+	/** 详情页数据视图：模板（Lumen/路径追踪 / AOV / ID）决定读取哪一套数据。 */
 	struct FCGLightingDetailView
 	{
 		bool bAOV = false;
+		bool bID = false;
 		TArray<FCGActorState>* Actors = nullptr;
 		TArray<FCGSublevelState>* Sublevels = nullptr;
 		TArray<FCGLightFolderState>* Folders = nullptr;
@@ -111,6 +114,10 @@ private:
 	TSharedRef<SWidget> MakeLightingActorArea(const FCGLightingDetailView& View);
 	/** 重建「角色可见性」的批量按钮行与角色行（按搜索词过滤），搜索框本身不重建，保持输入焦点。 */
 	void RebuildLightingActorRows();
+	/** 把当前可见列表里给定下标的角色统一设为某状态，并保存/重建。 */
+	void ApplyBulkActorVisibility(const TArray<int32>& Indices, ECGActorVisibility State);
+	/** 角色行上的单状态按钮（可见/仅阴影/完全隐藏/坚持），四个状态共用同一套高亮与点击逻辑。 */
+	TSharedRef<SWidget> MakeActorStateButton(int32 ActorIndex, ECGActorVisibility State, const FText& Label, const FText& Tip);
 	TSharedRef<SWidget> MakeLightingFolderArea(const FCGLightingDetailView& View);
 	TSharedRef<SWidget> MakeLightingSublevelArea(const FCGLightingDetailView& View);
 	void SelectLightingShot(int32 ShotIndex);
@@ -122,7 +129,7 @@ private:
 	/** 小队列拖动排序：把 FromIndex 移到 ToIndex 位置（ToIndex 为移除后插入位置）。 */
 	void MoveLightingQueue(int32 FromIndex, int32 ToIndex);
 	FReply OnScanLightingClicked();
-	void ScanSublevelsAndFolders(UWorld* SceneWorld, FCGSmallQueue& Queue, bool bAOV);
+	void ScanSublevelsAndFolders(UWorld* SceneWorld, FCGSmallQueue& Queue, ECGQueueTemplate Template);
 
 	/** 定序器扫描的中间状态。 */
 	struct FCGActorScanContext
@@ -139,13 +146,15 @@ private:
 		TArray<FString> UnresolvedBindingNames;
 	};
 
-	void ScanActors(ULevelSequence* Sequence, UWorld* ContextWorld, FCGSmallQueue& Queue, bool bAOV);
+	void ScanActors(ULevelSequence* Sequence, UWorld* ContextWorld, FCGSmallQueue& Queue, ECGQueueTemplate Template);
 	void CollectBoundActors(FCGActorScanContext& Context);
-	void SyncActorStates(FCGSmallQueue& Queue, bool bAOV, const TArray<FCGActorState>& ScannedActors);
+	void SyncActorStates(FCGSmallQueue& Queue, ECGQueueTemplate Template, const TArray<FCGActorState>& ScannedActors);
 	FCGSmallQueue* GetSelectedQueue();
 	void ApplyQueueNamePreset(const FString& ShotNumber, int32 QueueIndex, const FString& Name);
 	void SyncSceneEmissiveFromQueue();
 	void OnSceneEmissiveChanged(const FPropertyChangedEvent& PropertyChangedEvent);
+	/** 重扫当前小队列材质参数集里的自发光通道（Emissive* 标量参数），并补齐/移除对应的 EmissiveChannel 固定层。返回是否有变化。 */
+	bool RefreshEmissiveChannels(FCGSmallQueue& Queue);
 
 	// 提交渲染：生成 MRQ Job。
 	TSharedRef<SWidget> MakeSubmitPage();
@@ -156,9 +165,9 @@ private:
 	bool IsRenderInProgress() const;
 	FReply OnRetryFailedJobs();
 	UMoviePipelinePrimaryConfig* MakeJobTemplateConfig(ECGQueueTemplate Template);
-	void ApplyAOVIdSetting(UMoviePipelinePrimaryConfig* Config, ECGAOVIdType IdType);
-	void ApplyIsolationSettings(UMoviePipelinePrimaryConfig* Config, const FCGSmallQueue& SmallQueue, const FCGLightFolderState& LightFolder, bool bAOVQueue);
-	void ApplyOutputSettings(UMoviePipelinePrimaryConfig* Config, const TSharedPtr<FCGRenderManagerShot>& Shot, const FCGSmallQueue& SmallQueue, const FCGLightFolderState& LightFolder, bool bAOVQueue);
+	void ApplyObjectIdTypeSetting(UMoviePipelinePrimaryConfig* Config, ECGAOVIdType IdType);
+	void ApplyIsolationSettings(UMoviePipelinePrimaryConfig* Config, const FCGSmallQueue& SmallQueue, const FCGLightFolderState& LightFolder);
+	void ApplyOutputSettings(UMoviePipelinePrimaryConfig* Config, const TSharedPtr<FCGRenderManagerShot>& Shot, const FCGSmallQueue& SmallQueue, const FCGLightFolderState& LightFolder);
 	void ApplyEmissiveSetting(UMoviePipelinePrimaryConfig* Config, const FCGSmallQueue& SmallQueue, const FCGLightFolderState& LightFolder);
 	/** 勾选「累加器包含透明度」时，把延迟渲染/路径追踪 Pass 的该参数覆盖为 True；未勾选不写。 */
 	void ApplyAccumulatorAlpha(UMoviePipelinePrimaryConfig* Config, const FCGSmallQueue& SmallQueue);

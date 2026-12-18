@@ -57,6 +57,23 @@ SCGMainWindow::~SCGMainWindow()
 }
 
 
+namespace
+{
+	/** 插件内所有 IDetailsView 共用同一套显示选项，集中一处避免四处复制。 */
+	FDetailsViewArgs MakePluginDetailsViewArgs()
+	{
+		FDetailsViewArgs Args;
+		Args.NameAreaSettings = FDetailsViewArgs::HideNameArea;
+		Args.bAllowSearch = false;
+		Args.bHideSelectionTip = true;
+		Args.bShowOptions = false;
+		Args.bShowModifiedPropertiesOption = false;
+		Args.bShowKeyablePropertiesOption = false;
+		Args.bShowAnimatedPropertiesOption = false;
+		return Args;
+	}
+}
+
 void SCGMainWindow::CreateDetailViews()
 {
 	// 创建「输出」细节面板的数据对象，并用 IDetailsView 呈现。
@@ -70,15 +87,7 @@ void SCGMainWindow::CreateDetailViews()
 	};
 
 	FPropertyEditorModule& PropertyEditorModule = FModuleManager::LoadModuleChecked<FPropertyEditorModule>("PropertyEditor");
-	FDetailsViewArgs DetailsViewArgs;
-	DetailsViewArgs.NameAreaSettings = FDetailsViewArgs::HideNameArea;
-	DetailsViewArgs.bAllowSearch = false;
-	DetailsViewArgs.bHideSelectionTip = true;
-	DetailsViewArgs.bShowOptions = false;
-	DetailsViewArgs.bShowModifiedPropertiesOption = false;
-	DetailsViewArgs.bShowKeyablePropertiesOption = false;
-	DetailsViewArgs.bShowAnimatedPropertiesOption = false;
-	OutputDetailsView = PropertyEditorModule.CreateDetailView(DetailsViewArgs);
+	OutputDetailsView = PropertyEditorModule.CreateDetailView(MakePluginDetailsViewArgs());
 	OutputDetailsView->SetObject(OutputSettingsObject);
 	OutputDetailsView->OnFinishedChangingProperties().AddRaw(this, &SCGMainWindow::OnOutputSettingsChanged);
 
@@ -87,15 +96,7 @@ void SCGMainWindow::CreateDetailViews()
 	TemplatesObject->AddToRoot();
 	SyncTemplatesObjectFromSettings();
 
-	FDetailsViewArgs TemplatesViewArgs;
-	TemplatesViewArgs.NameAreaSettings = FDetailsViewArgs::HideNameArea;
-	TemplatesViewArgs.bAllowSearch = false;
-	TemplatesViewArgs.bHideSelectionTip = true;
-	TemplatesViewArgs.bShowOptions = false;
-	TemplatesViewArgs.bShowModifiedPropertiesOption = false;
-	TemplatesViewArgs.bShowKeyablePropertiesOption = false;
-	TemplatesViewArgs.bShowAnimatedPropertiesOption = false;
-	TemplatesDetailsView = PropertyEditorModule.CreateDetailView(TemplatesViewArgs);
+	TemplatesDetailsView = PropertyEditorModule.CreateDetailView(MakePluginDetailsViewArgs());
 	TemplatesDetailsView->SetObject(TemplatesObject);
 	TemplatesDetailsView->OnFinishedChangingProperties().AddRaw(this, &SCGMainWindow::OnTemplateSettingsChanged);
 
@@ -103,15 +104,7 @@ void SCGMainWindow::CreateDetailViews()
 	SceneEmissiveObject = NewObject<UCGSceneEmissiveObject>(GetTransientPackage());
 	SceneEmissiveObject->AddToRoot();
 
-	FDetailsViewArgs SceneEmissiveViewArgs;
-	SceneEmissiveViewArgs.NameAreaSettings = FDetailsViewArgs::HideNameArea;
-	SceneEmissiveViewArgs.bAllowSearch = false;
-	SceneEmissiveViewArgs.bHideSelectionTip = true;
-	SceneEmissiveViewArgs.bShowOptions = false;
-	SceneEmissiveViewArgs.bShowModifiedPropertiesOption = false;
-	SceneEmissiveViewArgs.bShowKeyablePropertiesOption = false;
-	SceneEmissiveViewArgs.bShowAnimatedPropertiesOption = false;
-	SceneEmissiveDetailsView = PropertyEditorModule.CreateDetailView(SceneEmissiveViewArgs);
+	SceneEmissiveDetailsView = PropertyEditorModule.CreateDetailView(MakePluginDetailsViewArgs());
 	SceneEmissiveDetailsView->SetObject(SceneEmissiveObject);
 	SceneEmissiveDetailsView->OnFinishedChangingProperties().AddRaw(this, &SCGMainWindow::OnSceneEmissiveChanged);
 
@@ -119,15 +112,7 @@ void SCGMainWindow::CreateDetailViews()
 	LightRenameObject = NewObject<UCGLightRenameObject>(GetTransientPackage());
 	LightRenameObject->AddToRoot();
 
-	FDetailsViewArgs LightRenameViewArgs;
-	LightRenameViewArgs.NameAreaSettings = FDetailsViewArgs::HideNameArea;
-	LightRenameViewArgs.bAllowSearch = false;
-	LightRenameViewArgs.bHideSelectionTip = true;
-	LightRenameViewArgs.bShowOptions = false;
-	LightRenameViewArgs.bShowModifiedPropertiesOption = false;
-	LightRenameViewArgs.bShowKeyablePropertiesOption = false;
-	LightRenameViewArgs.bShowAnimatedPropertiesOption = false;
-	LightRenameDetailsView = PropertyEditorModule.CreateDetailView(LightRenameViewArgs);
+	LightRenameDetailsView = PropertyEditorModule.CreateDetailView(MakePluginDetailsViewArgs());
 	LightRenameDetailsView->SetObject(LightRenameObject);
 }
 
@@ -234,6 +219,7 @@ void SCGMainWindow::Construct(const FArguments& InArgs)
 	TemplateOptions.Add(MakeShared<FString>(TEXT("Lumen")));
 	TemplateOptions.Add(MakeShared<FString>(TEXT("路径追踪")));
 	TemplateOptions.Add(MakeShared<FString>(TEXT("AOV")));
+	TemplateOptions.Add(MakeShared<FString>(TEXT("ID")));
 
 	CreateDetailViews();
 

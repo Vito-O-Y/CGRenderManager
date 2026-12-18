@@ -8,7 +8,7 @@ class UMoviePipelinePrimaryConfig;
 
 /**
  * 「配置模板」细节面板的数据对象。
- * 三个 TSoftObjectPtr 属性即三个 MoviePipelinePrimaryConfig 资产选择器。
+ * 四个 TSoftObjectPtr 属性即四个 MoviePipelinePrimaryConfig 资产选择器。
  */
 UCLASS()
 class CGRENDERMANAGER_API UCGConfigTemplatesObject : public UObject
@@ -35,4 +35,7 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = "Templates", meta = (DisplayName = "AOV"))
 	TSoftObjectPtr<UMoviePipelinePrimaryConfig> AOVConfig;
+
+	UPROPERTY(EditAnywhere, Category = "Templates", meta = (DisplayName = "ID"))
+	TSoftObjectPtr<UMoviePipelinePrimaryConfig> IDConfig;
 };

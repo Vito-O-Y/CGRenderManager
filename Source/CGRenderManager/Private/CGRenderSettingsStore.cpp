@@ -22,6 +22,10 @@ namespace
 		{
 			return ECGRenderTemplateType::AOV;
 		}
+		if (Value == 3)
+		{
+			return ECGRenderTemplateType::ID;
+		}
 		return ECGRenderTemplateType::Lumen;
 	}
 
@@ -57,9 +61,9 @@ namespace
 
 	void NormalizeSettings(FCGRenderSettings& Settings)
 	{
-		// Lumen / 路径追踪 / AOV 三种模板按固定顺序补齐，并强制固定显示名。
+		// Lumen / 路径追踪 / AOV / ID 四种模板按固定顺序补齐，并强制固定显示名。
 		TArray<FCGRenderTemplate> Ordered;
-		for (int32 TypeIndex = 0; TypeIndex < 3; ++TypeIndex)
+		for (int32 TypeIndex = 0; TypeIndex < 4; ++TypeIndex)
 		{
 			const ECGRenderTemplateType Type = static_cast<ECGRenderTemplateType>(TypeIndex);
 			const FCGRenderTemplate* Found = Settings.Templates.FindByPredicate([Type](const FCGRenderTemplate& Candidate)
@@ -247,8 +251,7 @@ bool FCGRenderSettingsStore::Save(const FCGRenderSettings& Settings)
 	}
 
 	const FString FilePath = GetPath();
-	IFileManager::Get().MakeDirectory(*FPaths::GetPath(FilePath), true);
-	const bool bSaved = FFileHelper::SaveStringToFile(JsonText, *FilePath);
+	const bool bSaved = SaveJsonAtomically(FilePath, JsonText);
 	if (!bSaved)
 	{
 		UE_LOG(LogCGRenderManager, Error, TEXT("[CGRenderManager] 渲染参数保存失败: %s"), *FilePath);

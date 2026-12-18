@@ -4,7 +4,7 @@ CG影视渲染分层管理工具 —— 面向 UE 5.5+ 的原生 Movie Render Qu
 
 ## 版本
 
-- 插件版本：`1.0.0`（与 `.uplugin` 的 `VersionName` 一致，面板左下角自动读取）
+- 插件版本：`1.0.1`（唯一来源是 `.uplugin` 的 `VersionName`，面板左下角自动读取；打包脚本每次打包会把它 +1）
 - 模块类型：Editor
 - 目标引擎：UE 5.5+（当前随 5.6.1 编译验证）
 
@@ -30,17 +30,19 @@ CG影视渲染分层管理工具 —— 面向 UE 5.5+ 的原生 Movie Render Qu
 - 新增镜头：自动分配 `Shot001`、`Shot002`……编号。
 - 编辑镜头编号（非空、不重复）与起止帧。起止两个字段可以任意顺序填写（例如先把起始帧从 0 改成 141、再改结束帧），
   生成 Job 时统一按 Min/Max 归一为合法区间，不会因为「另一字段还是旧值」而丢弃本次输入。
+- **改镜头编号**时，灯光拆解里以旧编号保存的小队列会同步迁移到新编号（`LightingData.json` 一起写盘），
+  不会变成孤立数据，也不会在改回旧编号时「复活」。
 - 帧段模式三选一（按钮切换）：
   - **默认模式**：不写自定义帧段，直接渲染 Sequencer 自身的播放区间；
   - **起始帧/结束帧**：按自定义区间渲染（MRQ 的区间左闭右开，结束帧内部按 +1 处理）；
   - **关键帧**：只渲染单帧（起帧 = 关键帧，止帧 = 关键帧 + 1）；关键帧非法时回退为默认模式并输出警告日志。
-- 数据保存在 `<Project>/Config/CGRenderManager/ShotData.json`。
+- 数据保存在 `<Project>/Config/CGRenderManager/ShotData.json`；每次保存先写临时文件再整文件替换，上一版自动备份到 `Config/CGRenderManager/backup/ShotData.json.bak`。
 - 删除镜头时会一并删除该镜头在灯光拆解里的全部小队列（`LightingData.json` 同步清理），
   之后新建同名镜头不会带回旧数据。
 
 ## 二、渲染参数
 
-- 上：配置模板（`IDetailsView` + `IDetailCustomization`），三个 `MoviePipelinePrimaryConfig` 资产选择器（Lumen / 路径追踪 / AOV）。
+- 上：配置模板（`IDetailsView` + `IDetailCustomization`），四个 `MoviePipelinePrimaryConfig` 资产选择器（Lumen / 路径追踪 / AOV / ID）。ID 模板用于后期按对象 ID 提取，与其它模板互不影响。
 - 下：输出细节面板，含输出路径、EXR/PNG、输出尺寸、文件名组合、文件夹层级组合。
   - 注：AOV ID 类型已移到「灯光拆解 → 其他设置 （Aov）」，与具体 AOV 小队列放在一起。
   - **输出尺寸**：勾选「半尺寸」后，创建 Job 时把主设置（`MoviePipelinePrimaryConfig`）里的输出分辨率 X/Y 各除以 2
@@ -48,28 +50,34 @@ CG影视渲染分层管理工具 —— 面向 UE 5.5+ 的原生 Movie Render Qu
   - **文件名组合**：分隔符 +（镜头号 / 小队列名称 / 大文件夹 / 小文件夹 / 自定义1 / 自定义2）按勾选顺序拼接，
     所有段统一用同一个分隔符；**勾选但内容为空的段会被跳过**，不会出现连续分隔符。
   - **文件夹层级组合**：镜头号 / 小队列名称 / 小文件夹（这一层没有「大文件夹」选项）。
-- 数据保存在 `<Project>/Config/CGRenderManager/RenderSettings.json`。
+- 数据保存在 `<Project>/Config/CGRenderManager/RenderSettings.json`；保存同样走临时文件 + 整文件替换，上一版备份到 `Config/CGRenderManager/backup/RenderSettings.json.bak`。
 
 ## 三、灯光拆解（本版完成）
 
 三栏结构（参考图片），右侧「灯光拆解」面板右上角为 **扫描关卡/定序器** 按钮：
 
 - 左：**镜头** 列表（120px），每个镜头号前有 `☑` 镜头级开关（优先级高于小队列，关闭即跳过该镜头全部渲染）。
-- 中：**小队列** 列表（470px），每行 `拖动柄 ≡ / 序号 / 启用 ☑ / 名称 + 预设▾ / 模板（Lumen·路径追踪·AOV）/ 复制 / 删除`；顶部「+ 添加小队列」；名称默认空白（提示「小队列名称」），名称后的 **▾ 小三角** 内含 **Scene / Characters / Aov_All / Prop**，选中即填入该行名称。**拖动 ≡** 可上下调整小队列顺序：拖到目标行的上半区插到它前面、下半区插到它后面（拖动时目标行高亮），新顺序立即写入 `LightingData.json`，提交时也按这个顺序生成 Job。**复制**会把该小队列的全部设置（名称、启用、模板、关卡、定序器、子关卡、灯光层、角色、AOV 数据）原样复制一份并插在它后面（名称保持原样，同名时输出目录 / Job 名会重复，需自行改名区分）。
+- 中：**小队列** 列表（470px），每行 `拖动柄 ≡ / 序号 / 启用 ☑ / 名称 + 预设▾ / 模板（Lumen·路径追踪·AOV·ID）/ 复制 / 删除`；顶部「+ 添加小队列」；名称默认空白（提示「小队列名称」），名称后的 **▾ 小三角** 内含 **Scene / Characters / Prop / Aov_All / FX**，选中即填入该行名称。**拖动 ≡** 可上下调整小队列顺序：拖到目标行的上半区插到它前面、下半区插到它后面（拖动时目标行高亮），新顺序立即写入 `LightingData.json`，提交时也按这个顺序生成 Job。**复制**会把该小队列的全部设置（名称、启用、模板、关卡、定序器、子关卡、灯光层、角色、AOV 数据）原样复制一份并插在它后面（名称保持原样，同名时输出目录 / Job 名会重复，需自行改名区分）。
 - 右：**灯光拆解**（自适应宽度）。
-  - **模板区分**：Lumen / 路径追踪共享同一套「角色 / 文件夹 / 关卡」数据；切换到 **AOV** 时使用独立的 AOV 数据 —— **文件夹开关（AOV）**只有单个 **AOV** 开关（**默认开启**），不扫描 `_Light` 子文件夹；生成 Job 时输出目录按队列名判定：**`Aov_All`（兼容 `All_AOV`、大小写、`1/2/3/01/02/03` 等后缀）不加灯光层**，**`Characters` / `Scene` 加灯光层**；文件名始终追加灯光层；不做灯光隔离。
-    AOV 数据与 Lumen/路径追踪**完全独立，不做回退**：AOV 队列若还没在 AOV 模板下扫描过关卡/定序器，
-    提交时不会套用 Lumen 的开关（等于不应用子关卡/角色隔离），并在 Output Log 输出一条警告。
+  - **模板区分**：Lumen / 路径追踪共享同一套「角色 / 文件夹 / 关卡」数据；**AOV** 与 **ID** 各自使用独立数据，与 Lumen/路径追踪**完全独立、不做回退**。AOV / ID 都不扫描 `_Light` 子文件夹，只用固定灯光层开关，**每勾选一个层就生成一个独立 Job**（层与层之间只是名字不同，靠输出目录 / 文件名区分）。
+    - **文件夹开关（AOV）**：固定 **AOV / AOV1 / AOV2 / AOV3** 四个开关，默认只开 **AOV**，AOV1/2/3 默认关闭。
+    - **文件夹开关（ID）**：固定 **ID1 / ID2 / ID3 / ID4** 四个开关，默认只开 **ID1**，ID2/3/4 默认关闭。
+    - AOV 队列生成 Job 时，输出目录按队列名判定：**`Aov_All`（兼容 `All_AOV`、大小写、`1/2/3/01/02/03` 等后缀）不加灯光层**，**`Characters` / `Scene` 加灯光层**；文件名始终追加灯光层；AOV / ID 都不做灯光隔离。
+    - AOV / ID 队列若还没在自己模板下扫描过关卡/定序器，提交时不会套用别的模板的开关（等于不应用子关卡/角色隔离），并在 Output Log 输出一条警告。
 - 右：**灯光拆解**：
-  - **场景 / 其他设置 / 其他设置 （Aov）** 使用原生 **Details Panel**（`IDetailsView` + `IDetailCustomization`），类别按当前小队列的模板切换：
+  - **场景 / 其他设置 / 其他设置 （Aov） / 其他设置 （ID）** 使用原生 **Details Panel**（`IDetailsView` + `IDetailCustomization`），类别按当前小队列的模板切换：
     - 场景（两种模式都有）：关卡（地图，`UWorld` 选择器）、定序器（`ULevelSequence` 选择器）。
     - 其他设置（Lumen / 路径追踪）：材质参数集（`UMaterialParameterCollection` 选择器）、屏蔽灯光层自发光、**累加器包含透明度**（勾选后创建 Job 时覆盖为 True；默认不勾选=不覆盖，沿用主设置（模板）里的值）。
     - **其他设置 （Aov）**（AOV 模板）：**AOV ID 类型**（`Full / Material / Actor / ActorWithHierarchy / Folder / Layer`）、**累加器包含透明度**（同上）。
       AOV 模式下材质参数集与「屏蔽灯光层自发光」整体隐藏 —— AOV 渲染不判定自发光，提交时也不会写材质参数集。
+    - **其他设置 （ID）**（ID 模板）：**ID 类型**（`Full / Material / Actor / ActorWithHierarchy / Folder / Layer`）、**累加器包含透明度**（同上）。
+      ID 模式下材质参数集与「屏蔽灯光层自发光」整体隐藏 —— ID 渲染不判定自发光，提交时也不会写材质参数集。ID 的 ID 类型与 AOV 的 ID 类型各自独立保存。
   - **角色可见性**：`SExpandableArea`；只显示定序器（Sequence）内扫描到的 Actor（排除摄像机），列表按 Actor 名称 **A-Z** 排列；面板顶部是**搜索框**（按角色名子串过滤，大小写不敏感；留空显示全部，下方显示「显示 N / 共 M」），搜索框下面是批量按钮（全部可见 / 全部仅阴影 / 全部隐藏 / 全部坚持）+ 每个 Actor 一行四态按钮（可见 / 仅阴影 / 完全隐藏 / 坚持）。批量按钮只作用于**当前筛选结果**；当筛选结果里的 Actor 全部处于同一状态时，对应批量按钮高亮（颜色与单角色四态按钮一致），全部为「可见」即高亮「全部可见」。
-  - **文件夹开关（灯光层）**（左）与 **关卡开关**（右）并排：`SExpandableArea`；开关行 `☐` 在左、标签在右。
-    - 说明文字：只检测 `_Light` 结尾的大文件夹（大文件夹下必须拥有子文件夹），子文件夹不限命名；子文件夹下没有 Actor 时不显示，也不参与渲染（`FCGLightFolderState::ActorCount`，旧数据缺失时按有 Actor 处理，重扫一次即可生效）。
-    - **固定层（无需扫描、默认存在）**：**Color**（启用后默认渲染 `_Light` 下全部子文件夹；可展开「选择灯光子文件夹」勾选参与渲染的子集）、**Emissive00 / Emissive01**（渲染时去掉 `_Light` 下全部子文件夹）。
+  - **文件夹开关（灯光层 / AOV / ID）**（左）与 **关卡开关 /（AOV）/（ID）**（右）并排：`SExpandableArea`；开关行 `☐` 在左、标签在右。
+    - 说明文字（Lumen / 路径追踪）：1、只检测 `_Light` 结尾的大文件夹（大文件夹下必须拥有子文件夹）。2、子文件夹不限命名；子文件夹下没有 Actor 时不显示，也不参与渲染（`FCGLightFolderState::ActorCount`，旧数据缺失时按有 Actor 处理，重扫一次即可生效）。3、Color层（启用后默认渲染 `_Light` 下全部子文件夹）4、EmissiveAll层（启用后保留全部自发光通道，渲染时去掉 `_Light` 下全部子文件夹）。AOV / ID 不扫描 `_Light` 子文件夹。
+    - **固定层（默认存在）**：**Color**（启用后默认渲染 `_Light` 下全部子文件夹；可展开「选择灯光子文件夹」勾选参与渲染的子集）、**EmissiveAll**（保留全部自发光通道，渲染时去掉 `_Light` 下全部子文件夹）、**自发光通道层**（每个通道一层，层名 = 材质参数集里的标量参数名，只保留该通道并去掉全部灯光层）—— 只属于 Lumen / 路径追踪。
+    - **自发光通道**：扫描（以及每次重建面板）时读取「材质参数集」里所有名字以 `Emissive` 开头（大小写不敏感）的标量参数，每个参数生成一个「自发光通道」固定层（勾选状态按参数名保留，新通道默认不勾选）。换材质参数集或参数变动后自动增删对应的层。旧数据的 `Emissive00` 改名为 `EmissiveAll` 并保留勾选，`Emissive01` 删除。
+    - **AOV 固定层**：**AOV / AOV1 / AOV2 / AOV3**（默认只开 AOV）；**ID 固定层**：**ID1 / ID2 / ID3 / ID4**（默认只开 ID1）。
     - 固定层与扫描子文件夹的开关**默认不勾选**；Color 下的子文件夹默认勾选。
 
 - 顶部：**重新加载**（保存是自动的，改动即落盘）；**扫描关卡/定序器** 位于灯光拆解面板右上角。
@@ -77,17 +85,19 @@ CG影视渲染分层管理工具 —— 面向 UE 5.5+ 的原生 Movie Render Qu
 - **扫描关卡/定序器**：按「场景」中**已指定**的资产分别扫描：
   - **关卡（地图）**：`Level.LoadSynchronous()` 加载地图 → 子关卡（关卡开关）、地图内 `_Light` 子文件夹（文件夹开关（灯光层））。
   - **定序器**：`Sequence.LoadSynchronous()` 加载序列 → **递归遍历主序列与所有子序列**的全部绑定。
-    - 角色判定按**演员类型**：`SkeletalMeshActor` / `GeometryCacheActor` / `GroomActor`；Blueprint 派生的角色由骨骼网格 / Groom / GeometryCache 组件兜底识别。
+    - 角色判定按**演员类型**：`SkeletalMeshActor` / `GeometryCacheActor` / `GroomActor` / `StaticMeshActor`；Blueprint 派生的角色由骨骼网格 / Groom / GeometryCache 组件兜底识别。静态网格演员也纳入（AOV 常用的 Plane / 替代物件就是 StaticMeshActor），因此序列里被绑定的普通静态网格物件同样会出现在列表里。
     - **摄像机**（`CameraActor` / `CineCameraActor` / 相机组件）直接跳过，不进入「角色可见性」列表。
     - **「停用并禁用评估」的角色**跳过：绑定下所有轨道在 Sequencer 里被停用并禁用评估（含行级停用）时，
       该角色不进入「角色可见性 / 角色可见性（AOV）」列表；扫描摘要会显示跳过数量。
-    - 名字取**真实身份**，优先级：演员 Label → 模板演员 Label → possessable 名 → spawnable 名 → 绑点名。
+    - 名字取**真实身份**：**生成类绑定**（旧式 Spawnable，或挂了 `UMovieSceneSpawnableBindingBase` 自定义绑定、如 UE5.6「转为可生成」的 `MovieSceneSpawnableActorBinding`）直接取 **Possessable 名**——运行时演员的 Label / 对象名都由 Possessable 名生成；旧式 Spawnable 没有 Possessable 时回退到 `spawnable 名 → 绑点名`。
+      普通 possessable（绑定关卡里已放置的演员）优先级：演员 Label → 模板演员 Label → possessable 名 → spawnable 名 → 绑点名。
       不能用绑点名优先 —— 多个绑定可以共用同一个绑点名（例如 `Shadow` 与 `gspv_lingfeiyu1` 的 BindingName 都是 `gspv_lingfeiyu1`），按绑点名去重会少一个角色。
+      > 注意：名字规则变更后，旧存档（`LightingData.json` 里按旧名字存的角色行）对不上会被丢弃并重置为「可见」，改版后需要在各 queue 里重新扫描并设置。
     - 角色都来自序列内部（含转为「可生成」的 spawnable），**不做世界全量扫描、不预加载子关卡**。
     - 每次扫描在 Output Log 输出一行摘要：绑定数 / 角色数 / 跳过摄像机数 / 取不到名字的角色项。
   - 两者都未指定时**不扫描**；仅指定其中一个时只更新对应部分。
-- 数据保存在 `<Project>/Config/CGRenderManager/LightingData.json`（`FJsonObjectConverter` 序列化 USTRUCT）。
-- 「角色可见性 /（AOV）」「文件夹开关 /（AOV）」「关卡开关 /（AOV）」「选择灯光子文件夹」这些面板的展开/收起状态单独记录在 `<Project>/Config/CGRenderManager/UIState.json`（`lightingExpanded`），点开或收起时立即写入，切页 / 重开面板 / 重启编辑器后保持。
+- 数据保存在 `<Project>/Config/CGRenderManager/LightingData.json`（`FJsonObjectConverter` 序列化 USTRUCT）；保存同样走临时文件 + 整文件替换，上一版备份到 `Config/CGRenderManager/backup/LightingData.json.bak`。
+- 「角色可见性 /（AOV）/（ID）」「文件夹开关 /（AOV）/（ID）」「关卡开关 /（AOV）/（ID）」「选择灯光子文件夹」这些面板的展开/收起状态单独记录在 `<Project>/Config/CGRenderManager/UIState.json`（`lightingExpanded`），点开或收起时立即写入，切页 / 重开面板 / 重启编辑器后保持。
 
 ## 四、提交渲染（渲染队列，本版完成）
 
@@ -103,13 +113,15 @@ CG影视渲染分层管理工具 —— 面向 UE 5.5+ 的原生 Movie Render Qu
   - 小队列只作为大组；按小队列内**勾选的灯光层**逐个生成 Job：`JobName` = `镜头号_小队列名_灯光层名`，`UserData` 记录灯光层。
   - `Map` / `Sequence` 来自小队列；渲染模板从「配置模板」复制。
   - AOV 模板：把该小队列「其他设置 （Aov）→ AOV ID 类型」写入对象 ID Pass（`MoviePipelineObjectIdRenderPass.IdType`），按小队列分别生效。
-  - AOV 队列跳过自发光：不写材质参数集（`Emissive` 标量），其余模板按「屏蔽灯光层自发光」决定写 0 还是 1。
-  - 累加器包含透明度：小队列在「其他设置 / 其他设置 （Aov）」勾选后，创建 Job 时把该模板配置里所有延迟渲染 / 路径追踪 Pass（`UMoviePipelineDeferredPassBase`）的 `bAccumulatorIncludesAlpha` 覆盖为 `true`；**默认不勾选=不覆盖，沿用主设置（模板）里的值**。
+  - ID 模板：把该小队列「其他设置 （ID）→ ID 类型」写入对象 ID Pass（`MoviePipelineObjectIdRenderPass.IdType`），与 AOV 独立，按小队列分别生效。
+  - AOV / ID 模板：`文件夹开关（AOV）` / `文件夹开关（ID）` 里每勾选一个层就生成一个独立 Job（AOV 层与 ID 层之间只是名字不同，Job 名 / 输出目录靠层名区分）。
+  - AOV / ID 队列跳过自发光：不写材质参数集，也不做文件夹隔离。其余模板按自发光通道矩阵写入每个 `Emissive*` 标量：普通灯光层 / Color 层勾了「屏蔽灯光层自发光」→ 全部通道写 0，没勾 → 不写任何自发光参数；`EmissiveAll` → 全部写 1；自发光通道层 → 自己写 1、其余通道写 0。旧数据（队列里还没有通道表）回退到单个 `Emissive` 标量（普通灯光层 0、自发光层 1）。写入时参数在材质参数集里找不到会跳过并给出警告；无论写了什么都没变就不重复写，渲染结束把写过的通道恢复为材质参数集里的默认值。
+  - 累加器包含透明度：小队列在「其他设置 / 其他设置 （Aov）/ 其他设置 （ID）」勾选后，创建 Job 时把该模板配置里所有延迟渲染 / 路径追踪 Pass（`UMoviePipelineDeferredPassBase`）的 `bAccumulatorIncludesAlpha` 覆盖为 `true`；**默认不勾选=不覆盖，沿用主设置（模板）里的值**。
   - 场景隔离：每个 Job 写入 `UCGSublevelVisibilitySetting`（子关卡可见性）、`UCGFolderIsolationSetting`（文件夹隔离渲染）、`UCGCharacterVisibilitySetting`（角色可见性）；由设置自身在 `SetupForPipelineImpl` 里应用，并注册**每帧 ticker** 持续兜底，`TeardownForPipelineImpl` 恢复。
   - 输出目录按「文件夹层级组合」：镜头号 / 小队列名称 / **小文件夹（= 灯光层）**（勾选 `小文件夹` 时追加；
-    AOV 队列名为 `Aov_All` 时不加灯光层）。
+    AOV 队列名为 `Aov_All` 时不加灯光层；ID 队列始终按层名追加）。
   - 文件名按「文件名组合」逐段拼接，以 `{frame_number}` 收尾。**不再强制追加灯光层** —— 只有勾选「小文件夹」才会带；
-    勾选「大文件夹」则加上该灯光层所属的 `xxx_Light`（固定层 Color / Emissive / AOV 没有大文件夹，自动跳过）。
+    勾选「大文件夹」则加上该灯光层所属的 `xxx_Light`（固定层 Color / Emissive / AOV / ID1~4 没有大文件夹，自动跳过）。
     若文件名与输出目录都不含灯光层，同一队列的多个灯光层会写入同名文件互相覆盖，提交时会在 Output Log 给出警告。
 - **打开影片渲染队列**：打开 MRQ 的 `MoviePipelineQueue` 标签页。
 
@@ -120,7 +132,7 @@ CG影视渲染分层管理工具 —— 面向 UE 5.5+ 的原生 Movie Render Qu
 | 设置类 | 作用 |
 |---|---|
 | `UCGSublevelVisibilitySetting` | 子关卡开关：**勾选 = 固定加载**（`ULevelStreamingAlwaysLoaded`），**取消 = 蓝图流送**（`ULevelStreamingDynamic`）；渲染世界的流送列表里没有的子关卡，按扫描记录的完整包路径兜底加载 |
-| `UCGFolderIsolationSetting` | 文件夹隔离：按灯光层隐藏其它 `_Light/子文件夹` 里的演员；Color 用勾选的子文件夹，Emissive 全隐藏；**直接放在 `_Light` 根下（没有子文件夹）的演员不参与隔离，始终可见**；层文件夹本身以 `_Light` 结尾（如 `character_light/env_Light`）时照常参与隔离 |
+| `UCGFolderIsolationSetting` | 文件夹隔离：按灯光层隐藏其它 `_Light/子文件夹` 里的演员；Color 用勾选的子文件夹，EmissiveAll 与自发光通道层全隐藏；**直接放在 `_Light` 根下（没有子文件夹）的演员不参与隔离，始终可见**；层文件夹本身以 `_Light` 结尾（如 `character_light/env_Light`）时照常参与隔离 |
 | `UCGCharacterVisibilitySetting` | 角色可见性：可见 / 仅阴影 / 隐藏 / 坚持（Holdout），作用于骨骼网格 / Groom / 静态网格 / GeometryCache 组件 |
 
 > **坚持（Holdout）**：直接写组件的 `bHoldout`（Actor 细节面板 Rendering → 坚持），本体渲染黑色且 alpha 为 0，阴影、反射、间接光保留。需要项目设置开启 **Alpha Output**；延迟渲染还需要 **Support Primitive Alpha Holdout**，否则不生效。
@@ -129,7 +141,7 @@ CG影视渲染分层管理工具 —— 面向 UE 5.5+ 的原生 Movie Render Qu
 
 1. `SetupForPipelineImpl` 首次解析渲染世界并应用（此时 PIE 世界可能还没起来）。
 2. **每帧 `FTSTicker` 重新解析世界**：PIE 世界出现后立即切过去并重新收集；世界变化时重装流送方法。
-3. **角色每帧重新收集**：Seq 里的 spawnable 演员随播放生成，按「演员 Label / Name / 网格资产 / Groom 资产 / 静态网格资产 / 前缀」多路匹配。
+3. **角色每帧重新收集**：Seq 里的 spawnable 演员随播放生成，按 **ActorLabel / GetName** 全名匹配（大小写不敏感，先 Label 后对象名）；生成类绑定的 Label 就是 Possessable 名（扫描写入的名字），对象名因重名带后缀时仍能靠 Label 命中。**不再用网格 / Groom / 静态网格资产名做候选**（多个演员可共用同一资产，按资产名会互相误伤，如 `gspv_luofengchun`）。不做前缀匹配，因此 `hongzhi` 不会误伤 `hongzhi1`、`hongzhi01`、`hongzhi99` 等同名前缀物体。
 4. **子关卡名称匹配与兜底加载**：扫描时同时记录短名与完整包路径（`SublevelPath`），渲染世界的流送列表按完整包名 / 归一化短名比较；勾选了但流送列表里没有的子关卡（蓝图流送、编辑器没打开关卡时渲染世界从地图资产新建），按包路径新建 `ULevelStreamingAlwaysLoaded` 强制加载——旧数据只有短名时，先在磁盘 Content 中解析一次完整路径。换流送类时 `WorldAsset` 指向磁盘包（去掉 PIE 世界的 `UEDPIE_<n>_` 前缀，否则会去加载不存在的内存包）；已经加载在内存里的关卡不重建，避免重复加载。
 5. `TeardownForPipelineImpl` 收尾：停止 ticker、把改动过的可见性复位（不保存渲染前快照）。
 
@@ -225,7 +237,7 @@ CGRenderManager/
 
 - 源码包：压缩插件目录（去掉 Binaries/Intermediate），对方本地编译一次；
 - 预编译包：运行 Tools/PackagePrecompiled.ps1 一键生成（自动匹配精确 EngineVersion，免编译）。
-  按团队约定，生成时用 `-OutputZip` 直接覆盖发布包 `D:\CGRenderManager_Precompiled_5.6.1.zip`；源码只改本目录，测试副本（如 `D:\bug\U100`）只读不写（详见 Tools/PACKAGING.md）。
+  按团队约定，生成时用 `-OutputZip` 直接覆盖发布包 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`；源码只改本目录，测试副本（如 `D:\bug\U100`）只读不写（详见 Tools/PACKAGING.md）。
 
 ## 故障排查日志（诊断用，正式发布可保留）
 

@@ -9,13 +9,18 @@
 #include "Components/StaticMeshComponent.h"
 #include "GeometryCacheComponent.h"
 #include "GroomComponent.h"
+#include "Engine/StaticMeshActor.h"
 #include "MovieSceneSection.h"
+#include "MovieSceneBindingReferences.h"
+#include "Bindings/MovieSceneSpawnableBinding.h"
 #include "Tracks/MovieSceneSpawnTrack.h"
 
 #define LOCTEXT_NAMESPACE "SCGMainWindow"
 
-void SCGMainWindow::ScanSublevelsAndFolders(UWorld* SceneWorld, FCGSmallQueue& Queue, bool bAOV)
+void SCGMainWindow::ScanSublevelsAndFolders(UWorld* SceneWorld, FCGSmallQueue& Queue, ECGQueueTemplate Template)
 {
+	const bool bAOV = IsAOVTemplate(Template);
+	const bool bID = IsIDTemplate(Template);
 	TArray<FCGSublevelState> NewSublevels;
 	for (ULevelStreaming* StreamingLevel : SceneWorld->GetStreamingLevels())
 	{
@@ -43,7 +48,7 @@ void SCGMainWindow::ScanSublevelsAndFolders(UWorld* SceneWorld, FCGSmallQueue& Q
 
 	// 同步：按本次扫描重建，保留已存在项的开关状态，移除已不存在的子关卡。
 	// 路径与名字都以本次扫描为准：旧数据里可能没有 SublevelPath，重扫一次即可补上。
-	TArray<FCGSublevelState>& TargetSublevels = bAOV ? Queue.AOVSublevels : Queue.Sublevels;
+	TArray<FCGSublevelState>& TargetSublevels = bAOV ? Queue.AOVSublevels : (bID ? Queue.IDSublevels : Queue.Sublevels);
 	TArray<FCGSublevelState> RebuiltSublevels;
 	for (const FCGSublevelState& Scanned : NewSublevels)
 	{
@@ -61,7 +66,12 @@ void SCGMainWindow::ScanSublevelsAndFolders(UWorld* SceneWorld, FCGSmallQueue& Q
 
 	if (bAOV)
 	{
-		EnsureAOVLightFolder(Queue.AOVLightFolders);
+		EnsureAOVLightFolders(Queue.AOVLightFolders);
+		return;
+	}
+	if (bID)
+	{
+		EnsureIDLightFolders(Queue.IDLightFolders);
 		return;
 	}
 
@@ -96,7 +106,7 @@ void SCGMainWindow::ScanSublevelsAndFolders(UWorld* SceneWorld, FCGSmallQueue& Q
 	}
 
 	// 同步：普通文件夹按本次扫描重建（保留已勾选、刷新大文件夹名），移除已不存在的文件夹；
-	// 固定层（Color/Emissive00/01）的状态从旧数据保留。
+	// 固定层（Color / EmissiveAll / 自发光通道）的状态从旧数据保留。
 	// 按名称排序，保证多次扫描后列表顺序稳定（TMap 的迭代顺序不固定）。
 	TArray<FString> SortedNames;
 	LayerParents.GetKeys(SortedNames);
@@ -131,7 +141,7 @@ void SCGMainWindow::ScanSublevelsAndFolders(UWorld* SceneWorld, FCGSmallQueue& Q
 		}
 	}
 	Queue.LightFolders = RebuiltFolders;
-	EnsureSpecialLightFolders(Queue.LightFolders);
+	EnsureSpecialLightFolders(Queue.LightFolders, Queue.EmissiveChannels);
 
 	TSet<FString> BigFolders;
 	for (const TPair<FString, FString>& Pair : LayerParents)
@@ -162,7 +172,10 @@ namespace
 
 		if (Class->IsChildOf(ASkeletalMeshActor::StaticClass())
 			|| Class->IsChildOf(AGeometryCacheActor::StaticClass())
-			|| Class->IsChildOf(AGroomActor::StaticClass()))
+			|| Class->IsChildOf(AGroomActor::StaticClass())
+			// 静态网格演员也当作角色：AOV 用的 Plane / 替代物件常是 StaticMeshActor，
+			// 这类可生成物件同样需要进「角色可见性」列表。
+			|| Class->IsChildOf(AStaticMeshActor::StaticClass()))
 		{
 			return true;
 		}
@@ -255,7 +268,9 @@ namespace
 	}
 
 	/**
-	 * 绑定显示名：演员 Label > 模板演员 Label > possessable 名 > spawnable 名 > 绑点名。
+	 * 绑定显示名回退链：演员 Label > 模板演员 Label > possessable 名 > spawnable 名 > 绑点名。
+	 * 生成类绑定在调用处直接取 Possessable 名（不经过这里）；这里用于普通 possessable
+	 * 与没有 Possessable 的旧式 Spawnable。
 	 * 不能用 Binding.GetName() 优先：多个绑定可以共用同一个绑点名
 	 * （例如 Shadow 与 gspv_lingfeiyu1 的 BindingName 都是 "gspv_lingfeiyu1"），
 	 * 按绑点名去重会把两个角色合并成一条。
@@ -288,16 +303,39 @@ namespace
 		}
 		return BindingName;
 	}
+
+	/**
+	 * 是否「生成类绑定」：旧式 Spawnable，或绑定了 UMovieSceneSpawnableBindingBase 派生的自定义绑定
+	 * （如 UE5.6 的 MovieSceneSpawnableActorBinding：「转为可生成」后 FindSpawnable 返回空，靠自定义绑定生成演员）。
+	 */
+	bool IsSpawnBinding(UMovieSceneSequence* Sequence, const FGuid& BindingGuid, const FMovieSceneSpawnable* Spawnable)
+	{
+		if (Spawnable)
+		{
+			return true;
+		}
+		if (const FMovieSceneBindingReferences* BindingReferences = Sequence ? Sequence->GetBindingReferences() : nullptr)
+		{
+			for (const FMovieSceneBindingReference& Reference : BindingReferences->GetReferences(BindingGuid))
+			{
+				if (Reference.CustomBinding && Reference.CustomBinding->IsA<UMovieSceneSpawnableBindingBase>())
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	}
 }
 
-void SCGMainWindow::ScanActors(ULevelSequence* Sequence, UWorld* ContextWorld, FCGSmallQueue& Queue, bool bAOV)
+void SCGMainWindow::ScanActors(ULevelSequence* Sequence, UWorld* ContextWorld, FCGSmallQueue& Queue, ECGQueueTemplate Template)
 {
 	FCGActorScanContext Context;
 	Context.Sequence = Sequence;
 	Context.ContextWorld = ContextWorld ? ContextWorld : (GEditor ? GEditor->GetEditorWorldContext().World() : nullptr);
 
 	CollectBoundActors(Context);
-	SyncActorStates(Queue, bAOV, Context.Actors);
+	SyncActorStates(Queue, Template, Context.Actors);
 
 	FString Detail;
 	if (Context.SkippedCameras > 0 || Context.SkippedDeactivated > 0 || Context.UnresolvedBindingNames.Num() > 0)
@@ -353,6 +391,7 @@ void SCGMainWindow::CollectBoundActors(FCGActorScanContext& Context)
 			const FGuid BindingGuid = Binding.GetObjectGuid();
 			FMovieScenePossessable* Possessable = MovieScene->FindPossessable(BindingGuid);
 			FMovieSceneSpawnable* Spawnable = MovieScene->FindSpawnable(BindingGuid);
+			const bool bSpawnBinding = IsSpawnBinding(Sequence, BindingGuid, Spawnable);
 			++Context.BindingCount;
 
 			// 1) 绑定当前指向的演员（locator 能解析时最准）。
@@ -421,7 +460,12 @@ void SCGMainWindow::CollectBoundActors(FCGActorScanContext& Context)
 			}
 
 			// 6) 按真实身份取名字（而不是绑点名），并按其去重。
-			const FString DisplayName = ResolveBindingDisplayName(BoundActor, TemplateActor, Possessable, Spawnable, Binding.GetName());
+			//    生成类绑定：运行时演员 Label / 对象名都来自 Possessable 名，显示名直接取 Possessable 名
+			//    （模板演员 Label 可能与 Possessable 名不同）。旧式 Spawnable 没有 Possessable 时走原回退链。
+			//    普通 possessable（绑定关卡里已放置的演员）：仍取 BoundActor 的 Label，保留实际演员身份。
+			const FString DisplayName = (bSpawnBinding && Possessable && !Possessable->GetName().IsEmpty())
+				? Possessable->GetName()
+				: ResolveBindingDisplayName(BoundActor, TemplateActor, Possessable, Spawnable, Binding.GetName());
 
 			if (DisplayName.IsEmpty())
 			{
@@ -459,10 +503,13 @@ void SCGMainWindow::CollectBoundActors(FCGActorScanContext& Context)
 	CollectFromSequence(Context.Sequence, 0);
 }
 
-void SCGMainWindow::SyncActorStates(FCGSmallQueue& Queue, bool bAOV, const TArray<FCGActorState>& ScannedActors)
+void SCGMainWindow::SyncActorStates(FCGSmallQueue& Queue, ECGQueueTemplate Template, const TArray<FCGActorState>& ScannedActors)
 {
+	const bool bAOV = IsAOVTemplate(Template);
+	const bool bID = IsIDTemplate(Template);
+
 	// 同步：按本次扫描重建，保留已存在项的可见性，移除已删除的角色。
-	TArray<FCGActorState>& TargetActors = bAOV ? Queue.AOVActors : Queue.Actors;
+	TArray<FCGActorState>& TargetActors = bAOV ? Queue.AOVActors : (bID ? Queue.IDActors : Queue.Actors);
 	TArray<FCGActorState> RebuiltActors;
 	for (const FCGActorState& Scanned : ScannedActors)
 	{
@@ -490,7 +537,7 @@ FReply SCGMainWindow::OnScanLightingClicked()
 		return FReply::Handled();
 	}
 
-	const bool bAOV = IsAOVTemplate(Queue->Template);
+	const ECGQueueTemplate Template = Queue->Template;
 
 	// 未指定关卡（地图）与定序器时，不扫描任何数据。
 	if (Queue->Level.IsNull() && Queue->Sequence.IsNull())
@@ -512,12 +559,12 @@ FReply SCGMainWindow::OnScanLightingClicked()
 	bool bChanged = false;
 	if (SceneWorld)
 	{
-		ScanSublevelsAndFolders(SceneWorld, *Queue, bAOV);
+		ScanSublevelsAndFolders(SceneWorld, *Queue, Template);
 		bChanged = true;
 	}
 	if (Sequence)
 	{
-		ScanActors(Sequence, SceneWorld, *Queue, bAOV);
+		ScanActors(Sequence, SceneWorld, *Queue, Template);
 		bChanged = true;
 	}
 
@@ -581,9 +628,77 @@ void SCGMainWindow::SyncSceneEmissiveFromQueue()
 	SceneEmissiveObject->bHideLightLayerEmissive = Queue->bHideLightLayerEmissive;
 	SceneEmissiveObject->bAccumulatorIncludesAlpha = Queue->bAccumulatorIncludesAlpha;
 	SceneEmissiveObject->AOVIdType = Queue->AOVIdType;
-	// AOV 模板：面板把「其他设置」换成「其他设置 （Aov）」。
+	SceneEmissiveObject->IDIdType = Queue->IDIdType;
+	// AOV / ID 模板：面板把「其他设置」换成「其他设置 （Aov）」/「其他设置 （ID）」。
 	SceneEmissiveObject->bAOVMode = IsAOVTemplate(Queue->Template);
+	SceneEmissiveObject->bIDMode = IsIDTemplate(Queue->Template);
 	SceneEmissiveDetailsView->ForceRefresh();
+}
+
+namespace
+{
+	/** 两套灯光文件夹开关是否完全一致（层顺序、勾选、参数名、Color 子文件夹勾选）。 */
+	bool AreLightFolderStatesEquivalent(const TArray<FCGLightFolderState>& A, const TArray<FCGLightFolderState>& B)
+	{
+		if (A.Num() != B.Num())
+		{
+			return false;
+		}
+		for (int32 Index = 0; Index < A.Num(); ++Index)
+		{
+			const FCGLightFolderState& FolderA = A[Index];
+			const FCGLightFolderState& FolderB = B[Index];
+			if (FolderA.FolderName != FolderB.FolderName
+				|| FolderA.bEnabled != FolderB.bEnabled
+				|| FolderA.ActorCount != FolderB.ActorCount
+				|| FolderA.Kind != FolderB.Kind
+				|| FolderA.ParentFolder != FolderB.ParentFolder
+				|| FolderA.ParameterName != FolderB.ParameterName
+				|| FolderA.Children.Num() != FolderB.Children.Num())
+			{
+				return false;
+			}
+			for (int32 ChildIndex = 0; ChildIndex < FolderA.Children.Num(); ++ChildIndex)
+			{
+				const FCGLightSubfolderState& ChildA = FolderA.Children[ChildIndex];
+				const FCGLightSubfolderState& ChildB = FolderB.Children[ChildIndex];
+				if (ChildA.FolderName != ChildB.FolderName || ChildA.bEnabled != ChildB.bEnabled || ChildA.ActorCount != ChildB.ActorCount)
+				{
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+}
+
+/** 重扫当前小队列的自发光通道，并按通道表补齐通道固定层。返回是否有变化（通道表或层列表）。 */
+bool SCGMainWindow::RefreshEmissiveChannels(FCGSmallQueue& Queue)
+{
+	// AOV / ID 渲染不判定自发光，不扫描材质参数集，也不建立通道层。
+	if (IsSeparateDataTemplate(Queue.Template))
+	{
+		return false;
+	}
+
+	const TArray<FString> ScannedChannels = ScanEmissiveChannels(Queue.MaterialCollection);
+	bool bChanged = (ScannedChannels != Queue.EmissiveChannels);
+	if (bChanged)
+	{
+		Queue.EmissiveChannels = ScannedChannels;
+		const UMaterialParameterCollection* CollectionAsset = Queue.MaterialCollection.LoadSynchronous();
+		UE_LOG(LogCGRenderManager, Display,
+			TEXT("[CGRenderManager] 自发光通道：材质参数集 %s 扫到 %d 个（%s）。"),
+			*GetNameSafe(CollectionAsset), ScannedChannels.Num(), *FString::Join(ScannedChannels, TEXT(", ")));
+	}
+
+	TArray<FCGLightFolderState> Before = Queue.LightFolders;
+	EnsureSpecialLightFolders(Queue.LightFolders, Queue.EmissiveChannels);
+	if (!AreLightFolderStatesEquivalent(Before, Queue.LightFolders))
+	{
+		bChanged = true;
+	}
+	return bChanged;
 }
 
 void SCGMainWindow::OnSceneEmissiveChanged(const FPropertyChangedEvent&)
@@ -591,6 +706,7 @@ void SCGMainWindow::OnSceneEmissiveChanged(const FPropertyChangedEvent&)
 	FCGSmallQueue* Queue = GetSelectedQueue();
 	if (Queue && SceneEmissiveObject)
 	{
+		const TSoftObjectPtr<UMaterialParameterCollection> PreviousCollection = Queue->MaterialCollection;
 		Queue->Level = SceneEmissiveObject->Level;
 		Queue->Sequence = SceneEmissiveObject->Sequence;
 		Queue->MaterialCollection = SceneEmissiveObject->MaterialCollection;
@@ -600,7 +716,29 @@ void SCGMainWindow::OnSceneEmissiveChanged(const FPropertyChangedEvent&)
 		{
 			Queue->AOVIdType = SceneEmissiveObject->AOVIdType;
 		}
+		if (SceneEmissiveObject->bIDMode)
+		{
+			Queue->IDIdType = SceneEmissiveObject->IDIdType;
+		}
+		const bool bCollectionChanged = (Queue->MaterialCollection != PreviousCollection);
+		if (bCollectionChanged)
+		{
+			// 换了材质参数集：按新参数集重扫自发光通道。下一步由延迟回调重建面板（不能在本回调里重建详情视图）。
+			RefreshEmissiveChannels(*Queue);
+		}
 		SaveLighting();
+		if (bCollectionChanged)
+		{
+			const TWeakPtr<SWidget> WeakSelf = SharedThis(this);
+			FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([WeakSelf](float)
+			{
+				if (const TSharedPtr<SWidget> StrongThis = WeakSelf.Pin())
+				{
+					StaticCastSharedPtr<SCGMainWindow>(StrongThis)->RebuildLightingDetail();
+				}
+				return false;
+			}));
+		}
 	}
 }
 
@@ -608,18 +746,23 @@ SCGMainWindow::FCGLightingDetailView SCGMainWindow::ResolveLightingDetailView(FC
 {
 	FCGLightingDetailView View;
 	View.bAOV = IsAOVTemplate(Queue.Template);
-	View.Actors = View.bAOV ? &Queue.AOVActors : &Queue.Actors;
-	View.Sublevels = View.bAOV ? &Queue.AOVSublevels : &Queue.Sublevels;
-	View.Folders = View.bAOV ? &Queue.AOVLightFolders : &Queue.LightFolders;
+	View.bID = IsIDTemplate(Queue.Template);
+	View.Actors = View.bAOV ? &Queue.AOVActors : (View.bID ? &Queue.IDActors : &Queue.Actors);
+	View.Sublevels = View.bAOV ? &Queue.AOVSublevels : (View.bID ? &Queue.IDSublevels : &Queue.Sublevels);
+	View.Folders = View.bAOV ? &Queue.AOVLightFolders : (View.bID ? &Queue.IDLightFolders : &Queue.LightFolders);
 
-	// 固定层在构建界面前补齐，保证 Color / Emissive 始终存在。
+	// 固定层在构建界面前补齐，保证 Color / EmissiveAll / 自发光通道层始终存在。
 	if (View.bAOV)
 	{
-		EnsureAOVLightFolder(*View.Folders);
+		EnsureAOVLightFolders(*View.Folders);
+	}
+	else if (View.bID)
+	{
+		EnsureIDLightFolders(*View.Folders);
 	}
 	else
 	{
-		EnsureSpecialLightFolders(*View.Folders);
+		EnsureSpecialLightFolders(*View.Folders, Queue.EmissiveChannels);
 	}
 
 	return View;
@@ -768,7 +911,11 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingActorArea(const FCGLightingDetail
 
 	RebuildLightingActorRows();
 
-	return MakeLightingArea(View.bAOV ? LOCTEXT("ActorAreaAOV", "角色可见性（AOV）") : LOCTEXT("ActorArea", "角色可见性"), ActorAreaBody, View.bAOV ? TEXT("Lighting.ActorAOV") : TEXT("Lighting.Actor"));
+	const FText ActorAreaTitle = View.bAOV
+		? LOCTEXT("ActorAreaAOV", "角色可见性（AOV）")
+		: (View.bID ? LOCTEXT("ActorAreaID", "角色可见性（ID）") : LOCTEXT("ActorArea", "角色可见性"));
+	const FString ActorAreaKey = View.bAOV ? TEXT("Lighting.ActorAOV") : (View.bID ? TEXT("Lighting.ActorID") : TEXT("Lighting.Actor"));
+	return MakeLightingArea(ActorAreaTitle, ActorAreaBody, ActorAreaKey);
 }
 
 void SCGMainWindow::RebuildLightingActorRows()
@@ -794,101 +941,31 @@ void SCGMainWindow::RebuildLightingActorRows()
 
 	LightingActorRowsBox->ClearChildren();
 
+	// 四个状态按钮共用同一套构造：高亮与点击逻辑只写一次。
+	auto MakeBulkButton = [this, &VisibleIndices, bAllSameState, SharedState](const FText& Label, const FText& Tip, ECGActorVisibility State)
+	{
+		return SNew(SButton)
+			.Text(Label)
+			.ToolTipText(Tip)
+			.ButtonColorAndOpacity(bAllSameState && SharedState == State ? GetActorStateButtonColor(State) : FLinearColor::White)
+			.OnClicked_Lambda([this, VisibleIndices, State]()
+			{
+				ApplyBulkActorVisibility(VisibleIndices, State);
+				return FReply::Handled();
+			});
+	};
+
 	LightingActorRowsBox->AddSlot().AutoHeight().Padding(10.0f, 3.0f)
 	[
 		SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)
-		[
-			SNew(SButton)
-			.Text(LOCTEXT("AllVisible", "全部可见"))
-			.ToolTipText(LOCTEXT("AllVisibleTip", "把当前列表（含搜索结果）里的角色全部设为可见；若已全部为可见则按钮高亮。"))
-			.ButtonColorAndOpacity(bAllSameState && SharedState == ECGActorVisibility::Visible ? GetActorStateButtonColor(ECGActorVisibility::Visible) : FLinearColor::White)
-			.OnClicked_Lambda([this, VisibleIndices]()
-			{
-				if (LightingActorRowsActors)
-				{
-					for (const int32 Index : VisibleIndices)
-					{
-						if (LightingActorRowsActors->IsValidIndex(Index))
-						{
-							(*LightingActorRowsActors)[Index].Visibility = ECGActorVisibility::Visible;
-						}
-					}
-					SaveLighting();
-					RebuildLightingActorRows();
-				}
-				return FReply::Handled();
-			})
-		]
+		[ MakeBulkButton(LOCTEXT("AllVisible", "全部可见"), LOCTEXT("AllVisibleTip", "把当前列表（含搜索结果）里的角色全部设为可见；若已全部为可见则按钮高亮。"), ECGActorVisibility::Visible) ]
 		+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)
-		[
-			SNew(SButton)
-			.Text(LOCTEXT("AllShadow", "全部仅阴影"))
-			.ToolTipText(LOCTEXT("AllShadowTip", "把当前列表（含搜索结果）里的角色全部设为仅阴影；若已全部为仅阴影则按钮高亮。"))
-			.ButtonColorAndOpacity(bAllSameState && SharedState == ECGActorVisibility::ShadowOnly ? GetActorStateButtonColor(ECGActorVisibility::ShadowOnly) : FLinearColor::White)
-			.OnClicked_Lambda([this, VisibleIndices]()
-			{
-				if (LightingActorRowsActors)
-				{
-					for (const int32 Index : VisibleIndices)
-					{
-						if (LightingActorRowsActors->IsValidIndex(Index))
-						{
-							(*LightingActorRowsActors)[Index].Visibility = ECGActorVisibility::ShadowOnly;
-						}
-					}
-					SaveLighting();
-					RebuildLightingActorRows();
-				}
-				return FReply::Handled();
-			})
-		]
+		[ MakeBulkButton(LOCTEXT("AllShadow", "全部仅阴影"), LOCTEXT("AllShadowTip", "把当前列表（含搜索结果）里的角色全部设为仅阴影；若已全部为仅阴影则按钮高亮。"), ECGActorVisibility::ShadowOnly) ]
 		+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)
-		[
-			SNew(SButton)
-			.Text(LOCTEXT("AllHidden", "全部隐藏"))
-			.ToolTipText(LOCTEXT("AllHiddenTip", "把当前列表（含搜索结果）里的角色全部设为完全隐藏；若已全部为完全隐藏则按钮高亮。"))
-			.ButtonColorAndOpacity(bAllSameState && SharedState == ECGActorVisibility::Hidden ? GetActorStateButtonColor(ECGActorVisibility::Hidden) : FLinearColor::White)
-			.OnClicked_Lambda([this, VisibleIndices]()
-			{
-				if (LightingActorRowsActors)
-				{
-					for (const int32 Index : VisibleIndices)
-					{
-						if (LightingActorRowsActors->IsValidIndex(Index))
-						{
-							(*LightingActorRowsActors)[Index].Visibility = ECGActorVisibility::Hidden;
-						}
-					}
-					SaveLighting();
-					RebuildLightingActorRows();
-				}
-				return FReply::Handled();
-			})
-		]
+		[ MakeBulkButton(LOCTEXT("AllHidden", "全部隐藏"), LOCTEXT("AllHiddenTip", "把当前列表（含搜索结果）里的角色全部设为完全隐藏；若已全部为完全隐藏则按钮高亮。"), ECGActorVisibility::Hidden) ]
 		+ SHorizontalBox::Slot().AutoWidth()
-		[
-			SNew(SButton)
-			.Text(LOCTEXT("AllHoldout", "全部坚持"))
-			.ToolTipText(LOCTEXT("AllHoldoutTip", "把当前列表（含搜索结果）里的角色全部设为坚持（Holdout）；若已全部为坚持则按钮高亮。"))
-			.ButtonColorAndOpacity(bAllSameState && SharedState == ECGActorVisibility::Holdout ? GetActorStateButtonColor(ECGActorVisibility::Holdout) : FLinearColor::White)
-			.OnClicked_Lambda([this, VisibleIndices]()
-			{
-				if (LightingActorRowsActors)
-				{
-					for (const int32 Index : VisibleIndices)
-					{
-						if (LightingActorRowsActors->IsValidIndex(Index))
-						{
-							(*LightingActorRowsActors)[Index].Visibility = ECGActorVisibility::Holdout;
-						}
-					}
-					SaveLighting();
-					RebuildLightingActorRows();
-				}
-				return FReply::Handled();
-			})
-		]
+		[ MakeBulkButton(LOCTEXT("AllHoldout", "全部坚持"), LOCTEXT("AllHoldoutTip", "把当前列表（含搜索结果）里的角色全部设为坚持（Holdout）；若已全部为坚持则按钮高亮。"), ECGActorVisibility::Holdout) ]
 		+ SHorizontalBox::Slot().FillWidth(1.0f).HAlign(HAlign_Right).VAlign(VAlign_Center)
 		[
 			SNew(STextBlock)
@@ -907,28 +984,53 @@ void SCGMainWindow::RebuildLightingActorRows()
 			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
 			[ SNew(STextBlock).Text(FText::FromString(Actor.ActorName)).ColorAndOpacity(FSlateColor(FLinearColor(0.62f, 0.62f, 0.62f))) ]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(2, 0)
-			[ SNew(SButton)
-				.ButtonColorAndOpacity_Lambda([this, Index]() -> FSlateColor { return (LightingActorRowsActors && LightingActorRowsActors->IsValidIndex(Index) && (*LightingActorRowsActors)[Index].Visibility == ECGActorVisibility::Visible) ? FSlateColor(FLinearColor(0.16f, 0.38f, 0.32f, 1.0f)) : FSlateColor(FLinearColor::White); })
-				.Text(LOCTEXT("VisVisible", "可见"))
-				.OnClicked_Lambda([this, Index]() { if (LightingActorRowsActors && LightingActorRowsActors->IsValidIndex(Index)) { (*LightingActorRowsActors)[Index].Visibility = ECGActorVisibility::Visible; SaveLighting(); RebuildLightingActorRows(); } return FReply::Handled(); }) ]
+			[ MakeActorStateButton(Index, ECGActorVisibility::Visible, LOCTEXT("VisVisible", "可见"), FText::GetEmpty()) ]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(2, 0)
-			[ SNew(SButton)
-				.ButtonColorAndOpacity_Lambda([this, Index]() -> FSlateColor { return (LightingActorRowsActors && LightingActorRowsActors->IsValidIndex(Index) && (*LightingActorRowsActors)[Index].Visibility == ECGActorVisibility::ShadowOnly) ? FSlateColor(FLinearColor(0.38f, 0.32f, 0.12f, 1.0f)) : FSlateColor(FLinearColor::White); })
-				.Text(LOCTEXT("VisShadow", "仅阴影"))
-				.OnClicked_Lambda([this, Index]() { if (LightingActorRowsActors && LightingActorRowsActors->IsValidIndex(Index)) { (*LightingActorRowsActors)[Index].Visibility = ECGActorVisibility::ShadowOnly; SaveLighting(); RebuildLightingActorRows(); } return FReply::Handled(); }) ]
+			[ MakeActorStateButton(Index, ECGActorVisibility::ShadowOnly, LOCTEXT("VisShadow", "仅阴影"), FText::GetEmpty()) ]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(2, 0)
-			[ SNew(SButton)
-				.ButtonColorAndOpacity_Lambda([this, Index]() -> FSlateColor { return (LightingActorRowsActors && LightingActorRowsActors->IsValidIndex(Index) && (*LightingActorRowsActors)[Index].Visibility == ECGActorVisibility::Hidden) ? FSlateColor(FLinearColor(0.30f, 0.14f, 0.14f, 1.0f)) : FSlateColor(FLinearColor::White); })
-				.Text(LOCTEXT("VisHidden", "完全隐藏"))
-				.OnClicked_Lambda([this, Index]() { if (LightingActorRowsActors && LightingActorRowsActors->IsValidIndex(Index)) { (*LightingActorRowsActors)[Index].Visibility = ECGActorVisibility::Hidden; SaveLighting(); RebuildLightingActorRows(); } return FReply::Handled(); }) ]
+			[ MakeActorStateButton(Index, ECGActorVisibility::Hidden, LOCTEXT("VisHidden", "完全隐藏"), FText::GetEmpty()) ]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(2, 0)
-			[ SNew(SButton)
-				.ButtonColorAndOpacity_Lambda([this, Index]() -> FSlateColor { return (LightingActorRowsActors && LightingActorRowsActors->IsValidIndex(Index) && (*LightingActorRowsActors)[Index].Visibility == ECGActorVisibility::Holdout) ? FSlateColor(FLinearColor(0.18f, 0.26f, 0.45f, 1.0f)) : FSlateColor(FLinearColor::White); })
-				.Text(LOCTEXT("VisHoldout", "坚持"))
-				.ToolTipText(LOCTEXT("VisHoldoutTip", "对应组件细节面板 Rendering → 坚持（Holdout）：本体透明，保留阴影、反射、间接光。"))
-				.OnClicked_Lambda([this, Index]() { if (LightingActorRowsActors && LightingActorRowsActors->IsValidIndex(Index)) { (*LightingActorRowsActors)[Index].Visibility = ECGActorVisibility::Holdout; SaveLighting(); RebuildLightingActorRows(); } return FReply::Handled(); }) ]
+			[ MakeActorStateButton(Index, ECGActorVisibility::Holdout, LOCTEXT("VisHoldout", "坚持"), LOCTEXT("VisHoldoutTip", "对应组件细节面板 Rendering → 坚持（Holdout）：本体透明，保留阴影、反射、间接光。")) ]
 		];
 	}
+}
+
+void SCGMainWindow::ApplyBulkActorVisibility(const TArray<int32>& Indices, ECGActorVisibility State)
+{
+	if (!LightingActorRowsActors)
+	{
+		return;
+	}
+
+	for (const int32 Index : Indices)
+	{
+		if (LightingActorRowsActors->IsValidIndex(Index))
+		{
+			(*LightingActorRowsActors)[Index].Visibility = State;
+		}
+	}
+
+	SaveLighting();
+	RebuildLightingActorRows();
+}
+
+TSharedRef<SWidget> SCGMainWindow::MakeActorStateButton(int32 ActorIndex, ECGActorVisibility State, const FText& Label, const FText& Tip)
+{
+	return SNew(SButton)
+		.Text(Label)
+		.ToolTipText(Tip)
+		.ButtonColorAndOpacity_Lambda([this, ActorIndex, State]() -> FSlateColor
+		{
+			const bool bActive = LightingActorRowsActors
+				&& LightingActorRowsActors->IsValidIndex(ActorIndex)
+				&& (*LightingActorRowsActors)[ActorIndex].Visibility == State;
+			return FSlateColor(bActive ? GetActorStateButtonColor(State) : FLinearColor::White);
+		})
+		.OnClicked_Lambda([this, ActorIndex, State]()
+		{
+			ApplyBulkActorVisibility({ ActorIndex }, State);
+			return FReply::Handled();
+		});
 }
 
 TSharedRef<SWidget> SCGMainWindow::MakeLightingFolderArea(const FCGLightingDetailView& View)
@@ -939,8 +1041,10 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingFolderArea(const FCGLightingDetai
 	[
 		SNew(STextBlock)
 		.Text(View.bAOV
-			? LOCTEXT("FolderHintAOV", "AOV 模板单独配置，不扫描 _Light 子文件夹。")
-			: LOCTEXT("FolderHint", "只检测_Light结尾的大文件夹（大文件夹下必须拥有子文件夹），子文件夹不限命名；子文件夹下没有 Actor 时不显示，也不参与渲染。"))
+			? LOCTEXT("FolderHintAOV", "AOV 模板单独配置，不扫描 _Light 子文件夹；每勾选一个层就渲染一个独立 Job。")
+			: (View.bID
+				? LOCTEXT("FolderHintID", "ID 模板单独配置，不扫描 _Light 子文件夹；每勾选一个层就渲染一个独立 Job。")
+				: LOCTEXT("FolderHint", "1、只检测 _Light 结尾的大文件夹（大文件夹下必须拥有子文件夹）。\n2、子文件夹不限命名；子文件夹下没有 Actor 时不显示，也不参与渲染。\n3、Color层（启用后默认渲染 _Light 下全部子文件夹）\n4、EmissiveAll层（启用后保留全部自发光通道，渲染时去掉 _Light 下全部子文件夹）")))
 		.Font(MakeCJKFont(8))
 		.ColorAndOpacity(FSlateColor(FLinearColor(0.5f, 0.5f, 0.5f)))
 		.AutoWrapText(true)
@@ -956,8 +1060,8 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingFolderArea(const FCGLightingDetai
 		FolderBody->AddSlot().AutoHeight()
 		[ MakeLightingToggleRow(Folder.FolderName, &Folder.bEnabled) ];
 
-		// Color 层：可展开选择参与渲染的灯光子文件夹（仅非 AOV）。
-		if (!View.bAOV && Folder.Kind == ECGLightLayerKind::ColorAll && Folder.Children.Num() > 0)
+		// Color 层：可展开选择参与渲染的灯光子文件夹（AOV / ID 不显示）。
+		if (!View.bAOV && !View.bID && Folder.Kind == ECGLightLayerKind::ColorAll && Folder.Children.Num() > 0)
 		{
 			const bool bChildrenExpanded = CGUIState::IsLightingAreaExpanded(TEXT("Lighting.ColorChildren"), false);
 			TSharedRef<SVerticalBox> ChildBody = SNew(SVerticalBox);
@@ -989,7 +1093,11 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingFolderArea(const FCGLightingDetai
 		}
 	}
 
-	return MakeLightingArea(View.bAOV ? LOCTEXT("FolderAreaAOV", "文件夹开关（AOV）") : LOCTEXT("FolderArea", "文件夹开关（灯光层）"), FolderBody, View.bAOV ? TEXT("Lighting.FolderAOV") : TEXT("Lighting.Folder"));
+	const FText FolderAreaTitle = View.bAOV
+		? LOCTEXT("FolderAreaAOV", "文件夹开关（AOV）")
+		: (View.bID ? LOCTEXT("FolderAreaID", "文件夹开关（ID）") : LOCTEXT("FolderArea", "文件夹开关（灯光层）"));
+	const FString FolderAreaKey = View.bAOV ? TEXT("Lighting.FolderAOV") : (View.bID ? TEXT("Lighting.FolderID") : TEXT("Lighting.Folder"));
+	return MakeLightingArea(FolderAreaTitle, FolderBody, FolderAreaKey);
 }
 
 TSharedRef<SWidget> SCGMainWindow::MakeLightingSublevelArea(const FCGLightingDetailView& View)
@@ -1002,7 +1110,11 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingSublevelArea(const FCGLightingDet
 		[ MakeLightingToggleRow((*SublevelsPtr)[Index].SublevelName, &(*SublevelsPtr)[Index].bEnabled) ];
 	}
 
-	return MakeLightingArea(View.bAOV ? LOCTEXT("SublevelAreaAOV", "关卡开关（AOV）") : LOCTEXT("SublevelArea", "关卡开关"), SublevelBody, View.bAOV ? TEXT("Lighting.SublevelAOV") : TEXT("Lighting.Sublevel"));
+	const FText SublevelAreaTitle = View.bAOV
+		? LOCTEXT("SublevelAreaAOV", "关卡开关（AOV）")
+		: (View.bID ? LOCTEXT("SublevelAreaID", "关卡开关（ID）") : LOCTEXT("SublevelArea", "关卡开关"));
+	const FString SublevelAreaKey = View.bAOV ? TEXT("Lighting.SublevelAOV") : (View.bID ? TEXT("Lighting.SublevelID") : TEXT("Lighting.Sublevel"));
+	return MakeLightingArea(SublevelAreaTitle, SublevelBody, SublevelAreaKey);
 }
 
 void SCGMainWindow::RebuildLightingDetail()
@@ -1025,6 +1137,12 @@ void SCGMainWindow::RebuildLightingDetail()
 			.ColorAndOpacity(CGRenderManagerStyle::MutedText)
 		];
 		return;
+	}
+
+	// 每次重建都按当前材质参数集刷新自发光通道（换 MPC / MPC 参数变动后自动同步），通道层随数据一起补齐。
+	if (RefreshEmissiveChannels(*Queue))
+	{
+		SaveLighting();
 	}
 
 	const FCGLightingDetailView View = ResolveLightingDetailView(*Queue);

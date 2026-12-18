@@ -1,4 +1,4 @@
-# CGRenderManager 打包与分发说明
+﻿# CGRenderManager 打包与分发说明
 
 > 本文件记录插件的两种打包方式。后续按此流程执行即可。
 
@@ -20,8 +20,8 @@
 只打包插件目录，**不要带** `Binaries/`、`Intermediate/`。
 
 ```powershell
-$src = "D:\Test_Projects\Plugins\CGRenderManager"
-$dst = "D:\CGRenderManager_v1.0.0.zip"
+$src = "D:\Plugin_Develop\Test_Projects\Plugins\CGRenderManager"
+$dst = "D:\Plugin_Develop\CGRenderManager_v1.0.0.zip"
 
 Remove-Item "$src\Binaries" -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item "$src\Intermediate" -Recurse -Force -ErrorAction SilentlyContinue
@@ -54,8 +54,8 @@ Compress-Archive -Path $src -DestinationPath $dst -Force
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File `
-  "D:\Test_Projects\Plugins\CGRenderManager\Tools\PackagePrecompiled.ps1" `
-  -OutputZip "D:\CGRenderManager_Precompiled_5.6.1.zip"
+  "D:\Plugin_Develop\Test_Projects\Plugins\CGRenderManager\Tools\PackagePrecompiled.ps1" `
+  -OutputZip "D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip"
 ```
 
 脚本会自动完成：
@@ -70,6 +70,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File `
 
 > 也可用 `-EngineRoot "C:\Program Files\Epic Games\UE_5.6"` 手动指定引擎。
 > 脚本为 **UTF-8 带 BOM**，避免 Windows PowerShell 5.1 中文乱码。
+
+### 3.4 版本号（面板显示的就是它）
+
+- 插件面板右下角的版本号读取 `CGRenderManager.uplugin` 的 `VersionName`（`SCGMainWindow.cpp` 的 `GetPluginVersionString()`），没有第二份拷贝。
+- `PackagePrecompiled.ps1` **默认每次打包把修订号 +1**（如 `1.0.1 → 1.0.2`），同时把整数 `Version` 改成 `主*100 + 次*10 + 修订`（如 101）。
+- 刚手动设定版本号、想把当前号原样打出来时，加 `-NoBump` 跳过自增。
+- 打包会改源码里的 `.uplugin`：重启编辑器（或重新打开插件面板）后，面板版本号即与新版本一致。
 
 ### 3.3 关键坑：`EngineVersion` 必须精确匹配
 
@@ -138,7 +145,7 @@ CompatibleWith = 主.次.0-兼容Changelist+分支名
 ```powershell
 & "C:\Program Files\Epic Games\UE_5.6\Engine\Build\BatchFiles\Build.bat" `
   Test_ProjectsEditor Win64 Development `
-  -Project="D:\Test_Projects\Test_Projects.uproject" `
+  -Project="D:\Plugin_Develop\Test_Projects\Test_Projects.uproject" `
   -WaitMutex -FromMsBuild -architecture=x64
 ```
 
@@ -148,7 +155,7 @@ CompatibleWith = 主.次.0-兼容Changelist+分支名
 
 ## 六、工作流约定（重要）
 
-- **源码只修改这一个位置**：D:\Test_Projects\Plugins\CGRenderManager（源码插件，Installed: false）。
+- **源码只修改这一个位置**：D:\Plugin_Develop\Test_Projects\Plugins\CGRenderManager（源码插件，Installed: false）。
 - 改完代码后固定流程：
   1. 关闭编辑器 / Live Coding；
   2. 用 UE 5.6.1 编译；
@@ -156,11 +163,11 @@ CompatibleWith = 主.次.0-兼容Changelist+分支名
 
      ```powershell
      powershell -NoProfile -ExecutionPolicy Bypass -File `
-       "D:\Test_Projects\Plugins\CGRenderManager\Tools\PackagePrecompiled.ps1" `
-       -OutputZip "D:\CGRenderManager_Precompiled_5.6.1.zip"
+       "D:\Plugin_Develop\Test_Projects\Plugins\CGRenderManager\Tools\PackagePrecompiled.ps1" `
+       -OutputZip "D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip"
      ```
 
-- **发布包路径固定为 `D:\CGRenderManager_Precompiled_5.6.1.zip`**，每次都覆盖同一个文件，
+- **发布包路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`**，每次都覆盖同一个文件，
   不保留带版本号/时间戳后缀的副本（文件名里的 5.6.1 指目标引擎小版本，不是插件版本，插件版本看 `.uplugin` 的 `VersionName`）。
 - 打包脚本默认输出到插件目录旁；用 `-OutputZip` 指定路径时不要再手工复制，避免忘记同步。
 - **版本记录**：`Backup\` 下保存历史版本快照（目录副本 + 当时的发布包副本），
@@ -170,5 +177,5 @@ CompatibleWith = 主.次.0-兼容Changelist+分支名
   - 不把新 DLL 复制进去，不同步、不替换；
   - 它只是使用方的测试副本（Installed: true，只加载 DLL），更新由使用方自己解压发布包完成；
   - 需要排查问题时可以**只读**查看它的日志（`D:\bug\U100\Saved\Logs`），但不得写入任何文件。
-- 一句话总结：**代码只改 `D:\Test_Projects\Plugins\CGRenderManager`，发只发 `D:\CGRenderManager_Precompiled_5.6.1.zip`，U100 只读不写。**
+- 一句话总结：**代码只改 `D:\Plugin_Develop\Test_Projects\Plugins\CGRenderManager`，发只发 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，U100 只读不写。**
 

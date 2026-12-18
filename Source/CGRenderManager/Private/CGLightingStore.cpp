@@ -113,8 +113,7 @@ bool FCGLightingStore::Save(const TMap<FString, TArray<FCGSmallQueue>>& QueuesBy
 	}
 
 	const FString FilePath = GetPath();
-	IFileManager::Get().MakeDirectory(*FPaths::GetPath(FilePath), true);
-	const bool bSaved = FFileHelper::SaveStringToFile(JsonText, *FilePath);
+	const bool bSaved = SaveJsonAtomically(FilePath, JsonText);
 	if (!bSaved)
 	{
 		UE_LOG(LogCGRenderManager, Error, TEXT("[CGRenderManager] 灯光拆解数据保存失败: %s"), *FilePath);
