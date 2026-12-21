@@ -48,3 +48,14 @@
 - 编译：Succeeded（18.40 s）。DLL 1,893,888 B（2026-12-21 19:56:24），SHA256 `61E662423D6CD17AC20A7E2DE6D245786C2D3E56545B158BBA0C411DC282018B`。
 - 打包（自动升版 2.1.13 → 2.1.14，Version 224）：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，855,351 B（19:56:45），SHA256 `511577D84E6222A5AD366370DCA9FCB77F406958B436CC76F87D3D81C1E7E477`，75 项；zip 内 DLL 与本地一致；uplugin VersionName 2.1.14 / Version 224 / Installed=true / EngineVersion 5.6.0-43139311+++UE5+Release-5.6；源 uplugin Installed=false。
 - 未在编辑器内实机点验；未改 U100；未推送 GitHub。
+
+## 2.1.15（记录 #77）— 灯光拆解页头整理：「渲染拆解工作区」行移除，重新加载按钮移到页头右侧
+
+- 需求（用户 m12383）：删除工作区行（左「渲染拆解工作区」灰色文字 + 右「重新加载」）；「重新加载」（`CG.Button.Secondary`）移动到页头右边。
+- `SCGLightingPage.cpp::MakeLightingPage`：
+  - 删除独立的「渲染拆解工作区」行（`LightingWorkspaceHint` 文本，`STextBlock` 灰色）以及原「重新加载」所在的整行槽；
+  - 页头行改为 `SHorizontalBox`：左 `FillWidth(1.0f).VAlign(VAlign_Top)` → `MakePageHeader(LOCTEXT("LayersTitle","灯光拆解"), LOCTEXT("LightingShortcutHint","组织镜头与小队列，配置灯光层、角色层及 AOV；F12 提交渲染队列"))`；右 `AutoWidth().VAlign(VAlign_Top)` → 「重新加载」按钮（`CG.Button.Secondary`，`OnClicked` 逻辑不变）；
+  - 三栏容器槽 `.FillHeight(1.0f)` 改为 `.FillHeight(1.0f).Padding(0.0f, 14.0f, 0.0f, 0.0f)`，与镜头管理页 / 灯光改名页的页头到内容间距一致。
+- 编译：Succeeded（16.64 s，4 action）。DLL 1,893,376 B（20:09:58）SHA256 `A73FB3EC266751C69442D2E5D671BE11FA0CD304577A055F560FF25E26D5655C`。
+- 打包（自动升版 2.1.14 → 2.1.15，Version 225）：856,712 B（20:10:07）SHA256 `4EF41FE50C2FD64ECB2576848482963C0D3F920785083F4EA0F86763F814AC4D`，75 项；uplugin VersionName 2.1.15 / Version 225 / Installed=true / EngineVersion 5.6.0-43139311+++UE5+Release-5.6。
+- 未实机点验，未改 U100，未推送。

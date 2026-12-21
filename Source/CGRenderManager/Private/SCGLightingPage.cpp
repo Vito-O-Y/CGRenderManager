@@ -174,19 +174,14 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()
 		[
-			MakePageHeader(
-				LOCTEXT("LayersTitle", "灯光拆解"),
-				LOCTEXT("LightingShortcutHint", "组织镜头与小队列，配置灯光层、角色层及 AOV；F12 提交渲染队列"))
-		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 10)
-		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Top)
 			[
-				SNew(STextBlock).Text(LOCTEXT("LightingWorkspaceHint", "渲染拆解工作区"))
-				.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+				MakePageHeader(
+					LOCTEXT("LayersTitle", "灯光拆解"),
+					LOCTEXT("LightingShortcutHint", "组织镜头与小队列，配置灯光层、角色层及 AOV；F12 提交渲染队列"))
 			]
-			+ SHorizontalBox::Slot().AutoWidth()
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)
 			[
 				SNew(SButton)
 				.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Secondary"))
@@ -194,7 +189,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 				.OnClicked_Lambda([this]() { LoadLighting(); RebuildLightingShotList(); RebuildLightingQueueList(); return FReply::Handled(); })
 			]
 		]
-		+ SVerticalBox::Slot().FillHeight(1.0f)
+		+ SVerticalBox::Slot().FillHeight(1.0f).Padding(0.0f, 14.0f, 0.0f, 0.0f)
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 10, 0)
