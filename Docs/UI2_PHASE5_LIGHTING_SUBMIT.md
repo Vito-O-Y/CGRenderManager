@@ -16,3 +16,12 @@
 
 ## 验证边界
 源码结构与压缩包完整性检查不等于 UE 编译。需要在 UE 5.6.1 项目中进行 UBT 编译与交互验证。
+
+## 2.1.11（记录 #73）— 灯光改名页层级重排
+
+- 需求（用户 m12113）：灯光改名页按新层级——页头 SHorizontalBox 左 FillWidth 的「灯光改名」标题 + 副标题；下方 CG.Panel（Padding 16,14）占满剩余高度（顶部距页头 14）。
+- 面板内三张 CG.Card：
+  - 操作卡：仅一行 SHorizontalBox，左侧「扫描场景灯光」（CG.Button.Secondary）+「一键改名」（CG.Button.Primary，左边距 8）；删除「批量命名工作流」标题与提示文案。
+  - 「命名规则」卡 Padding(14,12)：标题 → CG.Panel Padding(8) → LightRenameDetailsView（属性表）。
+  - 「扫描结果」卡 Padding(14,12) 占满剩余高度：标题行（左「扫描结果」，右灰字「按大文件夹 / 小文件夹分组」）→ CG.Panel Padding(8) → SScrollBox → LightRenameListBox；灰字统计行「共  N 个文件夹  /  M 个 Actor」（纯文本）；大文件夹 SExpandableArea（ToolPanel.GroupBorder，MakeCJKFont(13, Bold)，默认展开），小文件夹 SExpandableArea（ToolPanel.GroupBorder，MakeCJKFont(11)，默认展开），Actor 灰字名称缩进 30px（布局自 2.1.1 起未变）。
+- 未改：扫描、一键改名、结果分组与空态逻辑。

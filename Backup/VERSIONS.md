@@ -3,6 +3,14 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-21 记录 #73 — 灯光改名页层级重排（2.1.11）
+
+- 需求（用户 m12113）：灯光改名页按新层级——页头 SHorizontalBox 左 FillWidth 的「灯光改名」标题 + 副标题；下方 CG.Panel（Padding 16,14）占满剩余高度（顶部距页头 14）。面板内：操作卡 CG.Card 仅一行，左侧「扫描场景灯光」Secondary +「一键改名」Primary（删除「批量命名工作流」标题与提示文案）；CG.Card「命名规则」标题 → CG.Panel Padding(8) → LightRenameDetailsView；CG.Card「扫描结果」占满剩余高度 → 标题行（左标题 + 右灰字「按大文件夹 / 小文件夹分组」）→ CG.Panel Padding(8) → SScrollBox → LightRenameListBox（灰字统计行「共  N 个文件夹  /  M 个 Actor」；大文件夹 SExpandableArea 13px Bold、小文件夹 11px，默认展开，ToolPanel.GroupBorder；Actor 灰字缩进 30px）。
+- 实现（`SCGLightRenamePage.cpp::MakeLightRenamePage`）：页头改 SHorizontalBox + FillWidth MakePageHeader；整页内容包进 CG.Panel(16,14)，三张 CG.Card 之间下间距 10；操作卡去标题/提示、按钮左对齐（Primary 左边距 8）；「命名规则」「扫描结果」两卡结构不变；扫描 / 改名 / 分组逻辑与空态未改。
+- 编译：Succeeded（10.39 s）。DLL 1,889,280 B（2026-12-21 19:37:22），SHA256 `9BF7AE9BAEA7221FF5B2EE2E03F1F3D20F3D597AD23E88DEE046726E9869231D`。
+- 打包（自动升版 2.1.10 → 2.1.11，Version 221）：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，853,161 B（19:37:31），SHA256 `BD671BF451E4D7907B67A93628FCAC31F38CD9C9B1728B54660B319147FF4AF7`，75 项；zip 内 DLL 与本地一致；uplugin VersionName 2.1.11 / Version 221 / Installed=true / EngineVersion 5.6.0-43139311+++UE5+Release-5.6；源 uplugin Installed=false。
+- `Docs/UI2_PHASE5_LIGHTING_SUBMIT.md` 已补记 2.1.11 小节；未在编辑器内实机点验；未改 U100，未推送 GitHub。
+
 ## 2026-12-21 记录 #72 — 镜头管理页按钮移到列表标题行（2.1.10）
 
 - 需求（用户 m12057）：按调整后的镜头管理页层级——副标题改为「统一管理镜头编号与帧范围，设置将保存在当前项目Config中。」；页头仅保留 `MakePageHeader`；「重新加载」「+  新增镜头」从页头移到 CG.Panel 的「镜头列表」标题行右侧（蓝色计数胶囊之后）。
