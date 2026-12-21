@@ -30,3 +30,8 @@
 
 - 需求（用户 m12156）：页头 SHorizontalBox 左（FillWidth）为「灯光改名」标题 + 副标题，右侧为 [扫描场景灯光] Secondary + [一键改名] Primary；CG.Panel 内不再有操作卡，只保留「命名规则」与「扫描结果」两张 CG.Card。
 - 实现（`SCGLightRenamePage.cpp::MakeLightRenamePage`）：页头 SHorizontalBox 追加右侧 AutoWidth 槽（VAlign_Top，左距 12、上距 2），内含嵌套 SHorizontalBox 的两个按钮（Primary 左边距 8）；删除独立操作卡 CG.Card（含上一版留下的空卡壳）；CG.Panel 内为「命名规则」CG.Card（AutoHeight，下间距 10）→「扫描结果」CG.Card（FillHeight）；其余不变。
+
+## 2.1.13（记录 #75）— 灯光改名：按钮移到「扫描结果」卡标题行右侧
+
+- 需求（用户 m12193）：页头 SHorizontalBox 只保留左侧（FillWidth）的「灯光改名」标题 + 副标题；「扫描结果」卡的标题行 = 左侧标题「扫描结果」+ 右侧 SHorizontalBox（[扫描场景灯光] Secondary、[一键改名] Primary）；删除原右侧灰字「按大文件夹 / 小文件夹分组」。
+- 实现（`SCGLightRenamePage.cpp::MakeLightRenamePage`）：页头去掉右侧按钮槽；「扫描结果」卡标题行右侧 AutoWidth 槽（VAlign_Center）放嵌套 SHorizontalBox 的两个按钮（Primary 左边距 8）；删除 `RenameResultsHint` 文本。命名规则卡、结果区（统计行 / SExpandableArea / Actor 列表）与全部逻辑不变。
