@@ -2,6 +2,7 @@
 
 #include "SCGUIIncludes.h"
 #include "CGLightRenameObject.h"
+#include "LightRename/CGLightRenameCustomization.h"
 
 #define LOCTEXT_NAMESPACE "SCGMainWindow"
 
@@ -40,10 +41,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightRenamePage()
 						]
 						+ SVerticalBox::Slot().AutoHeight()
 						[
-							SNew(SBorder)
-							.BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel"))
-							.Padding(FMargin(8.0f))
-							[ LightRenameDetailsView.ToSharedRef() ]
+							FCGLightRenameCustomization::MakeWidget(LightRenameObject)
 						]
 					]
 				]

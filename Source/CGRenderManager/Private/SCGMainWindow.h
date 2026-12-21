@@ -211,7 +211,6 @@ private:
 
 	// 灯光改名（扫描结果树 + 命名规则）
 	UCGLightRenameObject* LightRenameObject = nullptr;
-	TSharedPtr<IDetailsView> LightRenameDetailsView;
 	TSharedPtr<SVerticalBox> LightRenameListBox;
 	/** 是否点过「扫描场景灯光」：用于区分「未扫描」与「扫描到 0 个」两种空状态。 */
 	bool bLightRenameScanned = false;

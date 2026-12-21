@@ -3,6 +3,15 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-21 记录 #76 — 灯光改名：「命名组合」参考全局输出设置的 UI / 控件排布（2.1.14）
+
+- 需求（用户 m12226）：「灯光改名」页面中的「命名组合」，参考「渲染参数 → 全局输出设置」的 UI 和控件排布。
+- 实现：`LightRename/CGLightRenameCustomization.cpp` 新增 `FCGLightRenameCustomization::MakeWidget(UCGLightRenameObject*)`（直接 Slate，对齐 `CGOutputSettingsCustomization.cpp::MakeWidget` 的「文件名组合」行）：`CG.SubCard`(12,10) → 左列 92px 标签「命名组合」（Body / TextSecondary / 顶部对齐，右距 14）+ 右列 FillWidth `SVerticalBox`：`SWrapBox`(UseAllottedSize(true)、槽右距 18、下距 8) 内放默认 `SCheckBox`（Body / TextPrimary）大文件夹 / 小文件夹 / 自定义 + 140px `CG.Input.Text` 输入框（仅勾选自定义可编辑、逐字写入示例、提交 Trim）；下方「示例：…」Small / TextMuted / AutoWrap。
+- `SCGLightRenamePage.cpp`：「命名规则」CG.Card 内去掉 `CG.Panel(8) → LightRenameDetailsView`，改为 `FCGLightRenameCustomization::MakeWidget(LightRenameObject)`；`SCGMainWindow.cpp` 不再创建 `LightRenameDetailsView`，`SCGMainWindow.h` 删除该成员；`CGLightRenameCustomization.h` 增加 MakeWidget 声明；旧 `CustomizeDetails` 路径保留（整行显示同一 MakeWidget）。数据与逻辑（SegmentOrder、BuildExampleText、BuildRenamedHead、扫描、一键改名）完全未改。
+- 编译：Succeeded（18.40 s）。DLL 1,893,888 B（19:56:24）SHA256 `61E662423D6CD17AC20A7E2DE6D245786C2D3E56545B158BBA0C411DC282018B`。
+- 打包（自动升版 2.1.13 → 2.1.14，Version 224）：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，855,351 B（19:56:45），SHA256 `511577D84E6222A5AD366370DCA9FCB77F406958B436CC76F87D3D81C1E7E477`，75 项；zip 内 DLL 与本地一致；uplugin VersionName 2.1.14 / Version 224 / Installed=true / EngineVersion 5.6.0-43139311+++UE5+Release-5.6。
+- `Docs/UI2_PHASE5_LIGHTING_SUBMIT.md` 已追加 2.1.14 小节；README 灯光改名条目同步。未实机点验，未改 U100，未 push。
+
 ## 2026-12-21 记录 #75 — 灯光改名：按钮移到「扫描结果」卡标题行右侧（2.1.13）
 
 - 需求（用户 m12193）：页头 SHorizontalBox 只保留左侧（FillWidth）「灯光改名」标题 + 副标题；「扫描结果」卡的标题行 = 左「扫描结果」+ 右侧 SHorizontalBox（[扫描场景灯光] Secondary、[一键改名] Primary）；删除右侧灰字「按大文件夹 / 小文件夹分组」。

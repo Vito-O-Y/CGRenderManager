@@ -35,3 +35,16 @@
 
 - 需求（用户 m12193）：页头 SHorizontalBox 只保留左侧（FillWidth）的「灯光改名」标题 + 副标题；「扫描结果」卡的标题行 = 左侧标题「扫描结果」+ 右侧 SHorizontalBox（[扫描场景灯光] Secondary、[一键改名] Primary）；删除原右侧灰字「按大文件夹 / 小文件夹分组」。
 - 实现（`SCGLightRenamePage.cpp::MakeLightRenamePage`）：页头去掉右侧按钮槽；「扫描结果」卡标题行右侧 AutoWidth 槽（VAlign_Center）放嵌套 SHorizontalBox 的两个按钮（Primary 左边距 8）；删除 `RenameResultsHint` 文本。命名规则卡、结果区（统计行 / SExpandableArea / Actor 列表）与全部逻辑不变。
+
+## 2.1.14（记录 #76）— 灯光改名：「命名组合」参考全局输出设置的 UI / 控件排布
+
+- 需求（用户 m12226）：「灯光改名」页面中的「命名组合」，参考「渲染参数 → 全局输出设置」的 UI 和控件排布。
+- 实现（`LightRename/CGLightRenameCustomization.cpp::FCGLightRenameCustomization::MakeWidget`，直接 Slate，不再经过 DetailsView）：
+  - 「命名规则」CG.Card 内去掉原 `CG.Panel(8) → LightRenameDetailsView`，改为 `MakeWidget(LightRenameObject)`（返回一个 `SVerticalBox`，内含一张 `CG.SubCard` 子卡片）。
+  - 子卡片 `CG.SubCard`（Padding 12,10）→ `SHorizontalBox`：左列固定宽 92 的标签「命名组合」（Body 字体、TextSecondary、顶部对齐、右距 14）；右列 FillWidth、顶部对齐 = 竖向列：[`SWrapBox`（`UseAllottedSize(true)`，每个勾选槽右距 18、下距 8）→ 默认 `SCheckBox` + 文字（Body、TextPrimary）：大文件夹 / 小文件夹 / 自定义 + 自定义输入框（`SBox` 宽 140、`CG.Input.Text` 样式、Font Body、仅勾选「自定义」时可编辑、`OnTextChanged` 实时写入 `CustomText` 供示例跟随、提交时 Trim）；自定义输入框与勾选同一行（间距 8）] → 下方「示例：…」`STextBlock`（Small、TextMuted、AutoWrap，`示例：` 与右列控件同一条竖线，`BuildExampleText()` 实时刷新）。
+  - 复选框与文字样式、字体（Default Starship SCheckBox、Body 12 号）、`92px` 标签列、`18/8` WrapBox 槽间距、`140` 宽输入框均与 `CGOutputSettingsCustomization.cpp::MakeWidget` 的「文件名组合」行一致。
+  - `SCGMainWindow::CreateDetailViews` 不再创建 `LightRenameDetailsView`，`SCGMainWindow.h` 删除该成员（`FCGLightRenameCustomization::CustomizeDetails` 保留为兼容路径，内容改为 `WholeRowContent()[MakeWidget(...)]`）；`FCGLightRenameCustomization.h` 新增 `static TSharedRef<SWidget> MakeWidget(UCGLightRenameObject*)`。
+  - 语义不变：勾选顺序即拼接顺序（`SetSegmentToggle` 维护 `SegmentOrder`）、`_` 连接、末尾固定「原物件名称（ActorLabel）」、`一键改名` 仍调用 `BuildRenamedHead` / 旧前缀剥离逻辑（`CGLightRenameObject.h` 未改）。
+- 编译：Succeeded（18.40 s）。DLL 1,893,888 B（2026-12-21 19:56:24），SHA256 `61E662423D6CD17AC20A7E2DE6D245786C2D3E56545B158BBA0C411DC282018B`。
+- 打包（自动升版 2.1.13 → 2.1.14，Version 224）：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，855,351 B（19:56:45），SHA256 `511577D84E6222A5AD366370DCA9FCB77F406958B436CC76F87D3D81C1E7E477`，75 项；zip 内 DLL 与本地一致；uplugin VersionName 2.1.14 / Version 224 / Installed=true / EngineVersion 5.6.0-43139311+++UE5+Release-5.6；源 uplugin Installed=false。
+- 未在编辑器内实机点验；未改 U100；未推送 GitHub。

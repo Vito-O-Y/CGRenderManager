@@ -105,11 +105,9 @@ void SCGMainWindow::CreateDetailViews()
 	SceneEmissiveDetailsView->SetObject(SceneEmissiveObject);
 	SceneEmissiveDetailsView->OnFinishedChangingProperties().AddRaw(this, &SCGMainWindow::OnSceneEmissiveChanged);
 
-	// 「灯光改名」的命名组合细节面板（当前仅界面，勾选状态不落盘、不影响任何行为）。
+	// 「灯光改名」的命名组合由 Dark Studio Slate 控件直接呈现；不再创建 DetailsView。
 	LightRenameObject = NewObject<UCGLightRenameObject>(GetTransientPackage());
 	LightRenameObject->AddToRoot();
-	LightRenameDetailsView = PropertyEditorModule.CreateDetailView(MakePluginDetailsViewArgs());
-	LightRenameDetailsView->SetObject(LightRenameObject);
 }
 
 namespace
