@@ -14,29 +14,40 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotsPage()
 		[
 			MakePageHeader(
 				LOCTEXT("ShotsTitle", "镜头管理"),
-				LOCTEXT("ShotsDesc", "数据保存在当前项目的 Config/CGRenderManager文件夹中。"))
+				LOCTEXT("ShotsDesc", "统一管理镜头编号与帧范围，设置将保存在当前项目中。"))
 		]
 		+ SVerticalBox::Slot()
 		.AutoHeight()
-		.Padding(0, 18, 0, 12)
+		.Padding(0.0f, 16.0f, 0.0f, 12.0f)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)
+			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
 			[
-				SNew(SButton)
-				.OnClicked_Lambda([this]()
-				{
-					FSlateApplication::Get().ClearKeyboardFocus(EFocusCause::Cleared);
-					AddShot();
-					return FReply::Handled();
-				})
+				SNew(SBorder)
+				.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
+				.Padding(FMargin(14.0f, 9.0f))
 				[
-					SNew(STextBlock).Text(LOCTEXT("AddShotButton", "+ 新增镜头"))
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 10.0f, 0.0f)
+					[
+						SNew(STextBlock)
+						.Text(LOCTEXT("ShotCountLabel", "镜头总数"))
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+						.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+					[
+						SNew(STextBlock)
+						.Text_Lambda([this]() { return FText::AsNumber(Shots.Num()); })
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Title"))
+						.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+					]
 				]
 			]
-			+ SHorizontalBox::Slot().AutoWidth()
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12.0f, 0.0f, 0.0f, 0.0f)
 			[
 				SNew(SButton)
+				.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
 				.OnClicked_Lambda([this]()
 				{
 					LoadShots();
@@ -44,21 +55,72 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotsPage()
 					return FReply::Handled();
 				})
 				[
-					SNew(STextBlock).Text(LOCTEXT("ReloadShotsButton", "重新加载"))
+					SNew(STextBlock)
+					.Text(LOCTEXT("ReloadShotsButton", "重新加载"))
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+					.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
 				]
 			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
+			[
+				SNew(SButton)
+				.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Primary"))))
+				.OnClicked_Lambda([this]()
+				{
+					FSlateApplication::Get().ClearKeyboardFocus(EFocusCause::Cleared);
+					AddShot();
+					return FReply::Handled();
+				})
+				[
+					SNew(STextBlock)
+					.Text(LOCTEXT("AddShotButton", "+  新增镜头"))
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+					.ColorAndOpacity(FLinearColor::White)
+				]
+			]
+		]
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		.Padding(0.0f, 0.0f, 0.0f, 10.0f)
+		[
+			SNew(STextBlock)
+			.Text(LOCTEXT("ShotWorkflowHint", "工作流  /  新建镜头 → 设置帧范围或关键帧 → 在灯光拆解与提交渲染中使用"))
+			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+			.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
 		]
 		+ SVerticalBox::Slot()
 		.FillHeight(1.0f)
 		[
 			SNew(SBorder)
-			.BorderImage(FAppStyle::Get().GetBrush("ToolPanel.GroupBorder"))
-			.Padding(12.0f)
+			.BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel"))
+			.Padding(FMargin(14.0f))
 			[
-				SNew(SScrollBox)
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight().Padding(2.0f, 0.0f, 0.0f, 12.0f)
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+					[
+						SNew(STextBlock)
+						.Text(LOCTEXT("ShotListHeading", "镜头列表"))
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
+						.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+					[
+						SNew(STextBlock)
+						.Text(LOCTEXT("ShotListColumnHint", "编号        帧设置模式        参数"))
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+						.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
+					]
+				]
+				+ SVerticalBox::Slot().FillHeight(1.0f)
+				[
+					SNew(SScrollBox)
 				+ SScrollBox::Slot()
 				[
 					SAssignNew(ShotListBox, SVerticalBox)
+				]
 				]
 			]
 		];
@@ -164,11 +226,28 @@ void SCGMainWindow::RebuildShotList()
 	{
 		ShotListBox->AddSlot()
 		.AutoHeight()
-		.Padding(8.0f)
+		.Padding(4.0f)
 		[
-			SNew(STextBlock)
-			.Text(LOCTEXT("NoShotsText", "当前还没有镜头。点击“新增镜头”创建第一条记录。"))
-			.ColorAndOpacity(CGRenderManagerStyle::MutedText)
+			SNew(SBorder)
+			.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
+			.Padding(FMargin(20.0f, 24.0f))
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+				[
+					SNew(STextBlock)
+					.Text(LOCTEXT("NoShotsTitle", "还没有镜头"))
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
+					.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 7.0f, 0.0f, 0.0f).HAlign(HAlign_Center)
+				[
+					SNew(STextBlock)
+					.Text(LOCTEXT("NoShotsText", "点击右上角“新增镜头”，创建第一条镜头记录。"))
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+					.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+				]
+			]
 		];
 		RebuildLightingShotList();
 		RebuildLightingQueueList();
@@ -194,12 +273,12 @@ void SCGMainWindow::RebuildShotList()
 TSharedRef<SWidget> SCGMainWindow::MakeShotFrameModeButton(const TSharedPtr<FCGRenderManagerShot>& Shot, ECGFrameMode Mode, const FText& Label)
 {
 	return SNew(SButton)
-		.Text(Label)
+		.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
 		.ButtonColorAndOpacity_Lambda([Shot, Mode]()
 		{
 			return Shot.IsValid() && Shot->FrameMode == Mode
-				? FSlateColor(FLinearColor(0.16f, 0.38f, 0.32f, 1.0f))
-				: FSlateColor(FLinearColor::White);
+				? FSlateColor(FCGUIStyle::ColorAccent())
+				: FSlateColor(FCGUIStyle::ColorCard());
 		})
 		.OnClicked_Lambda([this, Shot, Mode]()
 		{
@@ -210,40 +289,66 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotFrameModeButton(const TSharedPtr<FCGR
 				RebuildShotList();
 			}
 			return FReply::Handled();
-		});
+		})
+		[
+			SNew(STextBlock)
+			.Text(Label)
+			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+			.ColorAndOpacity(Shot.IsValid() && Shot->FrameMode == Mode ? FLinearColor::White : FCGUIStyle::ColorTextSecondary())
+		];
 }
 
 TSharedRef<SWidget> SCGMainWindow::MakeShotHeaderRow(const TSharedPtr<FCGRenderManagerShot>& Shot)
 {
 	return SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().FillWidth(1.0f)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 12.0f, 0.0f)
+		[
+			SNew(SBorder)
+			.BorderImage(FCGUIStyle::Get().GetBrush("CG.Badge.Info"))
+			.BorderBackgroundColor(FLinearColor(0.10f, 0.20f, 0.32f, 1.0f))
+			.Padding(FMargin(10.0f, 5.0f))
+			[
+				SNew(STextBlock)
+				.Text(FText::FromString(Shot->ShotNumber))
+				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
+				.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+			]
+		]
+		+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
 		[
 			SNew(STextBlock)
-			.Text(FText::FromString(Shot->ShotNumber))
-			.Font(FAppStyle::Get().GetFontStyle("Heading.Small"))
+			.Text(LOCTEXT("ShotFrameModeLabel", "帧设置模式"))
+			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+			.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
 		]
-		+ SHorizontalBox::Slot().AutoWidth().Padding(8.0f, 0.0f).VAlign(VAlign_Center)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 10.0f, 0.0f)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0)
-			[ MakeShotFrameModeButton(Shot, ECGFrameMode::Default, LOCTEXT("FrameModeDefault", "默认模式")) ]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0)
-			[ MakeShotFrameModeButton(Shot, ECGFrameMode::CustomRange, LOCTEXT("FrameModeRange", "起始帧/结束帧")) ]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(0.0f, 0.0f, 5.0f, 0.0f)
+			[ MakeShotFrameModeButton(Shot, ECGFrameMode::Default, LOCTEXT("FrameModeDefault", "默认")) ]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(0.0f, 0.0f, 5.0f, 0.0f)
+			[ MakeShotFrameModeButton(Shot, ECGFrameMode::CustomRange, LOCTEXT("FrameModeRange", "帧范围")) ]
 			+ SHorizontalBox::Slot().AutoWidth()
 			[ MakeShotFrameModeButton(Shot, ECGFrameMode::Keyframe, LOCTEXT("FrameModeKeyframe", "关键帧")) ]
 		]
-		+ SHorizontalBox::Slot().AutoWidth()
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 		[
 			SNew(SButton)
+			.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Quiet"))))
+			.ToolTipText(LOCTEXT("DeleteShotTooltip", "删除此镜头及其关联的灯光拆解队列"))
 			.OnClicked_Lambda([this, Shot]()
 			{
 				DeleteShot(Shot);
 				return FReply::Handled();
 			})
 			[
-				SNew(STextBlock).Text(LOCTEXT("DeleteShotButton", "删除"))
+				SNew(STextBlock)
+				.Text(LOCTEXT("DeleteShotButton", "删除"))
+				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+				.ColorAndOpacity(FCGUIStyle::ColorDanger())
 			]
-		];
+		]
+	;
 }
 
 TSharedRef<SWidget> SCGMainWindow::MakeShotNumberField(const TSharedPtr<FCGRenderManagerShot>& Shot)
@@ -251,11 +356,13 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotNumberField(const TSharedPtr<FCGRende
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
 		[
-			SNew(STextBlock).Text(LOCTEXT("ShotNumberLabel", "镜头编号"))
+			SNew(STextBlock).Text(LOCTEXT("ShotNumberLabel", "镜头编号")).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small")).ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
 		]
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 			SNew(SEditableTextBox)
+			.Style(&FCGUIStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>(FName(TEXT("CG.Input.Text"))))
+			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
 			.Text(FText::FromString(Shot->ShotNumber))
 			.OnTextCommitted_Lambda([this, Shot](const FText& Text, ETextCommit::Type)
 			{
@@ -310,11 +417,13 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotFrameField(const TSharedPtr<FCGRender
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
 			[
-				SNew(STextBlock).Text(Label)
+				SNew(STextBlock).Text(Label).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small")).ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
 			]
 			+ SVerticalBox::Slot().AutoHeight()
 			[
 				SAssignNew(*FrameBoxHolder, SEditableTextBox)
+				.Style(&FCGUIStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>(FName(TEXT("CG.Input.Text"))))
+				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
 				.Text(FText::AsNumber(bStartFrame ? Shot->StartFrame : Shot->EndFrame))
 				.OnTextCommitted_Lambda([this, Shot, bStartFrame, FrameBoxHolder](const FText& Text, ETextCommit::Type)
 				{
@@ -359,11 +468,13 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotKeyframeField(const TSharedPtr<FCGRen
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
 			[
-				SNew(STextBlock).Text(LOCTEXT("KeyframesLabel", "关键帧"))
+				SNew(STextBlock).Text(LOCTEXT("KeyframesLabel", "关键帧")).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small")).ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
 			]
 			+ SVerticalBox::Slot().AutoHeight()
 			[
 				SNew(SEditableTextBox)
+				.Style(&FCGUIStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>(FName(TEXT("CG.Input.Text"))))
+				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
 				.Text(FText::FromString(Shot->Keyframes))
 				.HintText(LOCTEXT("KeyframesHint", "请输入整数"))
 				.OnTextCommitted_Lambda([this, Shot](const FText& Text, ETextCommit::Type)
@@ -394,19 +505,19 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotKeyframeField(const TSharedPtr<FCGRen
 TSharedRef<SWidget> SCGMainWindow::MakeShotFieldsRow(const TSharedPtr<FCGRenderManagerShot>& Shot)
 {
 	return SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().FillWidth(1.0f).Padding(0, 0, 8, 0)
+		+ SHorizontalBox::Slot().FillWidth(1.0f).Padding(0.0f, 0.0f, 10.0f, 0.0f)
 		[
 			MakeShotNumberField(Shot)
 		]
-		+ SHorizontalBox::Slot().FillWidth(0.7f).Padding(0, 0, 8, 0)
+		+ SHorizontalBox::Slot().FillWidth(0.75f).Padding(0.0f, 0.0f, 10.0f, 0.0f)
 		[
 			MakeShotFrameField(Shot, true)
 		]
-		+ SHorizontalBox::Slot().FillWidth(0.7f).Padding(0, 0, 8, 0)
+		+ SHorizontalBox::Slot().FillWidth(0.75f).Padding(0.0f, 0.0f, 10.0f, 0.0f)
 		[
 			MakeShotFrameField(Shot, false)
 		]
-		+ SHorizontalBox::Slot().FillWidth(1.5f)
+		+ SHorizontalBox::Slot().FillWidth(1.4f)
 		[
 			MakeShotKeyframeField(Shot)
 		];
@@ -415,11 +526,11 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotFieldsRow(const TSharedPtr<FCGRenderM
 TSharedRef<SWidget> SCGMainWindow::MakeShotRow(const TSharedPtr<FCGRenderManagerShot>& Shot)
 {
 	return SNew(SBorder)
-		.BorderImage(FAppStyle::Get().GetBrush("ToolPanel.DarkGroupBorder"))
-		.Padding(10.0f)
+		.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
+		.Padding(FMargin(14.0f, 12.0f))
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)
 			[
 				MakeShotHeaderRow(Shot)
 			]

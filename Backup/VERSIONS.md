@@ -3,6 +3,20 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-21 记录 #61 — 导入 2.1.1 源码并接力 Dark Studio 新 UI（灯光拆解详情区 + 小队列行）
+
+- 需求（用户 m11016）：读取 `C:\Users\ywj129\Downloads\CGRenderManager` 的 2.1.1 代码覆盖进现有源码，着重读取新 UI 设计部分，接力制作新 UI。
+- 导入：Downloads 的 UI 2.1.1 源码（`CGUIStyle`/`CGUIWidgets` 本地 StyleSet `CGRenderManager.UI`、六页 Dark Studio 界面、`Docs/`、`README_UI2_FINAL.md`）覆盖到工作区；`CGRenderManager.uplugin` 为 VersionName 2.1.0 / Version 210。UBT 编译通过（26 action，22.62 s）。
+- 接力内容（只改界面样式，不改数据、存档、扫描规则、Job 生成与 MRQ 执行）：
+  - `CGUIStyle.cpp`：新增 `CG.SubCard` 圆角卡片画刷、`CG.Button.State.Visible / ShadowOnly / Hidden / Holdout` 四态实色按钮样式（普通/悬停/按下/描边）、`CG.CheckBox`（Starship Checkbox 深色圆角底框 + 勾选图标）。
+  - `SCGMainWindow.h` / `SCGLightingScanAndDetail.cpp`：新增 `MakeLightingExpandable`（`CG.SubCard` 卡片 + 折叠状态沿用 `CGUIState`）；角色可见性、灯光层开关、名字归类、关卡开关等分区的标题行改为「标题 + 计数徽标」；角色搜索框与「清除」、四个批量按钮与每行四态按钮（选中实色、未选中 `CG.Button.Secondary`，状态变更后重建即切换高亮）、Color 子文件夹子区、名字归类规则行（前缀输入框 `CG.Input.Text`、「归入」、下拉文字、删除按钮）全部换成 Dark Studio 样式；说明文字统一小号弱化色。
+  - `SCGLightingPage.cpp`：小队列行的拖动把手、序号/复制/删除按钮、启用勾选、队列名输入框与空态文案统一为新样式。
+  - 未改动：三栏布局顺序、存档结构、拖拽排序、F12 与模板下拉内容；未修改 `D:\bug\U100`，未推送 GitHub。
+  - 新增 `Docs/UI2_PHASE6_LIGHTING_DETAIL.md` 记录本轮改动与验证边界。
+- 编译：`Test_ProjectsEditor Win64 Development`，12 action，Succeeded（15.71 s）。DLL 1,892,352 B（2026-12-21 18:04:53），SHA256 `E6F9D30D7A69991F1E0182CA83DB2E7834CA6D2FF3EB1F76D4E95BAA8089412B`。
+- 打包（自动升版 2.1.0 → 2.1.1；Version 211）：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，848,254 B（18:06:26，首包 18:05:24 为 846,116 B；补入 `Docs/UI2_PHASE6_LIGHTING_DETAIL.md` 与 README 更新后用 `-NoBump` 重打），SHA256 `279F8099CF20E21E3CFD57302828A50E5D439A92A172677102D6E62A80FDD6A9`（首包 `ED12ABE8…3B232`），74 项，zip 内 DLL 与本地一致，uplugin VersionName 2.1.1 / Version 211 / Installed=true / EngineVersion 5.6.0-43139311+++UE5+Release-5.6。
+- 验证边界：已通过 UBT 编译与包结构校验；未在编辑器中逐项点验界面。
+
 ## 2026-12-21 记录 #60 — 上传版本 1.0.11 到 GitHub
 
 - 需求（用户 m10947「把版本 1.0.11，上传至github」）：此前 GitHub 操作处于暂停状态，本次由用户明确要求上传。

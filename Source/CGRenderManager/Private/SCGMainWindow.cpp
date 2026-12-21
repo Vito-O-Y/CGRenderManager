@@ -1,6 +1,7 @@
 #include "SCGMainWindow.h"
 
 #include "SCGUIIncludes.h"
+#include "CGUIStyle.h"
 #include "CGLightRenameObject.h"
 
 #include "Framework/Application/SlateApplication.h"
@@ -76,7 +77,7 @@ namespace
 
 void SCGMainWindow::CreateDetailViews()
 {
-	// 创建「输出」细节面板的数据对象，并用 IDetailsView 呈现。
+	// 渲染参数页的数据对象由 Dark Studio Slate 控件直接呈现；不再创建输出/模板 DetailsView。
 	OutputSettingsObject = NewObject<UCGOutputSettingsObject>(GetTransientPackage());
 	OutputSettingsObject->AddToRoot();
 	SyncOutputObjectFromSettings();
@@ -86,24 +87,20 @@ void SCGMainWindow::CreateDetailViews()
 		SaveSettings();
 	};
 
-	FPropertyEditorModule& PropertyEditorModule = FModuleManager::LoadModuleChecked<FPropertyEditorModule>("PropertyEditor");
-	OutputDetailsView = PropertyEditorModule.CreateDetailView(MakePluginDetailsViewArgs());
-	OutputDetailsView->SetObject(OutputSettingsObject);
-	OutputDetailsView->OnFinishedChangingProperties().AddRaw(this, &SCGMainWindow::OnOutputSettingsChanged);
-
-	// 创建「配置模板」细节面板的数据对象，并用 IDetailsView 呈现。
 	TemplatesObject = NewObject<UCGConfigTemplatesObject>(GetTransientPackage());
 	TemplatesObject->AddToRoot();
 	SyncTemplatesObjectFromSettings();
+	TemplatesObject->OnChanged = [this]()
+	{
+		SyncSettingsFromTemplatesObject();
+		SaveSettings();
+	};
 
-	TemplatesDetailsView = PropertyEditorModule.CreateDetailView(MakePluginDetailsViewArgs());
-	TemplatesDetailsView->SetObject(TemplatesObject);
-	TemplatesDetailsView->OnFinishedChangingProperties().AddRaw(this, &SCGMainWindow::OnTemplateSettingsChanged);
+	FPropertyEditorModule& PropertyEditorModule = FModuleManager::LoadModuleChecked<FPropertyEditorModule>("PropertyEditor");
 
 	// 「场景 / 其他设置」细节面板
 	SceneEmissiveObject = NewObject<UCGSceneEmissiveObject>(GetTransientPackage());
 	SceneEmissiveObject->AddToRoot();
-
 	SceneEmissiveDetailsView = PropertyEditorModule.CreateDetailView(MakePluginDetailsViewArgs());
 	SceneEmissiveDetailsView->SetObject(SceneEmissiveObject);
 	SceneEmissiveDetailsView->OnFinishedChangingProperties().AddRaw(this, &SCGMainWindow::OnSceneEmissiveChanged);
@@ -111,7 +108,6 @@ void SCGMainWindow::CreateDetailViews()
 	// 「灯光改名」的命名组合细节面板（当前仅界面，勾选状态不落盘、不影响任何行为）。
 	LightRenameObject = NewObject<UCGLightRenameObject>(GetTransientPackage());
 	LightRenameObject->AddToRoot();
-
 	LightRenameDetailsView = PropertyEditorModule.CreateDetailView(MakePluginDetailsViewArgs());
 	LightRenameDetailsView->SetObject(LightRenameObject);
 }
@@ -149,62 +145,120 @@ namespace
 
 TSharedRef<SWidget> SCGMainWindow::MakeSidebar()
 {
-	FSlateFontInfo BrandTitleFont = FAppStyle::Get().GetFontStyle("NormalFont");
-	BrandTitleFont.Size = 18;
+	const FSlateFontInfo BrandFont = FCGUIStyle::Get().GetFontStyle("CG.Font.Brand");
 
 	return SNew(SBox)
 		.WidthOverride(236.0f)
 		[
 			SNew(SBorder)
-			.BorderImage(FAppStyle::Get().GetBrush("WhiteBrush"))
-			.BorderBackgroundColor(CGRenderManagerStyle::SidebarColor)
-			.Padding(FMargin(12.0f, 18.0f))
+			.BorderImage(FCGUIStyle::Get().GetBrush("CG.Sidebar"))
+			.Padding(FMargin(14.0f, 20.0f, 14.0f, 14.0f))
 			[
 				SNew(SVerticalBox)
 
+				// Brand block
 				+ SVerticalBox::Slot()
 				.AutoHeight()
-				.Padding(8.0f, 4.0f, 8.0f, 20.0f)
+				.Padding(4.0f, 2.0f, 4.0f, 26.0f)
 				[
-					SNew(STextBlock)
-					.Text(LOCTEXT("BrandTitle", "渲染分层管理器"))
-					.Font(BrandTitleFont)
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot()
+					.AutoWidth()
+					.VAlign(VAlign_Center)
+					.Padding(0.0f, 0.0f, 11.0f, 0.0f)
+					[
+						SNew(SBorder)
+						.BorderImage(FCGUIStyle::Get().GetBrush("CG.Badge.Info"))
+						.Padding(FMargin(8.0f, 7.0f))
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(TEXT("CG")))
+							.Font(FCoreStyle::GetDefaultFontStyle("Bold", 15))
+							.ColorAndOpacity(FLinearColor::White)
+						]
+					]
+					+ SHorizontalBox::Slot()
+					.FillWidth(1.0f)
+					.VAlign(VAlign_Center)
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(STextBlock)
+							.Text(LOCTEXT("BrandTitle", "渲染分层管理器"))
+							.Font(BrandFont)
+							.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 3.0f, 0.0f, 0.0f)
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(TEXT("CG RENDER WORKSPACE")))
+							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+							.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
+						]
+					]
 				]
 
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 3)
+				+ SVerticalBox::Slot()
+				.AutoHeight()
+				.Padding(8.0f, 0.0f, 0.0f, 9.0f)
+				[
+					SNew(STextBlock)
+					.Text(LOCTEXT("WorkspaceLabel", "工作区  /  WORKSPACE"))
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+					.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
+				]
+
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 3.0f)
 				[
 					MakeNavigationButton(LOCTEXT("NavShots", "镜头管理"), EPage::Shots)
 				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 3)
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 3.0f)
 				[
 					MakeNavigationButton(LOCTEXT("NavSettings", "渲染参数"), EPage::RenderSettings)
 				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 3)
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 3.0f)
 				[
 					MakeNavigationButton(LOCTEXT("NavLightRename", "灯光改名"), EPage::LightRename)
 				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 3)
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 3.0f)
 				[
 					MakeNavigationButton(LOCTEXT("NavLayers", "灯光拆解"), EPage::Layers)
 				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 3)
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 3.0f)
 				[
 					MakeNavigationButton(LOCTEXT("NavSubmit", "提交渲染"), EPage::Submit)
 				]
-				+ SVerticalBox::Slot()
-				.FillHeight(1.0f)
+
+				+ SVerticalBox::Slot().FillHeight(1.0f)
 				[
 					SNew(SSpacer)
 				]
 
 				+ SVerticalBox::Slot()
 				.AutoHeight()
-				.Padding(8.0f, 12.0f, 8.0f, 2.0f)
+				.Padding(7.0f, 12.0f, 7.0f, 3.0f)
 				[
-					SNew(STextBlock)
-					.Text(FText::FromString(FString::Printf(TEXT("Vito0_O  |  V%s版本"), *GetPluginVersionString())))
-					.ColorAndOpacity(CGRenderManagerStyle::MutedText)
-					.Font(FAppStyle::Get().GetFontStyle("SmallFont"))
+					SNew(SBorder)
+					.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
+					.Padding(FMargin(10.0f, 9.0f))
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(FString::Printf(TEXT("CG RENDER MANAGER  ·  V%s"), *GetPluginVersionString())))
+							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+							.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 4.0f, 0.0f, 0.0f)
+						[
+							SNew(STextBlock)
+							.Text(LOCTEXT("FooterCaption", "基于 Unreal Engine Movie Render Queue"))
+							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+							.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
+						]
+					]
 				]
 			]
 		];
@@ -225,24 +279,29 @@ void SCGMainWindow::Construct(const FArguments& InArgs)
 
 	ChildSlot
 	[
-		SNew(SHorizontalBox)
-
-		// 左侧导航
-		+ SHorizontalBox::Slot()
-		.AutoWidth()
+		SNew(SBorder)
+		.BorderImage(FCGUIStyle::Get().GetBrush("CG.Canvas"))
+		.Padding(0.0f)
 		[
-			MakeSidebar()
-		]
+			SNew(SHorizontalBox)
 
-		// 主内容区
-		+ SHorizontalBox::Slot()
-		.FillWidth(1.0f)
-		[
-			SNew(SBorder)
-			.BorderImage(FAppStyle::Get().GetBrush("ToolPanel.DarkGroupBorder"))
-			.Padding(24.0f)
+			// 左侧品牌导航栏
+			+ SHorizontalBox::Slot()
+			.AutoWidth()
 			[
-				SAssignNew(PageSwitcher, SWidgetSwitcher)
+				MakeSidebar()
+			]
+
+			// 主工作区
+			+ SHorizontalBox::Slot()
+			.FillWidth(1.0f)
+			.Padding(10.0f, 10.0f, 10.0f, 10.0f)
+			[
+				SNew(SBorder)
+				.BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel"))
+				.Padding(FMargin(26.0f, 24.0f))
+				[
+					SAssignNew(PageSwitcher, SWidgetSwitcher)
 				+ SWidgetSwitcher::Slot()
 				[
 					MakeShotsPage()
@@ -262,6 +321,7 @@ void SCGMainWindow::Construct(const FArguments& InArgs)
 				+ SWidgetSwitcher::Slot()
 				[
 					MakeSubmitPage()
+				]
 				]
 			]
 		]
@@ -324,37 +384,75 @@ void SCGMainWindow::SetActivePage(EPage NewPage)
 
 TSharedRef<SWidget> SCGMainWindow::MakeNavigationButton(const FText& Label, EPage Page)
 {
-	FSlateFontInfo NavigationFont = FAppStyle::Get().GetFontStyle("NormalFont");
-	NavigationFont.Size = 12;
-
-	const FLinearColor ButtonTint =
-		Page == EPage::Shots          ? FLinearColor(0.12f, 0.30f, 0.48f, 1.0f) :
-		Page == EPage::RenderSettings ? FLinearColor(0.16f, 0.38f, 0.32f, 1.0f) :
-		Page == EPage::LightRename    ? FLinearColor(0.34f, 0.24f, 0.46f, 1.0f) :
-		Page == EPage::Layers         ? FLinearColor(0.42f, 0.29f, 0.12f, 1.0f) :
-		                                FLinearColor(0.38f, 0.20f, 0.34f, 1.0f);
-
 	return SNew(SBox)
 		.WidthOverride(200.0f)
 		[
 			SNew(SButton)
-			.ButtonStyle(FAppStyle::Get(), "Button")
-			.ButtonColorAndOpacity(ButtonTint)
-			.HAlign(HAlign_Center)
+			.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Nav"))))
+			.HAlign(HAlign_Fill)
+			.VAlign(VAlign_Center)
 			.OnClicked_Lambda([this, Page]()
 			{
 				SetActivePage(Page);
 				return FReply::Handled();
 			})
 			[
-				SNew(SBox)
-				.MinDesiredHeight(42.0f)
-				.Padding(FMargin(8.0f, 10.0f))
+				SNew(SBorder)
+				.BorderImage(FCGUIStyle::Get().GetBrush("CG.Nav.Background"))
+				.BorderBackgroundColor(TAttribute<FSlateColor>::CreateLambda([this, Page]()
+				{
+					return FSlateColor(ActivePage == Page
+						? FLinearColor(0.12f, 0.24f, 0.38f, 1.0f)
+						: FLinearColor::Transparent);
+				}))
+				.Padding(FMargin(10.0f, 0.0f))
 				[
-					SNew(STextBlock)
-					.Text(Label)
-					.Font(NavigationFont)
-					.Justification(ETextJustify::Center)
+					SNew(SBox)
+					.MinDesiredHeight(42.0f)
+					[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot()
+					.AutoWidth()
+					.VAlign(VAlign_Center)
+					.Padding(0.0f, 0.0f, 11.0f, 0.0f)
+					[
+						SNew(SBox)
+						.WidthOverride(3.0f)
+						.HeightOverride(18.0f)
+						[
+							SNew(SBorder)
+							.BorderImage(FAppStyle::Get().GetBrush("WhiteBrush"))
+							.BorderBackgroundColor(FCGUIStyle::ColorAccent())
+							.Visibility_Lambda([this, Page]()
+							{
+								return ActivePage == Page ? EVisibility::Visible : EVisibility::Hidden;
+							})
+						]
+					]
+					+ SHorizontalBox::Slot()
+					.FillWidth(1.0f)
+					.VAlign(VAlign_Center)
+					[
+						SNew(STextBlock)
+						.Text(Label)
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+						.ColorAndOpacity_Lambda([this, Page]()
+						{
+							return ActivePage == Page
+								? FCGUIStyle::ColorTextPrimary()
+								: FCGUIStyle::ColorTextSecondary();
+						})
+					]
+					+ SHorizontalBox::Slot()
+					.AutoWidth()
+					.VAlign(VAlign_Center)
+					[
+						SNew(STextBlock)
+						.Text(FText::FromString(TEXT("›")))
+						.Font(FCoreStyle::GetDefaultFontStyle("Regular", 16))
+						.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
+					]
+					]
 				]
 			]
 		];
@@ -369,7 +467,8 @@ TSharedRef<SWidget> SCGMainWindow::MakePageHeader(const FText& Title, const FTex
 		[
 			SNew(STextBlock)
 			.Text(Title)
-			.Font(MakeCJKFont(22, FName(TEXT("Bold"))))
+			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.PageTitle"))
+			.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
 		];
 
 	// 说明文字为空时不占用任何空间（灯光拆解 / 提交渲染不需要说明）。

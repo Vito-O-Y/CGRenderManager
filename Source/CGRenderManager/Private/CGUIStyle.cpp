@@ -1,0 +1,205 @@
+#include "CGUIStyle.h"
+
+#include "Styling/SlateStyle.h"
+#include "Styling/SlateStyleRegistry.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
+#include "Styling/SlateTypes.h"
+#include "Styling/CoreStyle.h"
+#include "Styling/AppStyle.h"
+
+const FName FCGUIStyle::StyleName(TEXT("CGRenderManager.UI"));
+TSharedPtr<FSlateStyleSet> FCGUIStyle::StyleInstance = nullptr;
+
+namespace CGUIColors
+{
+    const FLinearColor Canvas       = FLinearColor(FColor(17, 19, 24));
+    const FLinearColor Sidebar      = FLinearColor(FColor(21, 21, 21));
+    const FLinearColor Panel        = FLinearColor(FColor(25, 29, 36));
+    const FLinearColor SubCard      = FLinearColor(FColor(28, 33, 43));
+    const FLinearColor Card         = FLinearColor(FColor(34, 40, 51));
+    const FLinearColor CardHover    = FLinearColor(FColor(42, 50, 64));
+    const FLinearColor Border       = FLinearColor(FColor(48, 56, 70));
+    const FLinearColor TextPrimary  = FLinearColor(FColor(235, 239, 245));
+    const FLinearColor TextSecond   = FLinearColor(FColor(166, 176, 190));
+    const FLinearColor TextMuted    = FLinearColor(FColor(123, 134, 150));
+    const FLinearColor Accent       = FLinearColor(FColor(54, 135, 232));
+    const FLinearColor AccentHover  = FLinearColor(FColor(72, 151, 245));
+    const FLinearColor AccentDown   = FLinearColor(FColor(38, 108, 194));
+    const FLinearColor Success      = FLinearColor(FColor(40, 185, 130));
+    const FLinearColor Warning      = FLinearColor(FColor(229, 163, 67));
+    const FLinearColor Danger       = FLinearColor(FColor(228, 92, 98));
+    const FLinearColor Info         = FLinearColor(FColor(85, 156, 225));
+    const FLinearColor Disabled     = FLinearColor(FColor(78, 86, 98));
+}
+
+void FCGUIStyle::Initialize()
+{
+    if (StyleInstance.IsValid())
+    {
+        return;
+    }
+
+    TSharedRef<FSlateStyleSet> Style = MakeShared<FSlateStyleSet>(StyleName);
+
+    // UE 5.6: FSlateRoundedBoxBrush is a brush implementation, not a style
+    // definition type. Register it through the FSlateBrush* overload so the
+    // style set stores the brush resource directly instead of instantiating
+    // the generic DefinitionType::TypeName path.
+    const auto SetBrush = [&Style](const FName PropertyName, FSlateBrush* Brush)
+    {
+        Style->Set(PropertyName, Brush);
+    };
+
+    SetBrush("CG.Canvas", new FSlateRoundedBoxBrush(CGUIColors::Canvas, 0.0f));
+    SetBrush("CG.Sidebar", new FSlateRoundedBoxBrush(CGUIColors::Sidebar, 0.0f));
+    SetBrush("CG.Nav.Background", new FSlateRoundedBoxBrush(FLinearColor::White, 6.0f));
+    SetBrush("CG.Card", new FSlateRoundedBoxBrush(CGUIColors::Card, 7.0f, CGUIColors::Border, 1.0f));
+    SetBrush("CG.Card.Hover", new FSlateRoundedBoxBrush(CGUIColors::CardHover, 7.0f, CGUIColors::Border, 1.0f));
+    SetBrush("CG.Panel", new FSlateRoundedBoxBrush(CGUIColors::Panel, 7.0f));
+    SetBrush("CG.SubCard", new FSlateRoundedBoxBrush(CGUIColors::SubCard, 6.0f, CGUIColors::Border, 1.0f));
+    SetBrush("CG.Badge.Neutral", new FSlateRoundedBoxBrush(FLinearColor::White, 5.0f));
+    SetBrush("CG.Badge.Success", new FSlateRoundedBoxBrush(FLinearColor(0.08f, 0.25f, 0.20f, 1.0f), 5.0f));
+    SetBrush("CG.Badge.Warning", new FSlateRoundedBoxBrush(FLinearColor(0.28f, 0.20f, 0.10f, 1.0f), 5.0f));
+    SetBrush("CG.Badge.Danger", new FSlateRoundedBoxBrush(FLinearColor(0.29f, 0.13f, 0.15f, 1.0f), 5.0f));
+    SetBrush("CG.Badge.Info", new FSlateRoundedBoxBrush(FLinearColor(0.10f, 0.20f, 0.32f, 1.0f), 5.0f));
+
+    const FSlateRoundedBoxBrush PrimaryNormal(CGUIColors::Accent, 6.0f);
+    const FSlateRoundedBoxBrush PrimaryHover(CGUIColors::AccentHover, 6.0f);
+    const FSlateRoundedBoxBrush PrimaryPressed(CGUIColors::AccentDown, 6.0f);
+    const FSlateRoundedBoxBrush PrimaryDisabled(CGUIColors::Disabled, 6.0f);
+    FButtonStyle PrimaryButton = FButtonStyle()
+        .SetNormal(PrimaryNormal)
+        .SetHovered(PrimaryHover)
+        .SetPressed(PrimaryPressed)
+        .SetDisabled(PrimaryDisabled)
+        .SetNormalPadding(FMargin(12.0f, 7.0f))
+        .SetPressedPadding(FMargin(12.0f, 8.0f, 12.0f, 6.0f));
+    Style->Set("CG.Button.Primary", PrimaryButton);
+
+    const FSlateRoundedBoxBrush SecondaryNormal(CGUIColors::Card, 6.0f, CGUIColors::Border, 1.0f);
+    const FSlateRoundedBoxBrush SecondaryHover(CGUIColors::CardHover, 6.0f, CGUIColors::Accent, 1.0f);
+    const FSlateRoundedBoxBrush SecondaryPressed(FLinearColor(0.12f, 0.17f, 0.24f, 1.0f), 6.0f, CGUIColors::Accent, 1.0f);
+    FButtonStyle SecondaryButton = FButtonStyle()
+        .SetNormal(SecondaryNormal)
+        .SetHovered(SecondaryHover)
+        .SetPressed(SecondaryPressed)
+        .SetDisabled(PrimaryDisabled)
+        .SetNormalPadding(FMargin(12.0f, 7.0f))
+        .SetPressedPadding(FMargin(12.0f, 8.0f, 12.0f, 6.0f));
+    Style->Set("CG.Button.Secondary", SecondaryButton);
+
+    const FSlateRoundedBoxBrush QuietNormal(FLinearColor(0, 0, 0, 0), 5.0f);
+    const FSlateRoundedBoxBrush QuietHover(FLinearColor(1, 1, 1, 0.055f), 5.0f);
+    const FSlateRoundedBoxBrush QuietPressed(FLinearColor(1, 1, 1, 0.10f), 5.0f);
+    FButtonStyle QuietButton = FButtonStyle()
+        .SetNormal(QuietNormal)
+        .SetHovered(QuietHover)
+        .SetPressed(QuietPressed)
+        .SetDisabled(QuietNormal)
+        .SetNormalPadding(FMargin(10.0f, 7.0f))
+        .SetPressedPadding(FMargin(10.0f, 8.0f, 10.0f, 6.0f));
+    Style->Set("CG.Button.Quiet", QuietButton);
+
+    // Navigation buttons use a neutral base; selected state is supplied by the widget attribute.
+    const FSlateRoundedBoxBrush NavNormal(FLinearColor(1.0f, 1.0f, 1.0f, 0.0f), 6.0f);
+    const FSlateRoundedBoxBrush NavHovered(FLinearColor(1.0f, 1.0f, 1.0f, 0.055f), 6.0f);
+    const FSlateRoundedBoxBrush NavPressed(FLinearColor(1.0f, 1.0f, 1.0f, 0.09f), 6.0f);
+    FButtonStyle NavButton = FButtonStyle()
+        .SetNormal(NavNormal)
+        .SetHovered(NavHovered)
+        .SetPressed(NavPressed)
+        .SetDisabled(NavNormal)
+        .SetNormalPadding(FMargin(0.0f))
+        .SetPressedPadding(FMargin(0.0f));
+    Style->Set("CG.Button.Nav", NavButton);
+
+    // 角色可见性四态：选中时使用的实色状态按钮（绿 / 琥珀 / 暗红 / 靛蓝）。
+    const auto MakeStateButton = [](const FLinearColor& NormalColor, const FLinearColor& HoverColor, const FLinearColor& PressedColor, const FLinearColor& OutlineColor)
+    {
+        return FButtonStyle()
+            .SetNormal(FSlateRoundedBoxBrush(NormalColor, 5.0f, OutlineColor, 1.0f))
+            .SetHovered(FSlateRoundedBoxBrush(HoverColor, 5.0f, OutlineColor, 1.0f))
+            .SetPressed(FSlateRoundedBoxBrush(PressedColor, 5.0f, OutlineColor, 1.0f))
+            .SetDisabled(FSlateRoundedBoxBrush(CGUIColors::Disabled, 5.0f))
+            .SetNormalPadding(FMargin(10.0f, 4.0f))
+            .SetPressedPadding(FMargin(10.0f, 5.0f, 10.0f, 3.0f));
+    };
+    Style->Set("CG.Button.State.Visible", MakeStateButton(FLinearColor(FColor(30, 84, 66)), FLinearColor(FColor(37, 102, 80)), FLinearColor(FColor(24, 70, 55)), FLinearColor(FColor(46, 138, 104))));
+    Style->Set("CG.Button.State.ShadowOnly", MakeStateButton(FLinearColor(FColor(84, 66, 28)), FLinearColor(FColor(102, 80, 34)), FLinearColor(FColor(70, 55, 23)), FLinearColor(FColor(160, 126, 58))));
+    Style->Set("CG.Button.State.Hidden", MakeStateButton(FLinearColor(FColor(88, 40, 44)), FLinearColor(FColor(106, 48, 53)), FLinearColor(FColor(73, 33, 37)), FLinearColor(FColor(168, 78, 86))));
+    Style->Set("CG.Button.State.Holdout", MakeStateButton(FLinearColor(FColor(34, 58, 92)), FLinearColor(FColor(42, 70, 110)), FLinearColor(FColor(28, 48, 77)), FLinearColor(FColor(84, 124, 178))));
+
+    FEditableTextBoxStyle InputStyle = FAppStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>("NormalEditableTextBox");
+    InputStyle.BackgroundImageNormal = FSlateRoundedBoxBrush(CGUIColors::Panel, 5.0f, CGUIColors::Border, 1.0f);
+    InputStyle.BackgroundImageHovered = FSlateRoundedBoxBrush(CGUIColors::CardHover, 5.0f, CGUIColors::Border, 1.0f);
+    InputStyle.BackgroundImageFocused = FSlateRoundedBoxBrush(CGUIColors::Panel, 5.0f, CGUIColors::Accent, 1.0f);
+    InputStyle.BackgroundImageReadOnly = FSlateRoundedBoxBrush(CGUIColors::Panel, 5.0f);
+    InputStyle.ForegroundColor = FSlateColor(CGUIColors::TextPrimary);
+    InputStyle.BackgroundColor = FSlateColor(FLinearColor::White);
+    InputStyle.Padding = FMargin(9.0f, 6.0f);
+    Style->Set("CG.Input.Text", InputStyle);
+
+    // 复选框：保留 Starship 的勾选图标，底框与前景色换成 CG 主题色。
+    FCheckBoxStyle CheckBoxStyle = FAppStyle::Get().GetWidgetStyle<FCheckBoxStyle>(FName(TEXT("Checkbox")));
+    CheckBoxStyle.SetBackgroundImage(FSlateRoundedBoxBrush(CGUIColors::Panel, 4.0f, CGUIColors::Border, 1.0f));
+    CheckBoxStyle.SetBackgroundHoveredImage(FSlateRoundedBoxBrush(CGUIColors::Panel, 4.0f, CGUIColors::Accent, 1.0f));
+    CheckBoxStyle.SetBackgroundPressedImage(FSlateRoundedBoxBrush(CGUIColors::CardHover, 4.0f, CGUIColors::Accent, 1.0f));
+    CheckBoxStyle.SetForegroundColor(FSlateColor(CGUIColors::Accent));
+    CheckBoxStyle.SetHoveredForegroundColor(FSlateColor(CGUIColors::AccentHover));
+    CheckBoxStyle.SetPressedForegroundColor(FSlateColor(CGUIColors::AccentDown));
+    CheckBoxStyle.SetCheckedForegroundColor(FSlateColor(CGUIColors::Accent));
+    CheckBoxStyle.SetCheckedHoveredForegroundColor(FSlateColor(CGUIColors::AccentHover));
+    CheckBoxStyle.SetCheckedPressedForegroundColor(FSlateColor(CGUIColors::AccentDown));
+    CheckBoxStyle.SetPadding(FMargin(4.0f, 4.0f));
+    Style->Set("CG.CheckBox", CheckBoxStyle);
+
+    Style->Set("CG.Font.Brand", FCoreStyle::GetDefaultFontStyle("Bold", 18));
+    Style->Set("CG.Font.Title", FCoreStyle::GetDefaultFontStyle("Bold", 18));
+    Style->Set("CG.Font.PageTitle", FCoreStyle::GetDefaultFontStyle("Bold", 22));
+    Style->Set("CG.Font.Section", FCoreStyle::GetDefaultFontStyle("Bold", 14));
+    Style->Set("CG.Font.Body", FCoreStyle::GetDefaultFontStyle("Regular", 12));
+    Style->Set("CG.Font.Small", FCoreStyle::GetDefaultFontStyle("Regular", 10));
+
+    StyleInstance = Style;
+    FSlateStyleRegistry::RegisterSlateStyle(Style.Get());
+}
+
+void FCGUIStyle::Shutdown()
+{
+    if (!StyleInstance.IsValid())
+    {
+        return;
+    }
+
+    FSlateStyleRegistry::UnRegisterSlateStyle(StyleInstance->GetStyleSetName());
+    ensure(StyleInstance.IsUnique());
+    StyleInstance.Reset();
+}
+
+bool FCGUIStyle::IsInitialized()
+{
+    return StyleInstance.IsValid();
+}
+
+const ISlateStyle& FCGUIStyle::Get()
+{
+    check(StyleInstance.IsValid());
+    return *StyleInstance;
+}
+
+#define CGUI_COLOR_ACCESSOR(Name, Value) const FLinearColor& FCGUIStyle::Name() { return CGUIColors::Value; }
+CGUI_COLOR_ACCESSOR(ColorCanvas, Canvas)
+CGUI_COLOR_ACCESSOR(ColorSidebar, Sidebar)
+CGUI_COLOR_ACCESSOR(ColorPanel, Panel)
+CGUI_COLOR_ACCESSOR(ColorCard, Card)
+CGUI_COLOR_ACCESSOR(ColorCardHover, CardHover)
+CGUI_COLOR_ACCESSOR(ColorBorder, Border)
+CGUI_COLOR_ACCESSOR(ColorTextPrimary, TextPrimary)
+CGUI_COLOR_ACCESSOR(ColorTextSecondary, TextSecond)
+CGUI_COLOR_ACCESSOR(ColorTextMuted, TextMuted)
+CGUI_COLOR_ACCESSOR(ColorAccent, Accent)
+CGUI_COLOR_ACCESSOR(ColorSuccess, Success)
+CGUI_COLOR_ACCESSOR(ColorWarning, Warning)
+CGUI_COLOR_ACCESSOR(ColorDanger, Danger)
+CGUI_COLOR_ACCESSOR(ColorInfo, Info)
+#undef CGUI_COLOR_ACCESSOR

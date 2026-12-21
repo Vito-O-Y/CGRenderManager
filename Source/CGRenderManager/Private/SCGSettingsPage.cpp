@@ -3,8 +3,67 @@
 #include "SCGUIIncludes.h"
 
 #include "Framework/Application/SlateApplication.h"
+#include "PropertyCustomizationHelpers.h"
+#include "OutputSettings/CGOutputSettingsCustomization.h"
 
 #define LOCTEXT_NAMESPACE "SCGMainWindow"
+
+namespace
+{
+	using FTemplateAssetMember = TSoftObjectPtr<UMoviePipelinePrimaryConfig> UCGConfigTemplatesObject::*;
+
+	TSharedRef<SWidget> MakeDarkStudioTemplateCard(
+		UCGConfigTemplatesObject* TemplatesObject,
+		const FText& Title,
+		const FText& Description,
+		FTemplateAssetMember Member)
+	{
+		const TWeakObjectPtr<UCGConfigTemplatesObject> WeakTemplates(TemplatesObject);
+		return SNew(SBorder)
+			.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
+			.Padding(FMargin(12.0f))
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight()
+				[
+					SNew(STextBlock)
+					.Text(Title)
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
+					.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 3.0f, 0.0f, 9.0f)
+				[
+					SNew(STextBlock)
+					.Text(Description)
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+					.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+				]
+				+ SVerticalBox::Slot().AutoHeight()
+				[
+					SNew(SObjectPropertyEntryBox)
+					.AllowedClass(UMoviePipelinePrimaryConfig::StaticClass())
+					.DisplayBrowse(true)
+					.DisplayUseSelected(true)
+					.AllowClear(true)
+					.ObjectPath_Lambda([WeakTemplates, Member]()
+					{
+						const UCGConfigTemplatesObject* Obj = WeakTemplates.Get();
+						return Obj ? (Obj->*Member).ToString() : FString();
+					})
+					.OnObjectChanged_Lambda([WeakTemplates, Member](const FAssetData& AssetData)
+					{
+						if (UCGConfigTemplatesObject* Obj = WeakTemplates.Get())
+						{
+						Obj->*Member = AssetData.IsValid()
+							? TSoftObjectPtr<UMoviePipelinePrimaryConfig>(AssetData.GetSoftObjectPath())
+							: TSoftObjectPtr<UMoviePipelinePrimaryConfig>();
+						Obj->NotifyChanged();
+					}
+					})
+				]
+			];
+	}
+}
 
 TSharedRef<SWidget> SCGMainWindow::MakeRenderSettingsPage()
 {
@@ -14,44 +73,100 @@ TSharedRef<SWidget> SCGMainWindow::MakeRenderSettingsPage()
 		[
 			MakePageHeader(
 				LOCTEXT("SettingsTitle", "渲染参数"),
-				LOCTEXT("SettingsDesc", "从项目的 MoviePipelinePrimaryConfig 资产采集参数"))
+				LOCTEXT("SettingsDesc", "管理渲染配置模板与全局输出规则；每个 MRQ Job 可独立选择配置。"))
 		]
 		+ SVerticalBox::Slot()
 		.AutoHeight()
-		.Padding(0, 12, 0, 8)
+		.Padding(0.0f, 14.0f, 0.0f, 12.0f)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth()
+			+ SHorizontalBox::Slot().FillWidth(1.0f).Padding(0.0f, 0.0f, 8.0f, 0.0f)
+			[
+				SNew(SBorder)
+				.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
+				.Padding(FMargin(14.0f, 10.0f))
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(STextBlock)
+						.Text(LOCTEXT("TemplateSummaryTitle", "配置模板"))
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
+						.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 4.0f, 0.0f, 0.0f)
+					[
+						SNew(STextBlock)
+						.Text(LOCTEXT("TemplateSummaryDesc", "Lumen  /  Path Tracing  /  AOV  /  ID"))
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+						.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+					]
+				]
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.0f).Padding(8.0f, 0.0f, 0.0f, 0.0f)
+			[
+				SNew(SBorder)
+				.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
+				.Padding(FMargin(14.0f, 10.0f))
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(STextBlock)
+						.Text(LOCTEXT("OutputSummaryTitle", "输出规则"))
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
+						.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 4.0f, 0.0f, 0.0f)
+					[
+						SNew(STextBlock)
+						.Text(LOCTEXT("OutputSummaryDesc", "输出格式  /  文件命名  /  文件夹层级"))
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+						.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+					]
+				]
+			]
+		]
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		.Padding(0.0f, 0.0f, 0.0f, 10.0f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+			[
+				SNew(STextBlock)
+				.Text(LOCTEXT("SettingsWorkspaceHint", "WORKSPACE  /  配置模板与输出设置"))
+				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+				.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 			[
 				SNew(SButton)
+				.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
 				.OnClicked_Lambda([this]()
 				{
 					LoadSettings();
 					SyncOutputObjectFromSettings();
+					SyncTemplatesObjectFromSettings();
 					RebuildRenderSettings();
-					if (OutputDetailsView.IsValid())
-					{
-						OutputDetailsView->ForceRefresh();
-					}
 					return FReply::Handled();
 				})
 				[
-					SNew(STextBlock).Text(LOCTEXT("ReloadSettingsButton", "重新加载"))
+					SNew(STextBlock)
+					.Text(LOCTEXT("ReloadSettingsButton", "重新加载设置"))
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+					.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
 				]
 			]
 		]
 		+ SVerticalBox::Slot()
 		.FillHeight(1.0f)
 		[
-			SNew(SBorder)
-			.BorderImage(FAppStyle::Get().GetBrush("ToolPanel.GroupBorder"))
-			.Padding(12.0f)
+			SNew(SScrollBox)
+			+ SScrollBox::Slot()
+			.Padding(0.0f, 0.0f, 0.0f, 12.0f)
 			[
-				SNew(SScrollBox)
-				+ SScrollBox::Slot()
-				[
-					SAssignNew(RenderSettingsRoot, SVerticalBox)
-				]
+				SAssignNew(RenderSettingsRoot, SVerticalBox)
 			]
 		];
 }
@@ -82,20 +197,76 @@ void SCGMainWindow::RebuildRenderSettings()
 TSharedRef<SWidget> SCGMainWindow::MakeConfigTemplatesSection()
 {
 	return SNew(SBorder)
-		.BorderImage(FAppStyle::Get().GetBrush("ToolPanel.GroupBorder"))
-		.Padding(FMargin(4.0f))
+		.BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel"))
+		.Padding(FMargin(16.0f, 14.0f))
 		[
-			TemplatesDetailsView.ToSharedRef()
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 5.0f)
+			[
+				SNew(STextBlock)
+				.Text(LOCTEXT("TemplateSectionTitle", "渲染配置模板"))
+				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
+				.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)
+			[
+				SNew(STextBlock)
+				.Text(LOCTEXT("TemplateSectionDesc", "指定项目中已有的 MoviePipelinePrimaryConfig 资产。插件读取并应用模板，不直接修改源资产。"))
+				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+				.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+				.AutoWrapText(true)
+			]
+			+ SVerticalBox::Slot().AutoHeight()
+			[
+				SNew(SGridPanel)
+				.FillColumn(0, 1.0f)
+				.FillColumn(1, 1.0f)
+				+ SGridPanel::Slot(0, 0).Padding(0.0f, 0.0f, 6.0f, 6.0f)
+				[
+					MakeDarkStudioTemplateCard(TemplatesObject, LOCTEXT("LumenTemplate", "LUMEN"), LOCTEXT("LumenTemplateDesc", "实时全局光照配置"), &UCGConfigTemplatesObject::LumenConfig)
+				]
+				+ SGridPanel::Slot(1, 0).Padding(6.0f, 0.0f, 0.0f, 6.0f)
+				[
+					MakeDarkStudioTemplateCard(TemplatesObject, LOCTEXT("PathTracingTemplate", "PATH TRACING"), LOCTEXT("PathTracingTemplateDesc", "路径追踪渲染配置"), &UCGConfigTemplatesObject::PathTracingConfig)
+				]
+				+ SGridPanel::Slot(0, 1).Padding(0.0f, 6.0f, 6.0f, 0.0f)
+				[
+					MakeDarkStudioTemplateCard(TemplatesObject, LOCTEXT("AOVTemplate", "AOV"), LOCTEXT("AOVTemplateDesc", "多通道渲染配置"), &UCGConfigTemplatesObject::AOVConfig)
+				]
+				+ SGridPanel::Slot(1, 1).Padding(6.0f, 6.0f, 0.0f, 0.0f)
+				[
+					MakeDarkStudioTemplateCard(TemplatesObject, LOCTEXT("IDTemplate", "ID"), LOCTEXT("IDTemplateDesc", "对象标识通道配置"), &UCGConfigTemplatesObject::IDConfig)
+				]
+			]
 		];
 }
 
 TSharedRef<SWidget> SCGMainWindow::MakeOutputSection()
 {
 	return SNew(SBorder)
-		.BorderImage(FAppStyle::Get().GetBrush("ToolPanel.GroupBorder"))
-		.Padding(FMargin(4.0f))
+		.BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel"))
+		.Padding(FMargin(16.0f, 14.0f))
 		[
-			OutputDetailsView.ToSharedRef()
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 5.0f)
+			[
+				SNew(STextBlock)
+				.Text(LOCTEXT("OutputSectionTitle", "全局输出设置"))
+				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
+				.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)
+			[
+				SNew(STextBlock)
+				.Text(LOCTEXT("OutputSectionDesc", "统一控制渲染文件的保存位置、格式、命名规则与目录结构。"))
+				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+				.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+				.AutoWrapText(true)
+			]
+			+ SVerticalBox::Slot().AutoHeight()
+			[
+				FCGOutputSettingsCustomization::MakeWidget(OutputSettingsObject)
+			]
 		];
 }
 

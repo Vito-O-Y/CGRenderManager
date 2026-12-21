@@ -7,8 +7,8 @@
 class UMoviePipelinePrimaryConfig;
 
 /**
- * 「配置模板」细节面板的数据对象。
- * 四个 TSoftObjectPtr 属性即四个 MoviePipelinePrimaryConfig 资产选择器。
+ * 「配置模板」数据对象。
+ * 四个 TSoftObjectPtr 由 UE 原生 SObjectPropertyEntryBox 资产选择器编辑。
  */
 UCLASS()
 class CGRENDERMANAGER_API UCGConfigTemplatesObject : public UObject

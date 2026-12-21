@@ -66,7 +66,7 @@ private:
 	TSharedRef<SWidget> MakeShotFrameField(const TSharedPtr<FCGRenderManagerShot>& Shot, bool bStartFrame);
 	TSharedRef<SWidget> MakeShotKeyframeField(const TSharedPtr<FCGRenderManagerShot>& Shot);
 
-	// 渲染参数：配置模板细节面板 + 输出细节面板。
+	// 渲染参数：Dark Studio Slate 面板 + UE 原生资产选择器。
 	TSharedRef<SWidget> MakeRenderSettingsPage();
 	void RebuildRenderSettings();
 	TSharedRef<SWidget> MakeConfigTemplatesSection();
@@ -110,6 +110,8 @@ private:
 	FCGLightingDetailView ResolveLightingDetailView(FCGSmallQueue& Queue);
 	void RebuildLightingDetail();
 	TSharedRef<SWidget> MakeLightingArea(const FText& Title, TSharedRef<SWidget> Body, const FString& StateKey);
+	/** Dark Studio 风格的折叠分区：标题行由调用方提供（可带计数徽标 / 按钮），展开状态沿用 CGUIState。 */
+	TSharedRef<SWidget> MakeLightingExpandable(TSharedRef<SWidget> HeaderContent, TSharedRef<SWidget> Body, const FString& StateKey);
 	TSharedRef<SWidget> MakeLightingToggleRow(const FString& Label, bool* Value);
 	TSharedRef<SWidget> MakeLightingActorArea(const FCGLightingDetailView& View);
 	/** 重建「角色可见性」的批量按钮行与角色行（按搜索词过滤），搜索框本身不重建，保持输入焦点。 */
@@ -201,10 +203,8 @@ private:
 	TSharedPtr<SVerticalBox> RenderSettingsRoot;
 
 	UCGConfigTemplatesObject* TemplatesObject = nullptr;
-	TSharedPtr<IDetailsView> TemplatesDetailsView;
 
 	UCGOutputSettingsObject* OutputSettingsObject = nullptr;
-	TSharedPtr<IDetailsView> OutputDetailsView;
 
 	UCGSceneEmissiveObject* SceneEmissiveObject = nullptr;
 	TSharedPtr<IDetailsView> SceneEmissiveDetailsView;

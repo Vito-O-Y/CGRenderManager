@@ -6,8 +6,7 @@
 
 /**
  * 「输出」细节面板的数据对象。
- * 通过 IDetailsView + IDetailCustomization 呈现，字段即 UPROPERTY；
- * 组合类字段由自定义细节行接管，因此归入隐藏类别 OutputRaw。
+ * 由 Dark Studio Slate 控件直接呈现，字段与持久化数据结构保持不变。
  */
 UCLASS()
 class CGRENDERMANAGER_API UCGOutputSettingsObject : public UObject

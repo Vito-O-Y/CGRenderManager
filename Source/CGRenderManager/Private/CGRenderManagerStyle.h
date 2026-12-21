@@ -9,8 +9,8 @@
 namespace CGRenderManagerStyle
 {
 	inline const FLinearColor SidebarColor = FLinearColor::FromSRGBColor(FColor(21, 21, 21, 255));
-	inline const FLinearColor AccentColor(0.12f, 0.48f, 0.82f, 1.0f);
-	inline const FLinearColor MutedText(0.58f, 0.62f, 0.68f, 1.0f);
+	inline const FLinearColor AccentColor = FLinearColor::FromSRGBColor(FColor(54, 135, 232, 255));
+	inline const FLinearColor MutedText = FLinearColor::FromSRGBColor(FColor(123, 134, 150, 255));
 }
 
 /** 使用引擎默认复合字体（含 CJK 回退），只改字号 / 字形。 */

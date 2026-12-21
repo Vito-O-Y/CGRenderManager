@@ -1,6 +1,7 @@
 #include "CGRenderManager.h"
 
 #include "CGEditorHelpers.h"
+#include "CGUIStyle.h"
 
 #include "SCGMainWindow.h"
 
@@ -29,6 +30,9 @@ const FName FCGRenderManagerModule::CGRenderManagerTabName(TEXT("CGRenderManager
 void FCGRenderManagerModule::StartupModule()
 {
 	UE_LOG(LogCGRenderManager, Display, TEXT("[CGRenderManager] Module Startup"));
+
+	// 注册插件局部 Slate 主题；不修改 UE 全局 AppStyle。
+	FCGUIStyle::Initialize();
 
 	if (FPropertyEditorModule* PropertyEditorModule = FModuleManager::GetModulePtr<FPropertyEditorModule>("PropertyEditor"))
 	{
@@ -88,6 +92,7 @@ void FCGRenderManagerModule::ShutdownModule()
 	}
 
 	FGlobalTabmanager::Get()->UnregisterTabSpawner(CGRenderManagerTabName);
+	FCGUIStyle::Shutdown();
 }
 
 void FCGRenderManagerModule::RegisterMenus()
