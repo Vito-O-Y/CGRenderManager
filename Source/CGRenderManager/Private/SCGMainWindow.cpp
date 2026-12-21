@@ -370,6 +370,7 @@ TSharedRef<SWidget> SCGMainWindow::MakePageHeader(const FText& Title, const FTex
 			SNew(STextBlock)
 			.Text(Title)
 			.Font(MakeCJKFont(22, FName(TEXT("Bold"))))
+			.ColorAndOpacity(CGRenderManagerStyle::PageTitle)
 		];
 
 	// 说明文字为空时不占用任何空间（灯光拆解 / 提交渲染不需要说明）。
@@ -380,7 +381,7 @@ TSharedRef<SWidget> SCGMainWindow::MakePageHeader(const FText& Title, const FTex
 			[
 				SNew(STextBlock)
 				.Text(Description)
-				.ColorAndOpacity(CGRenderManagerStyle::MutedText)
+				.ColorAndOpacity(CGRenderManagerStyle::CardSummary)
 				.AutoWrapText(true)
 			];
 	}

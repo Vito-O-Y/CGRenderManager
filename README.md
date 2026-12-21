@@ -13,6 +13,12 @@ CG影视渲染分层管理工具 —— 面向 UE 5.5+ 的原生 Movie Render Qu
 - 左侧导航底色 `#151515`，宽度 236。
 - 导航按钮宽度 200，字号 12，文字居中；标题字号 18。
 - 页面：镜头管理 / 渲染参数 / 灯光改名 / 灯光拆解 / 提交渲染。
+- **公共皮肤（`CGRenderManagerStyle.h`）**：一套全插件共用的界面样式，别的页面直接引用即可，不用再各写一份。
+  - 字面色：页面标题 `PageTitle`、卡片标题 `CardTitle`、摘要 `CardSummary`、正文 `CardText`、字段标签 `FieldLabel`、计数胶囊 `CounterPill*`、标签胶囊 `TagPill*`、模板徽标 `TemplateBadge*`、输入框 `Input*`（底 / 描边 / 悬停 / 聚焦 / 字色 / 只读）、按钮 `ButtonPrimary*` / `ButtonSecondary*` / `ButtonDanger*`；`MakeCJKFont(字号, 字重)` 统一中文字体。
+  - 卡片 / 胶囊工厂：`MakeCard(内容, 内边距)`（圆角卡片）、`MakeSubCard(内容, 内边距)`（卡片内的子卡）、`MakePill(文字, 底图, 字色, 字号)`、`MakeCounterPill(文字)`（蓝色计数胶囊）、`MakeTagPill(文字)`（灰色胶囊）、`MakeTemplatePill(文字)`（青色模板徽标）；内边距、圆角、描边都来自 `CardBrush` / `SubCardBrush` 等静态 Brush（`FSlateRoundedBoxBrush`）。
+  - 按钮样式：`PrimaryButtonStyle()`（蓝底主按钮）、`SecondaryButtonStyle()`（深灰描边次按钮）、`DangerButtonStyle()`（暗红删除按钮）、`ComboBoxFieldButtonStyle()`（输入框配色的下拉按钮）；每个都带 normal / hovered / pressed / disabled 四态底图与文字色（`FButtonStyle`）。
+  - 输入框 / 下拉：`InputStyle()`（`FEditableTextBoxStyle`，深色圆角底 + 聚焦蓝描边，字号 9）；`ComboBoxSkinStyle()`（`FComboBoxStyle`，沿用引擎 ComboBox 结构，按钮部分换为输入框配色，内边距 8,3）。
+  - 套用进度：**镜头管理页已套用**（见「一、镜头管理」）；灯光拆解页（#55）先用的是 `Lighting*` 专用样式（已保留），渲染参数 / 灯光改名 / 提交渲染仍为 `FAppStyle` 默认样式，后续逐页套用；页面标题与描述文字也已统一改用 `PageTitle` / `CardSummary`。
 - **灯光改名**：当前只提供界面 —— 「扫描场景灯光」「一键改名」两个按钮 + 原生细节面板（`IDetailsView` + `IDetailCustomization`）的「命名组合」类别。
   - 勾选「大文件夹 / 小文件夹 / 自定义」会**按勾选先后顺序**拼接，末尾固定是**原物件名称（ActorLabel）**；
   - 示例行随勾选、顺序与自定义内容实时变化，例如默认 `示例：大文件夹_小文件夹_原物件名称`；
@@ -39,6 +45,9 @@ CG影视渲染分层管理工具 —— 面向 UE 5.5+ 的原生 Movie Render Qu
 - 数据保存在 `<Project>/Config/CGRenderManager/ShotData.json`；每次保存先写临时文件再整文件替换，上一版自动备份到 `Config/CGRenderManager/backup/ShotData.json.bak`。
 - 删除镜头时会一并删除该镜头在灯光拆解里的全部小队列（`LightingData.json` 同步清理），
   之后新建同名镜头不会带回旧数据。
+- 界面（公共皮肤第一页）：左侧镜头列表改成圆角卡片，标题行「镜头列表」+「共 N 条」计数胶囊；每个镜头是卡片内的深色圆角子卡（镜头名加粗、右上角三颗帧段模式按钮按选中态用蓝色主按钮 / 未选用深灰次按钮）：
+  - 顶部按钮：新增镜头 = 蓝色主按钮，重新加载 = 深灰次按钮；每个镜头的删除 = 暗红危险按钮。
+  - 输入框：镜头编号 / 起始帧 / 结束帧 / 关键帧都换成深色圆角输入框（聚焦蓝描边），标签为灰色小字；数值校验、保存与备份逻辑不变。
 
 ## 二、渲染参数
 

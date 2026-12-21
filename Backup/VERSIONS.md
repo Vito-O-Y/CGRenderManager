@@ -3,6 +3,23 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-21 记录 #56 — 公共皮肤 CGRenderManagerStyle 补齐，镜头管理页第一页套用
+
+- 需求（用户 m10656「把 CGRenderManagerStyle 补成一套公共皮肤（卡片 / 胶囊工厂 + 按钮样式 + 输入框 / 下拉样式 + 字面色），再逐页套用，从镜头管理页面开始」）。纯界面样式，不动存档格式、校验与提交流程。
+- 公共皮肤（`Source\CGRenderManager\Private\CGRenderManagerStyle.h`）：
+  - 字面色：`FieldLabel`、`InputBackground` / `InputOutline` / `InputHoverOutline` / `InputFocusedOutline` / `InputText` / `InputFocusText` / `InputReadOnlyBackground` / `InputReadOnlyOutline` / `InputReadOnlyText`、`ButtonPrimaryFill/Hover/Pressed/Outline/Text`、`ButtonSecondary*`、`ButtonDanger*`、`ButtonDisabledFill/Outline/Text`。`MakeCJKFont(字号, 字重)` 前移为公共函数。
+  - 通用 Brush 别名：`CardBrush`、`SubCardBrush`、`CounterPillBrush`、`TagPillBrush`、`ContextBarBrush`、`TemplateBadgeBrush`、`HelpBadgeBrush`（转发原 `Lighting*` 静态圆角笔刷，旧调用不受影响）。
+  - 卡片 / 胶囊工厂：`MakeCard(Content, Padding=12,10)`、`MakeSubCard(Content, Padding=10,8)`、`MakePill(Text, Brush, TextColor, FontSize=8)`、`MakeCounterPill(Text)`、`MakeTagPill(Text)`、`MakeTemplatePill(Text)`（`TAttribute<FText>` 实时文字）。
+  - 按钮样式：`MakeRoundedButtonStyle(Fill, HoverFill, PressedFill, Outline, Foreground)`（四态 3px 圆角底图 + 1px 描边 + Normal/Pressed Foreground + NormalPadding(12,4) / PressedPadding(12,5,12,3)）；`PrimaryButtonStyle()`、`SecondaryButtonStyle()`、`DangerButtonStyle()`、`ComboBoxFieldButtonStyle()`。
+  - 输入框 / 下拉：`InputStyle()`（`FEditableTextBoxStyle`，四态圆角底图、Padding 8,4、字号 9）；`ComboBoxSkinStyle()`（拷贝引擎 `ComboBox` 样式，按钮部分换为输入框配色，ContentPadding(8,3)）。
+- 镜头管理页（`Private\SCGShotsPage.cpp`）：`MakeShotsPage` 左栏改 `MakeCard`，标题行「镜头列表」+「共 N 条」计数胶囊（`ShotCountPill`），空态文案颜色改 CardSummary；「新增镜头」= 蓝色主按钮、「重新加载」= 次按钮；`MakeShotFrameModeButton` 选中态用 `PrimaryButtonStyle`、未选 `SecondaryButtonStyle`（删掉旧的 ButtonColorAndOpacity），三个按钮的 Text/OnClicked 不变；`MakeShotHeaderRow` 镜头名改 MakeCJKFont(12, Bold) + CardTitle，删除改 `DangerButtonStyle`；`MakeShotRow` 改 `MakeSubCard(..., 10,8)`；编号 / 起止帧 / 关键帧的标签加 MakeCJKFont(8)+FieldLabel，`SEditableTextBox` 加 `.Style(&InputStyle())`。校验、保存、备份、渲染提交逻辑均未改。
+- 页面标题组件（`Private\SCGMainWindow.cpp::MakePageHeader`）：标题改用 `PageTitle`，描述文字改用 `CardSummary`（全插件页面共用，所以仅颜色统一变化）。
+- 文档：README「界面」新增「公共皮肤（`CGRenderManagerStyle.h`）」说明（含套用进度）；「一、镜头管理」新增「界面（公共皮肤第一页）」条目。
+- 版本：1.0.13 → 1.0.14（Version 114，打包脚本自增）。
+- 编译：`Build.bat Test_ProjectsEditor Win64 Development ... -NoHotReloadFromIDE` 成功（10 action，20.23 秒）。DLL 1,705,984 B（2026-12-21 14:15:37），SHA256 `C833D0166934C9219046DA10EA96BB72115E141970E51F0C7BC9FF986A89F3BA`。
+- 发布包：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，762,014 B（2026-12-21 14:16:39），SHA256 `1F254B0FE8AC1B728E5A566811B701EAD3B35B8FFD08E716F74259A5DEC7FFC6`；60 项，包内 DLL 与本地一致（SHA256 同上），`uplugin` VersionName=1.0.14 / Version=114 / Installed=true / EngineVersion=5.6.0-43139311+++UE5+Release-5.6。
+- 备注：未改动 `D:\bug\U100`；未触碰 GitHub（只做本地提交）；未在编辑器中实际打开查看（界面效果待用户在编辑器确认）。其余页面（渲染参数 / 灯光改名 / 提交渲染）仍是默认样式，待后续逐页套用。
+
 ## 2026-12-21 记录 #55 — 灯光拆解面板按方案 A 示意图补齐样式层（配色 / 圆角卡片 / 勾选 chip / 徽标）
 
 - 需求（用户 m10413「按方案 A 的图继续把这层样式补上」）：#54 只做了重排与收拢，本记录把界面按 `ui_mockups\planA` 示意图做视觉上色（纯界面样式层，不动存档格式、折叠默认值、提交渲染逻辑）。
