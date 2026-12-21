@@ -3,16 +3,13 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
-## 2026-12-21 记录 #70 — 灯光改名 / 灯光拆解 / 提交渲染 三页面卡片层级对齐（2.1.10）
+## 2026-12-21 记录 #71 — 回退版本 2.1.9（撤销记录 #70）
 
-- 需求（用户 m11852）：灯光改名、灯光拆解、提交渲染页面也参照渲染参数页的 `CG.Panel → CG.Card → CG.SubCard` 三级结构。
-- 灯光改名（`SCGLightRenamePage.cpp`）：`MakeLightRenamePage` 改为页头 SHorizontalBox（`MakePageHeader` + 右「扫描场景灯光」Secondary / 「一键改名」Primary），删除旧「批量命名工作流」CG.Card；命名规则 `CG.Panel` → `CG.Card` → `CG.SubCard`（包 LightRenameDetailsView）；扫描结果 `CG.Panel` 标题行（标题 + 蓝色计数胶囊「共 N 个文件夹 / M 个 Actor」+ 右对齐 muted 提示）→ ScrollBox；`RebuildLightRenameList`：大文件夹 `CG.Card` 的 `SExpandableArea`（Section 字）、小文件夹 `CG.SubCard` 的 `SExpandableArea`（Body 字）、Actor 名缩进 24。
-- 灯光拆解（`SCGLightingPage.cpp`）：`MakeLightingPage` 页头 SHorizontalBox（`MakePageHeader` + 「重新加载」Secondary），删「渲染拆解工作区」提示行；三列均 `CG.Panel`(12,12) → 列标题行 → `CG.Card`(6) 列表容器 → 每镜头 `CG.SubCard` 行 / 每小队列 `SCGQueueDropArea` 行 / 详情区；拆解参数列的 `SceneEmissiveDetailsView` 与 `LightingDetailRoot` 各包一张 `CG.Card`(8)；`RebuildLightingShotList` 每行 = `CG.SubCard`(6,4) 包 CG.CheckBox + 名字按钮（选中 Primary、未选中 Secondary）；`SCGQueueDropArea` 用 `GetRowImage()` 按状态切 Brush（拖入 CG.Badge.Info / 选中 CG.Card.Hover / 否则 CG.SubCard），移除会让底色透明的 `GetRowColor()` 乘法着色。
-- 提交渲染（`SCGSubmitPage.cpp`）：`MakeSubmitPage` 页头 SHorizontalBox（`MakePageHeader` + 「提交队列」Primary / 「重试失败」Secondary / 「打开 MRQ 队列」Quiet），删「渲染任务控制台」CG.Card 与提示语；`CG.Panel`(16,14) 标题「任务清单 / 执行状态」→ ScrollBox → SubmitList；`RebuildSubmitList` 每镜头 `CG.Card`(14,12)（头部：镜头号 0.3 / 「N 个小队列」0.25 / 目录链接 0.45），每个 Job `CG.SubCard`(12,8)（LayerName 0.3 + 状态文本 0.25），`SubmitStatusTexts` 映射保持。
-- 未改：详情区 `MakeLightingExpandable`（原为 CG.SubCard）、JSON 存档 / 扫描 / 隔离 / 提交与状态刷新逻辑、F12。
-- 编译：Succeeded（6 actions，UBA 12.81 s，总 15.36 s）。DLL 1,890,816 B（2026-12-21 19:10:05），SHA256 `5AA6127667B422720E4AAEC58C86896A34077FC1C94254014380E01F9F170229`。
-- 打包（自动升版 2.1.9 → 2.1.10，Version 220）：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，854,532 B（19:11:02），SHA256 `FDDC2D03D49A0DDFF581C9ABC4B529BEDB7FC79298D5A8EC6D0DCEDBF77E20B2`，75 项（72 文件）；zip 内 DLL 与本地一致；uplugin VersionName 2.1.10 / Version 220 / Installed=true / EngineVersion 5.6.0-43139311+++UE5+Release-5.6。
-- Docs（UI2_PHASE5、UI2_PHASE6）已补记；未在编辑器内实机点验；未改 U100，未推送 GitHub。
+- 需求（用户 m12005）：「退回版本 2.1.9」。
+- 执行：`git revert --no-commit 12a7e22` 撤销记录 #70（灯光改名 / 灯光拆解 / 提交渲染三页的 CG.Panel → CG.Card → CG.SubCard 层级重构）；工作树与 2.1.9（提交 b24f064）一致（`git diff b24f064` 为空）。uplugin 回到 VersionName 2.1.9 / Version 219。
+- 编译：Succeeded（6 actions，UBA 12.77 s，总 16.00 s）。DLL 1,889,280 B（2026-12-21 19:15:44），SHA256 `584BFED8A776EE3504ECFB78FD72D5612449B62D4AB70D6E604C0673BC3ABC1A`。
+- 重新打包（`-NoBump`，保持 2.1.9）：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，852,074 B（19:15:56），SHA256 `BD682AAB42E3C30F77C6A6A0E5AAC44D41F4252337D89C244249708F02E95E25`，75 项（72 文件）；zip 内 DLL 与本地一致；uplugin VersionName 2.1.9 / Version 219 / Installed=true / EngineVersion 5.6.0-43139311+++UE5+Release-5.6。
+- Docs 中的 2.1.10 小节随提交一并回退；未实机点验；未动 U100，未推送 GitHub。
 
 ## 2026-12-21 记录 #69 — 计数胶囊文字颜色改为白色（2.1.9）
 

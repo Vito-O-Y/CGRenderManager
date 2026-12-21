@@ -31,9 +31,3 @@
 
 - 需求（用户 m11821）：计数胶囊底色与文字色太接近，文字改白，其他页面同步。
 - 实现：`SCGLightingScanAndDetail.cpp` 匿名命名空间的 `MakeLightingCountBadge`（所有灯光拆解页计数胶囊的唯一工厂：「显示 N / 共 M」「已开 N / M」「N 条」「已开 N / M」子关卡）文字色 `FCGUIStyle::ColorInfo()` → `FLinearColor::White`；底色仍为 `CG.Badge.Info`。
-
-
-## 2.1.10（记录 #70）— 灯光拆解页三级卡片（补充）
-
-- 外层三栏各为 `CG.Panel` → 列标题行 → `CG.Card` 列表容器（镜头列表 / 小队列 / 拆解参数）；选择、拖拽、F12 等行为未改。详见 `UI2_PHASE5_LIGHTING_SUBMIT.md` 的 2.1.10 节。
-- 详情区 `MakeLightingExpandable` 仍是 `CG.SubCard`（位于「拆解参数」的 `CG.Card` 内）；`SCGQueueDropArea` 行 Brush 由 `GetRowImage()` 按状态返回（未选中 CG.SubCard、选中 CG.Card.Hover、拖入 CG.Badge.Info）。
