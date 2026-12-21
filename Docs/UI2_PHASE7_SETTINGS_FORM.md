@@ -38,3 +38,9 @@
 - 本机 UE 5.6 UBT 编译通过（`Test_ProjectsEditor Win64 Development`）。
 - 未在编辑器内实机点验（本环境不启动编辑器）；目录选择框走引擎标准 `IDesktopPlatform::OpenDirectoryDialog`。
 - 改动文件：`SCGSettingsPage.cpp`、`OutputSettings/CGOutputSettingsCustomization.cpp`、`CGRenderManager.Build.cs`、`README.md`、本文件。
+
+## 2.1.4 修正（记录 #64）— 勾选按钮没有横向排布
+
+- 现象（用户 m11610）：文件名组合 / 文件名层级的勾选按钮一行一个，没有横向排布。
+- 原因：UE 5.6 的 `SWrapBox` 默认 `PreferredSize = 100.f`；未开启 `UseAllottedSize` 时它按这 100px 换行，而几乎每个勾选按钮都比 100px 宽 → 全部自动换行。（上游 2.1.1 写过 `.UseAllottedWidth(true)`，该参数在 Slate 里不存在，编译修复时删掉后留下默认 100px。）
+- 修复：`MakeWidget` 里两处 `SNew(SWrapBox)` 都加上 `.UseAllottedSize(true)`（5.6 的正确参数名，`SWrapBox::Tick` 会把 `PreferredSize` 同步为实际 allotted 宽度）——先按可用宽度横向排，放不下再换行。其余不动。

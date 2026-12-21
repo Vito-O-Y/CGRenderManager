@@ -514,6 +514,7 @@ TSharedRef<SWidget> FCGOutputSettingsCustomization::MakeWidget(UCGOutputSettings
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 			SNew(SWrapBox)
+			.UseAllottedSize(true)
 			+ SWrapBox::Slot().Padding(0.0f, 0.0f, 18.0f, 8.0f)
 			[ MakeNameCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "NameShot", "镜头号"), &UCGOutputSettingsObject::bNameShotNumber, TEXT("ShotNumber")) ]
 			+ SWrapBox::Slot().Padding(0.0f, 0.0f, 18.0f, 8.0f)
@@ -557,6 +558,7 @@ TSharedRef<SWidget> FCGOutputSettingsCustomization::MakeWidget(UCGOutputSettings
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 			SNew(SWrapBox)
+			.UseAllottedSize(true)
 			+ SWrapBox::Slot().Padding(0.0f, 0.0f, 18.0f, 8.0f)
 			[ MakeCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "FolderShot", "镜头号"), &UCGOutputSettingsObject::bFolderShotNumber) ]
 			+ SWrapBox::Slot().Padding(0.0f, 0.0f, 18.0f, 8.0f)
