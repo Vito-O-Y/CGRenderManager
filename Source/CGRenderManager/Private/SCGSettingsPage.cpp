@@ -197,7 +197,12 @@ TSharedRef<SWidget> SCGMainWindow::MakeOutputSection()
 			]
 			+ SVerticalBox::Slot().AutoHeight()
 			[
-				FCGOutputSettingsCustomization::MakeWidget(OutputSettingsObject)
+				SNew(SBorder)
+				.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
+				.Padding(FMargin(14.0f, 12.0f))
+				[
+					FCGOutputSettingsCustomization::MakeWidget(OutputSettingsObject)
+				]
 			]
 		];
 }

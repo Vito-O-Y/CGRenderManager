@@ -44,3 +44,8 @@
 - 现象（用户 m11610）：文件名组合 / 文件名层级的勾选按钮一行一个，没有横向排布。
 - 原因：UE 5.6 的 `SWrapBox` 默认 `PreferredSize = 100.f`；未开启 `UseAllottedSize` 时它按这 100px 换行，而几乎每个勾选按钮都比 100px 宽 → 全部自动换行。（上游 2.1.1 写过 `.UseAllottedWidth(true)`，该参数在 Slate 里不存在，编译修复时删掉后留下默认 100px。）
 - 修复：`MakeWidget` 里两处 `SNew(SWrapBox)` 都加上 `.UseAllottedSize(true)`（5.6 的正确参数名，`SWrapBox::Tick` 会把 `PreferredSize` 同步为实际 allotted 宽度）——先按可用宽度横向排，放不下再换行。其余不动。
+
+## 2.1.5（记录 #65）— 输出设置五行包进一张 CG.Card 卡片
+
+- 需求（用户 m11690）：「输出目录 / 输出格式 / 输出尺寸 / 文件名组合 / 文件名层级」包在一张 `CG.Card` 卡片（`SBorder`）里。
+- 实现（`SCGSettingsPage.cpp::MakeOutputSection`）：在「全局输出设置」标题与说明下方，把 `FCGOutputSettingsCustomization::MakeWidget(OutputSettingsObject)` 包进 `SNew(SBorder).BorderImage(FCGUIStyle::Get().GetBrush("CG.Card")).Padding(FMargin(14.0f, 12.0f))`。五行仍由 `MakeWidget` 的 `SVerticalBox` 竖排，行间距与控件不变；外层面板仍是 `CG.Panel`，结构与「渲染配置模板」区（Panel 内多张 CG.Card）一致。

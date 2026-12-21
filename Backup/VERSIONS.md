@@ -3,6 +3,14 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-21 记录 #65 — 输出设置五行包进一张 CG.Card 卡片（2.1.5）
+
+- 需求（用户 m11690）：「输出目录 / 输出格式 / 输出尺寸 / 文件名组合 / 文件名层级」包在一张 `CG.Card` 卡片（`SBorder`）里。
+- 实现：`SCGSettingsPage.cpp::MakeOutputSection` 中，在「全局输出设置」标题、说明的下方，用 `SNew(SBorder).BorderImage(FCGUIStyle::Get().GetBrush("CG.Card")).Padding(FMargin(14.0f, 12.0f))` 包住 `FCGOutputSettingsCustomization::MakeWidget(OutputSettingsObject)`（返回五行竖排的 `SVerticalBox`）。外层面板仍为 `CG.Panel`；卡片与「渲染配置模板」区的 `CG.Card` 同款圆角 7 / 描边 1px（色 `#222833`），五行排版与逻辑未动。
+- 编译：4 action，Succeeded（8.72 s）。DLL 1,891,328 B（2026-12-21 18:44:12），SHA256 `E4698AA8105409EAF199E6D1CE456D6729AAA0E89477BC48175D8FF9E4A5CCEC`。
+- 打包（自动升版 2.1.4 → 2.1.5，Version 215）：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，850,856 B（18:44:21），SHA256 `113EED4D6C337C99C9AADC5A5301851EC40EECF58EFC2A89EBE948F78078F113`，75 项；zip 内 DLL 与本地一致；uplugin VersionName 2.1.5 / Version 215 / Installed=true。
+- 未在编辑器内实机点验；`Docs/UI2_PHASE7_SETTINGS_FORM.md` 补记；未改 `D:\bug\U100`，未推送 GitHub。
+
 ## 2026-12-21 记录 #64 — 修复文件名组合 / 文件名层级勾选按钮未横向排布（2.1.4）
 
 - 现象（用户 m11610）：文件名组合 / 文件名层级的勾选按钮没有横向排布（一行一个）。
