@@ -3,6 +3,19 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-21 记录 #58 — 公共皮肤套用到渲染参数 / 灯光改名 / 提交渲染三页
+
+- 需求（用户 m10802「继续渲染参数 / 灯光改名 / 提交渲染这三页」）。纯界面样式层：不改存档格式、校验、保存与提交流程。
+- 公共皮肤（`Source\CGRenderManager\Private\CGRenderManagerStyle.h`）：新增链接色 `LinkText`（`#6FB1E8`，提交渲染页输出目录链接用）。其余沿用记录 #56 的色板 / 工厂 / 按钮 / 输入框 / 下拉样式。
+- 渲染参数（`Private\SCGSettingsPage.cpp`）：「重新加载」改深灰次按钮；去掉外层 `SBorder`，页面改 `SScrollBox → RenderSettingsRoot`；`MakeConfigTemplatesSection`、`MakeOutputSection` 改为 `MakeCard` 圆角卡片（标题行：标题 12 Bold CardTitle + `MakeTagPill`（「4 个资产」/「全局」）+ 摘要 8 CardSummary AutoWrap），原 `TemplatesDetailsView` / `OutputDetailsView` 分别嵌在卡片里。
+- 灯光改名（`Private\SCGLightRenamePage.cpp`）：「扫描场景灯光」= 次按钮，「一键改名」= 蓝色主按钮；「命名组合」细节面板与下方列表外层改 `MakeCard` 卡片并加标题行 / 摘要；空态两处灰字改 CardSummary；「共 N 个文件夹 / N 个 Actor」改 `MakeCounterPill` + `MakeTagPill`；大 / 小文件夹分组改卡片内可展开子卡（`&SubCardBrush()` / `&CardBrush()`，字号、内边距相应调整）；树形列表放进卡片内 `SScrollBox`。扫描与改名逻辑未动。
+- 提交渲染（`Private\SCGSubmitPage.cpp`）：标题 `PageTitle`、提示 `CardSummary`；「提交队列」= PrimaryButtonStyle，「重试失败」「打开影片渲染队列」= SecondaryButtonStyle；页面主体改 `SScrollBox → SubmitList`（可滚动）。`RebuildSubmitList` 改卡片式：没有镜头时显示空态提示卡片（「还没有镜头。请先在「镜头管理」里新增镜头，再到「灯光拆解」里配置灯光层。」）；每个镜头一张 `MakeCard`，标题行 = 镜头号（11 Bold CardTitle）+ 模板数（TagPill）+ Job 数（CounterPill）+ 右侧输出目录链接（`LinkText`，悬停提示「在资源管理器中打开：…」，点击仍为建目录并 `ExploreFolder`）；每个 Job 一行 `MakeSubCard`（左灯光层名、右状态文字 Bold，颜色沿用 Row.Color）；`SubmitStatusTexts` 映射与 `RefreshSubmitStatuses` 每 0.5 秒刷新逻辑不变。
+- 文档：`README.md` 版本行 → 2.0.3；「界面」公共皮肤套用进度改为「五页均已套用」并补 `LinkText`；「二、渲染参数」「灯光改名」「四、提交渲染」各新增界面说明。
+- 版本：2.0.2 → 2.0.3（打包脚本默认 +1，`Version` 202 → 203）。
+- 编译：`Build.bat Test_ProjectsEditor Win64 Development ... -NoHotReloadFromIDE` 成功（10 action，20.14 秒）。DLL 1,731,584 B（2026-12-21 14:26:10），SHA256 `9255CF7670437173B8EE429DBCAD9634763F339905FA257A9ED7FEFE8ED31CB9`。
+- 发布包：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，773,926 B（2026-12-21 14:26:26），SHA256 `BEC5A634CF8BE758B3C58997B6156AE907007728AB5D656C98532448ADAE2143`；60 项，包内 DLL 与本地一致（SHA256 同上），`uplugin` VersionName=2.0.3 / Version=203 / Installed=true / EngineVersion=5.6.0-43139311+++UE5+Release-5.6。
+- 备注：未改动 `D:\bug\U100`；未触碰 GitHub（只做本地提交）；未在编辑器中实际打开查看（界面效果待用户在编辑器确认）。`IDetailsView`（配置模板 / 输出细节 / 命名组合细节）内部仍是引擎原生样式，只换了外层卡片与标题。
+
 ## 2026-12-21 记录 #57 — 版本号升级到 2.0.2
 
 - 需求（用户 m10778「版本升级到 2.0.2」）。

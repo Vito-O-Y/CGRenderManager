@@ -24,6 +24,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeRenderSettingsPage()
 			+ SHorizontalBox::Slot().AutoWidth()
 			[
 				SNew(SButton)
+				.ButtonStyle(&CGRenderManagerStyle::SecondaryButtonStyle())
 				.OnClicked_Lambda([this]()
 				{
 					LoadSettings();
@@ -43,15 +44,10 @@ TSharedRef<SWidget> SCGMainWindow::MakeRenderSettingsPage()
 		+ SVerticalBox::Slot()
 		.FillHeight(1.0f)
 		[
-			SNew(SBorder)
-			.BorderImage(FAppStyle::Get().GetBrush("ToolPanel.GroupBorder"))
-			.Padding(12.0f)
+			SNew(SScrollBox)
+			+ SScrollBox::Slot()
 			[
-				SNew(SScrollBox)
-				+ SScrollBox::Slot()
-				[
-					SAssignNew(RenderSettingsRoot, SVerticalBox)
-				]
+				SAssignNew(RenderSettingsRoot, SVerticalBox)
 			]
 		];
 }
@@ -81,22 +77,76 @@ void SCGMainWindow::RebuildRenderSettings()
 
 TSharedRef<SWidget> SCGMainWindow::MakeConfigTemplatesSection()
 {
-	return SNew(SBorder)
-		.BorderImage(FAppStyle::Get().GetBrush("ToolPanel.GroupBorder"))
-		.Padding(FMargin(4.0f))
+	return CGRenderManagerStyle::MakeCard(
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		.Padding(0, 0, 0, 4)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				SNew(STextBlock)
+				.Text(LOCTEXT("ConfigTemplatesTitle", "配置模板"))
+				.Font(MakeCJKFont(12, FName(TEXT("Bold"))))
+				.ColorAndOpacity(CGRenderManagerStyle::CardTitle)
+			]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(8.0f, 0.0f, 0.0f, 0.0f).VAlign(VAlign_Center)
+			[
+				CGRenderManagerStyle::MakeTagPill(LOCTEXT("ConfigTemplatesTag", "4 个资产"))
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center).Padding(10.0f, 0.0f, 0.0f, 0.0f)
+			[
+				SNew(STextBlock)
+				.Text(LOCTEXT("ConfigTemplatesSummary", "Lumen / 路径追踪 / AOV / ID 各选一个 MoviePipelinePrimaryConfig"))
+				.Font(MakeCJKFont(8))
+				.ColorAndOpacity(CGRenderManagerStyle::CardSummary)
+				.AutoWrapText(true)
+			]
+		]
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		.Padding(0, 6.0f, 0, 0)
 		[
 			TemplatesDetailsView.ToSharedRef()
-		];
+		]);
 }
 
 TSharedRef<SWidget> SCGMainWindow::MakeOutputSection()
 {
-	return SNew(SBorder)
-		.BorderImage(FAppStyle::Get().GetBrush("ToolPanel.GroupBorder"))
-		.Padding(FMargin(4.0f))
+	return CGRenderManagerStyle::MakeCard(
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		.Padding(0, 0, 0, 4)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				SNew(STextBlock)
+				.Text(LOCTEXT("OutputSettingsTitle", "输出设置"))
+				.Font(MakeCJKFont(12, FName(TEXT("Bold"))))
+				.ColorAndOpacity(CGRenderManagerStyle::CardTitle)
+			]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(8.0f, 0.0f, 0.0f, 0.0f).VAlign(VAlign_Center)
+			[
+				CGRenderManagerStyle::MakeTagPill(LOCTEXT("OutputSettingsTag", "全局"))
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center).Padding(10.0f, 0.0f, 0.0f, 0.0f)
+			[
+				SNew(STextBlock)
+				.Text(LOCTEXT("OutputSettingsSummary", "输出路径 · EXR / PNG · 输出尺寸 · 文件名组合 · 文件夹层级组合"))
+				.Font(MakeCJKFont(8))
+				.ColorAndOpacity(CGRenderManagerStyle::CardSummary)
+				.AutoWrapText(true)
+			]
+		]
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		.Padding(0, 6.0f, 0, 0)
 		[
 			OutputDetailsView.ToSharedRef()
-		];
+		]);
 }
 
 void SCGMainWindow::OnOutputSettingsChanged(const FPropertyChangedEvent&)

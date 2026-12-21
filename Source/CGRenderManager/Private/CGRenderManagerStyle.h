@@ -118,6 +118,8 @@ namespace CGRenderManagerStyle
 	inline const FLinearColor ButtonDisabledFill = HexColor(0x22, 0x25, 0x29);
 	inline const FLinearColor ButtonDisabledOutline = HexColor(0x30, 0x35, 0x3B);
 	inline const FLinearColor ButtonDisabledText = HexColor(0x6C, 0x76, 0x81);
+	/** 可点击文字链接（提交页里的输出目录等）：亮蓝 #6FB1E8。 */
+	inline const FLinearColor LinkText = HexColor(0x6F, 0xB1, 0xE8);
 
 	/** 灯光拆解页的圆角卡片（SExpandableArea 的外框）。 */
 	inline const FSlateBrush& LightingCardBrush()
