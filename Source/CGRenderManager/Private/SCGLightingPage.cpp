@@ -54,9 +54,8 @@ public:
 		ChildSlot
 		[
 			SAssignNew(RowBorder, SBorder)
-			.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
-			.BorderBackgroundColor(this, &SCGQueueDropArea::GetRowColor)
-			.Padding(FMargin(4.0f))
+			.BorderImage(this, &SCGQueueDropArea::GetRowImage)
+			.Padding(FMargin(8.0f, 4.0f))
 			[
 				InArgs._Content.Widget
 			]
@@ -112,13 +111,15 @@ private:
 		}
 	}
 
-	FSlateColor GetRowColor() const
+	// SBorder 会把 BorderBackgroundColor 与 Brush 自身的颜色相乘；旧的半透明乘法会让未选中小队列的行底色消失，
+	// 这里改为直接切换 Brush：未选中 = CG.SubCard（列表卡内的行子卡），选中 = CG.Card.Hover，拖入 = 高亮蓝。
+	const FSlateBrush* GetRowImage() const
 	{
 		if (bDragOver)
 		{
-			return FSlateColor(FLinearColor(0.20f, 0.44f, 0.70f, 1.0f));
+			return FCGUIStyle::Get().GetBrush(FName(TEXT("CG.Badge.Info")));
 		}
-		return FSlateColor(IsSelected.Get(false) ? FLinearColor(0.10f, 0.22f, 0.34f, 1.0f) : FLinearColor(0.0f, 0.0f, 0.0f, 0.0f));
+		return FCGUIStyle::Get().GetBrush(IsSelected.Get(false) ? FName(TEXT("CG.Card.Hover")) : FName(TEXT("CG.SubCard")));
 	}
 
 	int32 RowIndex = 0;
@@ -169,41 +170,38 @@ private:
 	int32 SourceIndex = 0;
 };
 
+
 TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 {
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()
 		[
-			MakePageHeader(
-				LOCTEXT("LayersTitle", "灯光拆解"),
-				LOCTEXT("LightingShortcutHint", "组织镜头与小队列，配置灯光层、角色层及 AOV；F12 提交渲染队列"))
-		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 10)
-		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Top)
 			[
-				SNew(STextBlock).Text(LOCTEXT("LightingWorkspaceHint", "渲染拆解工作区"))
-				.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+				MakePageHeader(
+					LOCTEXT("LayersTitle", "灯光拆解"),
+					LOCTEXT("LightingShortcutHint", "组织镜头与小队列，配置灯光层、角色层及 AOV；F12 提交渲染队列"))
 			]
-			+ SHorizontalBox::Slot().AutoWidth()
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(12.0f, 2.0f, 0.0f, 0.0f)
 			[
 				SNew(SButton)
-				.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Secondary"))
+				.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
 				.Text(LOCTEXT("ReloadLighting", "重新加载"))
 				.OnClicked_Lambda([this]() { LoadLighting(); RebuildLightingShotList(); RebuildLightingQueueList(); return FReply::Handled(); })
 			]
 		]
-		+ SVerticalBox::Slot().FillHeight(1.0f)
+		+ SVerticalBox::Slot().FillHeight(1.0f).Padding(0, 14, 0, 0)
 		[
 			SNew(SHorizontalBox)
+			// 镜头列表：CG.Panel → CG.Card（列表容器）→ 每行 CG.SubCard
 			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 10, 0)
 			[
 				SNew(SBox).WidthOverride(148.0f)
 				[
 					SNew(SBorder)
-					.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
-					.Padding(FMargin(10.0f, 10.0f))
+					.BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel"))
+					.Padding(FMargin(12.0f, 12.0f))
 					[
 						SNew(SVerticalBox)
 						+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
@@ -214,7 +212,9 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 						]
 						+ SVerticalBox::Slot().FillHeight(1.0f)
 						[
-							SNew(SBorder).BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel")).Padding(FMargin(4.0f))
+							SNew(SBorder)
+							.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
+							.Padding(FMargin(6.0f))
 							[
 								SNew(SScrollBox)
 								+ SScrollBox::Slot()
@@ -224,11 +224,12 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 					]
 				]
 			]
+			// 小队列：CG.Panel → CG.Card（列表容器）→ 每行 CG.SubCard
 			+ SHorizontalBox::Slot().FillWidth(0.58f).Padding(0, 0, 10, 0)
 			[
 				SNew(SBorder)
-				.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
-				.Padding(FMargin(10.0f, 10.0f))
+				.BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel"))
+				.Padding(FMargin(12.0f, 12.0f))
 				[
 					SNew(SVerticalBox)
 					+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
@@ -243,14 +244,16 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 						+ SHorizontalBox::Slot().AutoWidth()
 						[
 							SNew(SButton)
-							.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Primary"))
+							.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Primary"))))
 							.Text(LOCTEXT("AddVariant", "+ 添加小队列"))
 							.OnClicked(this, &SCGMainWindow::OnAddLightingQueueClicked)
 						]
 					]
 					+ SVerticalBox::Slot().FillHeight(1.0f)
 					[
-						SNew(SBorder).BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel")).Padding(FMargin(5.0f))
+						SNew(SBorder)
+						.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
+						.Padding(FMargin(6.0f))
 						[
 							SNew(SScrollBox)
 							+ SScrollBox::Slot()
@@ -259,11 +262,12 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 					]
 				]
 			]
+			// 拆解参数：CG.Panel → CG.Card（场景与自发光 / 详情各一张）→ 详情分区 CG.SubCard
 			+ SHorizontalBox::Slot().FillWidth(1.0f)
 			[
 				SNew(SBorder)
-				.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
-				.Padding(FMargin(10.0f, 10.0f))
+				.BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel"))
+				.Padding(FMargin(12.0f, 12.0f))
 				[
 					SNew(SVerticalBox)
 					+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
@@ -278,19 +282,23 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 						+ SHorizontalBox::Slot().AutoWidth()
 						[
 							SNew(SButton)
-							.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Secondary"))
+							.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
 							.Text(LOCTEXT("ScanLighting", "扫描关卡/定序器"))
 							.OnClicked(this, &SCGMainWindow::OnScanLightingClicked)
 						]
 					]
 					+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
 					[
-						SNew(SBorder).BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel")).Padding(FMargin(6.0f))
+						SNew(SBorder)
+						.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
+						.Padding(FMargin(8.0f))
 						[ SceneEmissiveDetailsView.ToSharedRef() ]
 					]
 					+ SVerticalBox::Slot().FillHeight(1.0f)
 					[
-						SNew(SBorder).BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel")).Padding(FMargin(6.0f))
+						SNew(SBorder)
+						.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
+						.Padding(FMargin(8.0f))
 						[
 							SNew(SScrollBox)
 							+ SScrollBox::Slot()
@@ -301,6 +309,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 			]
 		];
 }
+
 
 void SCGMainWindow::LoadLighting()
 {
@@ -320,6 +329,7 @@ bool SCGMainWindow::SaveLighting()
 	return FCGLightingStore::Save(LightingQueues);
 }
 
+
 void SCGMainWindow::RebuildLightingShotList()
 {
 	if (!LightingShotList.IsValid())
@@ -337,37 +347,46 @@ void SCGMainWindow::RebuildLightingShotList()
 		}
 
 		const FString ShotNumber = Shots[Index]->ShotNumber;
-		LightingShotList->AddSlot().AutoHeight().Padding(0, 2)
+		LightingShotList->AddSlot().AutoHeight().Padding(0, 0, 0, 4)
 		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)
+			SNew(SBorder)
+			.BorderImage(FCGUIStyle::Get().GetBrush("CG.SubCard"))
+			.Padding(FMargin(6.0f, 4.0f))
 			[
-				SNew(SCheckBox)
-				.IsChecked_Lambda([this, Index]()
-				{
-					return (Shots.IsValidIndex(Index) && Shots[Index].IsValid() && Shots[Index]->bEnabled) ? ECheckBoxState::Checked : ECheckBoxState::Unchecked;
-				})
-				.OnCheckStateChanged_Lambda([this, Index](ECheckBoxState State)
-				{
-					if (Shots.IsValidIndex(Index) && Shots[Index].IsValid())
-					{
-						Shots[Index]->bEnabled = (State == ECheckBoxState::Checked);
-						SaveShots();
-						RebuildLightingShotList();
-					}
-				})
-			]
-			+ SHorizontalBox::Slot().FillWidth(1.0f)
-			[
-				SNew(SButton)
-				.ButtonColorAndOpacity(Index == LightingShotIndex ? FLinearColor(0.12f, 0.30f, 0.48f, 1.0f) : FLinearColor(1.0f, 1.0f, 1.0f, 1.0f))
-				.OnClicked_Lambda([this, Index]()
-				{
-					SelectLightingShot(Index);
-					return FReply::Handled();
-				})
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)
 				[
-					SNew(STextBlock).Text(FText::FromString(ShotNumber))
+					SNew(SCheckBox)
+					.Style(&FCGUIStyle::Get().GetWidgetStyle<FCheckBoxStyle>(FName(TEXT("CG.CheckBox"))))
+					.IsChecked_Lambda([this, Index]()
+					{
+						return (Shots.IsValidIndex(Index) && Shots[Index].IsValid() && Shots[Index]->bEnabled) ? ECheckBoxState::Checked : ECheckBoxState::Unchecked;
+					})
+					.OnCheckStateChanged_Lambda([this, Index](ECheckBoxState State)
+					{
+						if (Shots.IsValidIndex(Index) && Shots[Index].IsValid())
+						{
+							Shots[Index]->bEnabled = (State == ECheckBoxState::Checked);
+							SaveShots();
+							RebuildLightingShotList();
+						}
+					})
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.0f)
+				[
+					SNew(SButton)
+					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(Index == LightingShotIndex ? TEXT("CG.Button.Primary") : TEXT("CG.Button.Secondary"))))
+					.ContentPadding(FMargin(8.0f, 3.0f))
+					.OnClicked_Lambda([this, Index]()
+					{
+						SelectLightingShot(Index);
+						return FReply::Handled();
+					})
+					[
+						SNew(STextBlock).Text(FText::FromString(ShotNumber))
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+						.ColorAndOpacity(FLinearColor::White)
+					]
 				]
 			]
 		];

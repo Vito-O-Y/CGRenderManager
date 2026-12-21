@@ -19,72 +19,54 @@ FString SCGMainWindow::ResolveBaseOutputDir() const
 	return Base;
 }
 
+
 TSharedRef<SWidget> SCGMainWindow::MakeSubmitPage()
 {
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()
 		[
-			MakePageHeader(
-				LOCTEXT("RenderQueueTitle", "提交渲染"),
-				LOCTEXT("ShortcutHint", "检查镜头与小队列任务，生成原生 MRQ Job 并执行渲染；快捷键 F12"))
-		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 12)
-		[
-			SNew(SBorder)
-			.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
-			.Padding(FMargin(14.0f, 10.0f))
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Top)
 			[
-				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
-				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight()
-					[
-						SNew(STextBlock).Text(LOCTEXT("SubmitWorkspaceTitle", "渲染任务控制台"))
-						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
-						.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)
-					[
-						SNew(STextBlock).Text(LOCTEXT("SubmitWorkspaceHint", "提交前请确认镜头启用状态、灯光拆解队列及输出目录。"))
-						.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
-					]
-				]
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6, 0, 0, 0)
-				[
-					SNew(SButton)
-					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Primary"))
-					.Text(LOCTEXT("SubmitQueue", "提交队列"))
-					.ToolTipText(LOCTEXT("SubmitQueueTip", "清空 MRQ 队列、按勾选项生成 Job 并开始渲染；渲染进行中不可用"))
-					.IsEnabled_Lambda([this]() { return !IsRenderInProgress(); })
-					.OnClicked(this, &SCGMainWindow::OnGenerateMRQJobs)
-				]
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6, 0, 0, 0)
-				[
-					SNew(SButton)
-					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Secondary"))
-					.Text(LOCTEXT("RetryFailed", "重试失败"))
-					.ToolTipText(LOCTEXT("RetryFailedTip", "只保留失败的 Job 重新渲染；渲染进行中不可用"))
-					.IsEnabled_Lambda([this]() { return !IsRenderInProgress(); })
-					.OnClicked(this, &SCGMainWindow::OnRetryFailedJobs)
-				]
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6, 0, 0, 0)
-				[
-					SNew(SButton)
-					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Quiet"))
-					.Text(LOCTEXT("OpenMovieRenderQueue", "打开 MRQ 队列"))
-					.OnClicked(this, &SCGMainWindow::OnOpenMovieRenderQueue)
-				]
+				MakePageHeader(
+					LOCTEXT("RenderQueueTitle", "提交渲染"),
+					LOCTEXT("ShortcutHint", "检查镜头与小队列任务，生成原生 MRQ Job 并执行渲染；快捷键 F12"))
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(12.0f, 2.0f, 0.0f, 0.0f)
+			[
+				SNew(SButton)
+				.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Primary"))))
+				.Text(LOCTEXT("SubmitQueue", "提交队列"))
+				.ToolTipText(LOCTEXT("SubmitQueueTip", "清空 MRQ 队列、按勾选项生成 Job 并开始渲染；渲染进行中不可用"))
+				.IsEnabled_Lambda([this]() { return !IsRenderInProgress(); })
+				.OnClicked(this, &SCGMainWindow::OnGenerateMRQJobs)
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(8.0f, 2.0f, 0.0f, 0.0f)
+			[
+				SNew(SButton)
+				.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
+				.Text(LOCTEXT("RetryFailed", "重试失败"))
+				.ToolTipText(LOCTEXT("RetryFailedTip", "只保留失败的 Job 重新渲染；渲染进行中不可用"))
+				.IsEnabled_Lambda([this]() { return !IsRenderInProgress(); })
+				.OnClicked(this, &SCGMainWindow::OnRetryFailedJobs)
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(8.0f, 2.0f, 0.0f, 0.0f)
+			[
+				SNew(SButton)
+				.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Quiet"))))
+				.Text(LOCTEXT("OpenMovieRenderQueue", "打开 MRQ 队列"))
+				.OnClicked(this, &SCGMainWindow::OnOpenMovieRenderQueue)
 			]
 		]
-		+ SVerticalBox::Slot().FillHeight(1.0f)
+		+ SVerticalBox::Slot().FillHeight(1.0f).Padding(0, 14, 0, 0)
 		[
+			// 任务清单：CG.Panel → 每镜头 CG.Card → 每 Job CG.SubCard
 			SNew(SBorder)
-			.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
-			.Padding(FMargin(14.0f, 12.0f))
+			.BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel"))
+			.Padding(FMargin(16.0f, 14.0f))
 			[
 				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)
 				[
 					SNew(STextBlock).Text(LOCTEXT("SubmitListTitle", "任务清单 / 执行状态"))
 					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
@@ -92,14 +74,9 @@ TSharedRef<SWidget> SCGMainWindow::MakeSubmitPage()
 				]
 				+ SVerticalBox::Slot().FillHeight(1.0f)
 				[
-					SNew(SBorder)
-				.BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel"))
-				.Padding(FMargin(8.0f))
-				[
 					SNew(SScrollBox)
 					+ SScrollBox::Slot()
 					[ SAssignNew(SubmitList, SVerticalBox) ]
-				]
 				]
 			]
 		];
@@ -189,6 +166,7 @@ void SCGMainWindow::BindJobCallbacks(UMoviePipelinePIEExecutor* Executor)
 	});
 }
 
+
 void SCGMainWindow::RebuildSubmitList()
 {
 	if (!SubmitList.IsValid())
@@ -198,15 +176,6 @@ void SCGMainWindow::RebuildSubmitList()
 
 	SubmitList->ClearChildren();
 	SubmitStatusTexts.Reset();
-
-	UMoviePipelineQueue* Queue = nullptr;
-	if (GEditor)
-	{
-		if (UMoviePipelineQueueSubsystem* QueueSubsystem = GEditor->GetEditorSubsystem<UMoviePipelineQueueSubsystem>())
-		{
-			Queue = QueueSubsystem->GetQueue();
-		}
-	}
 
 	const FString BaseDir = ResolveBaseOutputDir();
 
@@ -221,36 +190,35 @@ void SCGMainWindow::RebuildSubmitList()
 		const int32 TemplateCount = Queues ? Queues->Num() : 0;
 		const FString ShotDir = FPaths::Combine(BaseDir, Shot->ShotNumber);
 
-		SubmitList->AddSlot().AutoHeight().Padding(0, 8, 0, 0)
+		// 每个镜头一张 CG.Card：头部行 + 各 Job 的 CG.SubCard。
+		TSharedRef<SVerticalBox> ShotCardBody = SNew(SVerticalBox);
+
+		ShotCardBody->AddSlot().AutoHeight()
 		[
-			SNew(SBorder)
-			.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
-			.Padding(FMargin(12.0f, 9.0f))
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(0.3f).VAlign(VAlign_Center)
+			[ SNew(STextBlock).Text(FText::FromString(Shot->ShotNumber)).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section")).ColorAndOpacity(FCGUIStyle::ColorTextPrimary()) ]
+			+ SHorizontalBox::Slot().FillWidth(0.25f).VAlign(VAlign_Center)
+			[ SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("%d 个小队列"), TemplateCount))).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small")).ColorAndOpacity(FCGUIStyle::ColorTextSecondary()) ]
+			+ SHorizontalBox::Slot().FillWidth(0.45f).VAlign(VAlign_Center)
 			[
-				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().FillWidth(0.3f)
-				[ SNew(STextBlock).Text(FText::FromString(Shot->ShotNumber)).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section")).ColorAndOpacity(FCGUIStyle::ColorTextPrimary()) ]
-				+ SHorizontalBox::Slot().FillWidth(0.25f)
-				[ SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("%d 个小队列"), TemplateCount))).ColorAndOpacity(FCGUIStyle::ColorTextSecondary()) ]
-				+ SHorizontalBox::Slot().FillWidth(0.45f).VAlign(VAlign_Center)
+				SNew(SBox).HAlign(HAlign_Left).VAlign(VAlign_Center)
 				[
-					SNew(SBox).HAlign(HAlign_Left).VAlign(VAlign_Center)
+					SNew(SButton)
+					.ButtonStyle(FAppStyle::Get(), "SimpleButton")
+					.ContentPadding(FMargin(0.0f))
+					.OnClicked_Lambda([ShotDir]()
+					{
+						const FString FullDir = FPaths::ConvertRelativePathToFull(ShotDir);
+						IFileManager::Get().MakeDirectory(*FullDir, true);
+						FPlatformProcess::ExploreFolder(*FullDir);
+						return FReply::Handled();
+					})
 					[
-						SNew(SButton)
-						.ButtonStyle(FAppStyle::Get(), "SimpleButton")
-						.ContentPadding(FMargin(0.0f))
-						.OnClicked_Lambda([ShotDir]()
-						{
-							const FString FullDir = FPaths::ConvertRelativePathToFull(ShotDir);
-							IFileManager::Get().MakeDirectory(*FullDir, true);
-							FPlatformProcess::ExploreFolder(*FullDir);
-							return FReply::Handled();
-						})
-						[
-							SNew(STextBlock)
-							.Text(FText::FromString(ShotDir))
-							.ColorAndOpacity(FSlateColor(FCGUIStyle::ColorAccent()))
-						]
+						SNew(STextBlock)
+						.Text(FText::FromString(ShotDir))
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+						.ColorAndOpacity(FSlateColor(FCGUIStyle::ColorAccent()))
 					]
 				]
 			]
@@ -266,17 +234,17 @@ void SCGMainWindow::RebuildSubmitList()
 
 			TSharedPtr<STextBlock> StatusText;
 
-			SubmitList->AddSlot().AutoHeight().Padding(24.0f, 2.0f, 0.0f, 0.0f)
+			ShotCardBody->AddSlot().AutoHeight().Padding(0, 8, 0, 0)
 			[
 				SNew(SBorder)
-				.BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel"))
-				.Padding(FMargin(10.0f, 5.0f))
+				.BorderImage(FCGUIStyle::Get().GetBrush("CG.SubCard"))
+				.Padding(FMargin(12.0f, 8.0f))
 				[
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().FillWidth(0.3f).VAlign(VAlign_Center)
-					[ SNew(STextBlock).Text(FText::FromString(Row.LayerName)).ColorAndOpacity(FCGUIStyle::ColorTextPrimary()) ]
+					[ SNew(STextBlock).Text(FText::FromString(Row.LayerName)).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body")).ColorAndOpacity(FCGUIStyle::ColorTextPrimary()) ]
 					+ SHorizontalBox::Slot().FillWidth(0.25f).VAlign(VAlign_Center)
-					[ SAssignNew(StatusText, STextBlock).Text(FText::FromString(Row.Status)).ColorAndOpacity(FSlateColor(Row.Color)) ]
+					[ SAssignNew(StatusText, STextBlock).Text(FText::FromString(Row.Status)).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body")).ColorAndOpacity(FSlateColor(Row.Color)) ]
 				]
 			];
 
@@ -285,6 +253,14 @@ void SCGMainWindow::RebuildSubmitList()
 				SubmitStatusTexts.Add(Row.Name, StatusText);
 			}
 		}
+
+		SubmitList->AddSlot().AutoHeight().Padding(0, 0, 0, 8)
+		[
+			SNew(SBorder)
+			.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
+			.Padding(FMargin(14.0f, 12.0f))
+			[ ShotCardBody ]
+		];
 	}
 }
 
