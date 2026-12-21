@@ -3,6 +3,14 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-21 记录 #66 — 输出设置五行各加一层深色子卡片（2.1.6）
+
+- 需求（用户 m11717）：输出目录 / 输出格式 / 输出尺寸 / 文件名组合 / 文件名层级，再各加一层深色卡片分割开。
+- 实现（`OutputSettings/CGOutputSettingsCustomization.cpp::MakeWidget`）：新增 `MakeSubCard`（`SBorder` + `CG.SubCard` 画刷 + `Padding(12, 10)`），把五行的 `MakeLabeledRow(...)` 各自包进一张 `CG.SubCard`（填充 `#1C212B`、圆角 6、1px 描边 `#303846`，比外层 `CG.Card` 的 `#222833` 暗）；行间仍保留 `RowGap=10`。层级变为 `CG.Panel` → `CG.Card` → 5 张 `CG.SubCard`。行内标签、控件、间距逻辑未动。
+- 编译：4 action，Succeeded（6.10 s）。DLL 1,891,840 B（2026-12-21 18:50:39），SHA256 `B97F91E5227878D155D48CCC897228870D6B2457BB09C596A89ABA6344392766`。
+- 打包（自动升版 2.1.5 → 2.1.6，Version 216）：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，851,320 B（18:50:47），SHA256 `44287EEB7EF65C31E1B14327A7FC4A045EFF2235286C6566F433AF0BA6C9A465`，75 项；zip 内 DLL 与本地一致；uplugin VersionName 2.1.6 / Version 216 / Installed=true。
+- 未在编辑器内实机点验；`Docs/UI2_PHASE7_SETTINGS_FORM.md` 补记；未改 `D:\bug\U100`，未推送 GitHub。
+
 ## 2026-12-21 记录 #65 — 输出设置五行包进一张 CG.Card 卡片（2.1.5）
 
 - 需求（用户 m11690）：「输出目录 / 输出格式 / 输出尺寸 / 文件名组合 / 文件名层级」包在一张 `CG.Card` 卡片（`SBorder`）里。

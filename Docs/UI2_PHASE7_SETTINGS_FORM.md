@@ -49,3 +49,8 @@
 
 - 需求（用户 m11690）：「输出目录 / 输出格式 / 输出尺寸 / 文件名组合 / 文件名层级」包在一张 `CG.Card` 卡片（`SBorder`）里。
 - 实现（`SCGSettingsPage.cpp::MakeOutputSection`）：在「全局输出设置」标题与说明下方，把 `FCGOutputSettingsCustomization::MakeWidget(OutputSettingsObject)` 包进 `SNew(SBorder).BorderImage(FCGUIStyle::Get().GetBrush("CG.Card")).Padding(FMargin(14.0f, 12.0f))`。五行仍由 `MakeWidget` 的 `SVerticalBox` 竖排，行间距与控件不变；外层面板仍是 `CG.Panel`，结构与「渲染配置模板」区（Panel 内多张 CG.Card）一致。
+
+## 2.1.6（记录 #66）— 五行各加一层深色子卡片分隔
+
+- 需求（用户 m11717）：输出目录 / 输出格式 / 输出尺寸 / 文件名组合 / 文件名层级，再各加一层深色卡片分割开。
+- 实现（`OutputSettings/CGOutputSettingsCustomization.cpp::MakeWidget` 末尾）：新增局部 `MakeSubCard` lambda —— `SNew(SBorder).BorderImage(FCGUIStyle::Get().GetBrush("CG.SubCard")).Padding(FMargin(12.0f, 10.0f))`；五行的 `MakeLabeledRow(...)` 各包在一张 `CG.SubCard` 里（`CG.SubCard`：填充 `#1C212B`、圆角 6、描边 1px `#303846`，比外层 `CG.Card` 的 `#222833` 更暗），行与行之间仍保留 `RowGap = 10px` 间距。层级：`CG.Panel`（全局输出设置标题/说明）→ `CG.Card`（整组五行）→ 5 × `CG.SubCard`（每行一张）。

@@ -573,17 +573,28 @@ TSharedRef<SWidget> FCGOutputSettingsCustomization::MakeWidget(UCGOutputSettings
 			MakePreviewText([WeakObj]() { return BuildFolderPreview(WeakObj.Get()); })
 		];
 
+	// 每行再套一张深色子卡片（CG.SubCard），与外层 CG.Card 形成层级并分隔各行。
+	auto MakeSubCard = [](TSharedRef<SWidget> Content) -> TSharedRef<SWidget>
+	{
+		return SNew(SBorder)
+			.BorderImage(FCGUIStyle::Get().GetBrush("CG.SubCard"))
+			.Padding(FMargin(12.0f, 10.0f))
+			[
+				Content
+			];
+	};
+
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, RowGap)
-		[ MakeLabeledRow(NSLOCTEXT("CGOutputSettings", "OutputPathLabelNew", "输出目录"), OutputPathRow, false) ]
+		[ MakeSubCard(MakeLabeledRow(NSLOCTEXT("CGOutputSettings", "OutputPathLabelNew", "输出目录"), OutputPathRow, false)) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, RowGap)
-		[ MakeLabeledRow(NSLOCTEXT("CGOutputSettings", "OutputFormatLabelNew", "输出格式"), OutputFormatRow, false) ]
+		[ MakeSubCard(MakeLabeledRow(NSLOCTEXT("CGOutputSettings", "OutputFormatLabelNew", "输出格式"), OutputFormatRow, false)) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, RowGap)
-		[ MakeLabeledRow(NSLOCTEXT("CGOutputSettings", "OutputSizeLabelNew", "输出尺寸"), OutputSizeRow, false) ]
+		[ MakeSubCard(MakeLabeledRow(NSLOCTEXT("CGOutputSettings", "OutputSizeLabelNew", "输出尺寸"), OutputSizeRow, false)) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, RowGap)
-		[ MakeLabeledRow(NSLOCTEXT("CGOutputSettings", "FileNameLabelNew", "文件名组合"), FileNameColumn, true) ]
+		[ MakeSubCard(MakeLabeledRow(NSLOCTEXT("CGOutputSettings", "FileNameLabelNew", "文件名组合"), FileNameColumn, true)) ]
 		+ SVerticalBox::Slot().AutoHeight()
-		[ MakeLabeledRow(NSLOCTEXT("CGOutputSettings", "FileNameLayerLabelNew", "文件名层级"), FileNameLayerColumn, true) ];
+		[ MakeSubCard(MakeLabeledRow(NSLOCTEXT("CGOutputSettings", "FileNameLayerLabelNew", "文件名层级"), FileNameLayerColumn, true)) ];
 }
 
 TSharedRef<IDetailCustomization> FCGOutputSettingsCustomization::MakeInstance()
