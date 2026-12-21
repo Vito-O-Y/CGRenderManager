@@ -3,6 +3,15 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-21 记录 #57 — 版本号升级到 2.0.2
+
+- 需求（用户 m10778「版本升级到 2.0.2」）。
+- `CGRenderManager.uplugin`：`VersionName` 1.0.14 → **2.0.2**，整数 `Version` 114 → **202**（面板左下角读取 `VersionName`）。源 uplugin 的 `Installed` 仍为 false（打包时只在发布包副本里写 true）。
+- `README.md`「版本」行改为 `2.0.2`，并注明本次打包用 `-NoBump` 保持 2.0.2。
+- 打包：`PackagePrecompiled.ps1 -OutputZip D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip -NoBump`（版本号不自动 +1）。
+- 发布包：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，762,038 B（2026-12-21 14:20:06），SHA256 `95A46BBE78CE47A9E0FCC36F925F9CDEF64487F516F04699B951E3628CEA92D4`；60 项，包内 `uplugin` VersionName=2.0.2 / Version=202 / Installed=true / EngineVersion=5.6.0-43139311+++UE5+Release-5.6；包内 DLL 未变（1,705,984 B，SHA256 `C833D0166934C9219046DA10EA96BB72115E141970E51F0C7BC9FF986A89F3BA`，即记录 #56 的构建）。
+- 备注：本次只改版本号与文档，**没有代码改动、没有重新编译**；未改动 `D:\bug\U100`；未触碰 GitHub（只做本地提交）；未在编辑器中实际打开查看（面板左下角显示 2.0.2 待用户确认）。
+
 ## 2026-12-21 记录 #56 — 公共皮肤 CGRenderManagerStyle 补齐，镜头管理页第一页套用
 
 - 需求（用户 m10656「把 CGRenderManagerStyle 补成一套公共皮肤（卡片 / 胶囊工厂 + 按钮样式 + 输入框 / 下拉样式 + 字面色），再逐页套用，从镜头管理页面开始」）。纯界面样式，不动存档格式、校验与提交流程。
