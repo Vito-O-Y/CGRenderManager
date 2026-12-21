@@ -25,3 +25,8 @@
   - 「命名规则」卡 Padding(14,12)：标题 → CG.Panel Padding(8) → LightRenameDetailsView（属性表）。
   - 「扫描结果」卡 Padding(14,12) 占满剩余高度：标题行（左「扫描结果」，右灰字「按大文件夹 / 小文件夹分组」）→ CG.Panel Padding(8) → SScrollBox → LightRenameListBox；灰字统计行「共  N 个文件夹  /  M 个 Actor」（纯文本）；大文件夹 SExpandableArea（ToolPanel.GroupBorder，MakeCJKFont(13, Bold)，默认展开），小文件夹 SExpandableArea（ToolPanel.GroupBorder，MakeCJKFont(11)，默认展开），Actor 灰字名称缩进 30px（布局自 2.1.1 起未变）。
 - 未改：扫描、一键改名、结果分组与空态逻辑。
+
+## 2.1.12（记录 #74）— 灯光改名：操作按钮移回页头右侧，删除操作卡
+
+- 需求（用户 m12156）：页头 SHorizontalBox 左（FillWidth）为「灯光改名」标题 + 副标题，右侧为 [扫描场景灯光] Secondary + [一键改名] Primary；CG.Panel 内不再有操作卡，只保留「命名规则」与「扫描结果」两张 CG.Card。
+- 实现（`SCGLightRenamePage.cpp::MakeLightRenamePage`）：页头 SHorizontalBox 追加右侧 AutoWidth 槽（VAlign_Top，左距 12、上距 2），内含嵌套 SHorizontalBox 的两个按钮（Primary 左边距 8）；删除独立操作卡 CG.Card（含上一版留下的空卡壳）；CG.Panel 内为「命名规则」CG.Card（AutoHeight，下间距 10）→「扫描结果」CG.Card（FillHeight）；其余不变。

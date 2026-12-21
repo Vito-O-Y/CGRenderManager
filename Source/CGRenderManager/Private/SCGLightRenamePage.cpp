@@ -17,6 +17,24 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightRenamePage()
 					LOCTEXT("LightRenameTitle", "灯光改名"),
 					LOCTEXT("LightRenameSubtitle", "按场景灯光文件夹结构批量整理 Actor 名称"))
 			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(12.0f, 2.0f, 0.0f, 0.0f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					SNew(SButton)
+					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Secondary"))
+					.Text(LOCTEXT("ScanLightsButton", "扫描场景灯光"))
+					.OnClicked(this, &SCGMainWindow::OnScanLightsClicked)
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
+				[
+					SNew(SButton)
+					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Primary"))
+					.Text(LOCTEXT("RenameLightsButton", "一键改名"))
+					.OnClicked(this, &SCGMainWindow::OnRenameLightsClicked)
+				]
+			]
 		]
 		+ SVerticalBox::Slot().FillHeight(1.0f).Padding(0.0f, 14.0f, 0.0f, 0.0f)
 		[
@@ -25,29 +43,6 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightRenamePage()
 			.Padding(FMargin(16.0f, 14.0f))
 			[
 				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 10.0f)
-				[
-					SNew(SBorder)
-					.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
-					.Padding(FMargin(14.0f, 10.0f))
-					[
-						SNew(SHorizontalBox)
-						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-						[
-							SNew(SButton)
-							.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Secondary"))
-							.Text(LOCTEXT("ScanLightsButton", "扫描场景灯光"))
-							.OnClicked(this, &SCGMainWindow::OnScanLightsClicked)
-						]
-						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
-						[
-							SNew(SButton)
-							.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Primary"))
-							.Text(LOCTEXT("RenameLightsButton", "一键改名"))
-							.OnClicked(this, &SCGMainWindow::OnRenameLightsClicked)
-						]
-					]
-				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 10.0f)
 				[
 					SNew(SBorder)

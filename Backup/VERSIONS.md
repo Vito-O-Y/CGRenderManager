@@ -3,6 +3,14 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-21 记录 #74 — 灯光改名：操作按钮移回页头右侧，删除操作卡（2.1.12）
+
+- 需求（用户 m12156）：页头 SHorizontalBox 左（FillWidth）为「灯光改名」标题 + 副标题；右侧为 [扫描场景灯光] Secondary + [一键改名] Primary；CG.Panel 内不再有操作卡，只保留「命名规则」与「扫描结果」两张 CG.Card。
+- 实现（`SCGLightRenamePage.cpp::MakeLightRenamePage`）：页头 SHorizontalBox 追加右侧 AutoWidth 槽（VAlign_Top，左距 12、上距 2），内含嵌套 SHorizontalBox 的两个按钮（Secondary / Primary，Primary 左边距 8）；删除独立操作卡 CG.Card；CG.Panel(16,14) 内为「命名规则」CG.Card（AutoHeight，下间距 10）→「扫描结果」CG.Card（FillHeight）；扫描结果区、折叠组与扫描/改名逻辑不变。
+- 编译：Succeeded（10.50 s）。DLL 1,888,768 B（2026-12-21 19:45:18），SHA256 `17B0D37876B2102BA93502A51A1643E9EEEDAA97A6CA98369FBEA083A61CFF54`。
+- 打包（自动升版 2.1.11 → 2.1.12，Version 222）：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，853,400 B（19:45:28），SHA256 `7964D5ACD88089B7FE314104D7C15CDC9CD4E8825F4C244DC9F4D3EE92895C54`，75 项；zip 内 DLL 与本地一致；uplugin VersionName 2.1.12 / Version 222 / Installed=true / EngineVersion 5.6.0-43139311+++UE5+Release-5.6；源 uplugin Installed=false。
+- `Docs/UI2_PHASE5_LIGHTING_SUBMIT.md` 已补记 2.1.12 小节；未在编辑器内实机点验；未改 U100，未推送 GitHub。
+
 ## 2026-12-21 记录 #73 — 灯光改名页层级重排（2.1.11）
 
 - 需求（用户 m12113）：灯光改名页按新层级——页头 SHorizontalBox 左 FillWidth 的「灯光改名」标题 + 副标题；下方 CG.Panel（Padding 16,14）占满剩余高度（顶部距页头 14）。面板内：操作卡 CG.Card 仅一行，左侧「扫描场景灯光」Secondary +「一键改名」Primary（删除「批量命名工作流」标题与提示文案）；CG.Card「命名规则」标题 → CG.Panel Padding(8) → LightRenameDetailsView；CG.Card「扫描结果」占满剩余高度 → 标题行（左标题 + 右灰字「按大文件夹 / 小文件夹分组」）→ CG.Panel Padding(8) → SScrollBox → LightRenameListBox（灰字统计行「共  N 个文件夹  /  M 个 Actor」；大文件夹 SExpandableArea 13px Bold、小文件夹 11px，默认展开，ToolPanel.GroupBorder；Actor 灰字缩进 30px）。
