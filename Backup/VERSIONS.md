@@ -3,6 +3,15 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-21 记录 #62 — 修复灯光拆解页勾选框未勾选时不可见
+
+- 现象（用户 m11400）：灯光拆解页面的勾选框，未勾选的时候都消失不见（勾选时可见）。
+- 原因：#61 新增 `CG.CheckBox` 时把 Starship `Checkbox` 样式的三张底框 Brush 换成了 `FSlateRoundedBoxBrush(Panel, 4, Border, 1)`，没有传 ImageSize（默认 0）。`SCheckBox` 的 CheckBox 分支用 `SImage` 画底框，SImage 的期望尺寸来自 `Brush.ImageSize` → 底框尺寸 0x0；未勾选时勾选图标又是 `FSlateNoResource`（尺寸 0）→ 整个 SOverlay 被布局成 0x0，什么都看不到；勾选时由继承的勾选图标（16x16）撑开尺寸，所以能看到。Starship 原样式底框是 18x18。
+- 修复（`CGUIStyle.cpp`）：`CG.CheckBox` 的三张底框 Brush（Background / Hovered / Pressed）统一传 `FVector2f(18, 18)` 的 ImageSize，圆角改 3.0f 与 Starship 对齐。仅样式改动，未动逻辑。
+- 编译：4 action，Succeeded（6.38 s）。DLL 1,892,352 B（2026-12-21 18:12:22），SHA256 `846DD1486F439BA3835551DBB007C4EE9F202D58085683D6D171E9F702DAAB0C`。
+- 打包（自动升版 2.1.1 → 2.1.2，Version 212）：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，补入 `Docs/UI2_PHASE6_LIGHTING_DETAIL.md` 的修复说明后用 `-NoBump` 重打，最终 848,674 B（18:12:49；首包 18:12:31 为 848,470 B，SHA `59D15327…8FAF`），74 项，SHA256 `7882C912A5CD60A384B190F1B0ACD9E4A0501E0BE3F31360466D5C8AE884F757`；zip 内 DLL 哈希与本地一致；uplugin VersionName 2.1.2 / Version 212 / Installed=true / EngineVersion 5.6.0-43139311+++UE5+Release-5.6。
+- 未在编辑器内点验（按引擎源码定位并修复）；未改 `D:\bug\U100`，未推送 GitHub。
+
 ## 2026-12-21 记录 #61 — 导入 2.1.1 源码并接力 Dark Studio 新 UI（灯光拆解详情区 + 小队列行）
 
 - 需求（用户 m11016）：读取 `C:\Users\ywj129\Downloads\CGRenderManager` 的 2.1.1 代码覆盖进现有源码，着重读取新 UI 设计部分，接力制作新 UI。

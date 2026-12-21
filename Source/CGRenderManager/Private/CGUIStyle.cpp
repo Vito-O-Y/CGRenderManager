@@ -141,9 +141,12 @@ void FCGUIStyle::Initialize()
 
     // 复选框：保留 Starship 的勾选图标，底框与前景色换成 CG 主题色。
     FCheckBoxStyle CheckBoxStyle = FAppStyle::Get().GetWidgetStyle<FCheckBoxStyle>(FName(TEXT("Checkbox")));
-    CheckBoxStyle.SetBackgroundImage(FSlateRoundedBoxBrush(CGUIColors::Panel, 4.0f, CGUIColors::Border, 1.0f));
-    CheckBoxStyle.SetBackgroundHoveredImage(FSlateRoundedBoxBrush(CGUIColors::Panel, 4.0f, CGUIColors::Accent, 1.0f));
-    CheckBoxStyle.SetBackgroundPressedImage(FSlateRoundedBoxBrush(CGUIColors::CardHover, 4.0f, CGUIColors::Accent, 1.0f));
+    // 注意：SCheckBox 里背景是用 SImage 画刷子画的，SImage 的期望尺寸取自 Brush.ImageSize；
+    // 必须显式给 18x18（与 Starship 默认底框一致），否则 ImageSize 为 0，未勾选时底框会被布局成 0x0 而“消失”。
+    const FVector2f CheckBoxImageSize(18.0f, 18.0f);
+    CheckBoxStyle.SetBackgroundImage(FSlateRoundedBoxBrush(CGUIColors::Panel, 3.0f, CGUIColors::Border, 1.0f, CheckBoxImageSize));
+    CheckBoxStyle.SetBackgroundHoveredImage(FSlateRoundedBoxBrush(CGUIColors::Panel, 3.0f, CGUIColors::Accent, 1.0f, CheckBoxImageSize));
+    CheckBoxStyle.SetBackgroundPressedImage(FSlateRoundedBoxBrush(CGUIColors::CardHover, 3.0f, CGUIColors::Accent, 1.0f, CheckBoxImageSize));
     CheckBoxStyle.SetForegroundColor(FSlateColor(CGUIColors::Accent));
     CheckBoxStyle.SetHoveredForegroundColor(FSlateColor(CGUIColors::AccentHover));
     CheckBoxStyle.SetPressedForegroundColor(FSlateColor(CGUIColors::AccentDown));
