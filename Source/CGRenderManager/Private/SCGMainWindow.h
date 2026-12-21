@@ -116,6 +116,8 @@ private:
 	TSharedRef<SWidget> MakeLightingAreaTitle(const FText& Title) const;
 	/** 可展开区标题行的计数文字（如「已开 2 / 6」），值通过 TAttribute 实时求值。 */
 	TSharedRef<SWidget> MakeLightingCounterText(TAttribute<FText> Text) const;
+	/** 标题行里的胶囊徽标（计数 / 条数），值通过 TAttribute 实时求值。 */
+	TSharedRef<SWidget> MakeLightingPillText(TAttribute<FText> Text, const FSlateBrush* Background, const FLinearColor& TextColor) const;
 	/** 标题行里的「?」说明图标：鼠标悬停显示 Tooltip。 */
 	TSharedRef<SWidget> MakeLightingHelpIcon(const FText& Tooltip) const;
 	TSharedRef<SWidget> MakeLightingToggleRow(const FString& Label, bool* Value);

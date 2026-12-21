@@ -3,6 +3,19 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-21 记录 #55 — 灯光拆解面板按方案 A 示意图补齐样式层（配色 / 圆角卡片 / 勾选 chip / 徽标）
+
+- 需求（用户 m10413「按方案 A 的图继续把这层样式补上」）：#54 只做了重排与收拢，本记录把界面按 `ui_mockups\planA` 示意图做视觉上色（纯界面样式层，不动存档格式、折叠默认值、提交渲染逻辑）。
+- 样式（`Source\CGRenderManager\Private\CGRenderManagerStyle.h`）：新增 `HexColor`（sRGB→线性）与方案 A 调色板：卡片底 #23262A / 描边 #3A4047，标题 #E2E6EA、摘要 #8D969F、正文 #CDD3D9，蓝色计数胶囊底 #1C2A38 / 描边 #2C435B / 字 #8FB3D9，灰色胶囊 #2A3036 / #3D454E / #9AA5B0，上下文条 #1A1D20 / #31363C，模板徽标 #173F45 / #2A6A74 / #9FE6EF，未选 chip #181B1F / #6A727B，已选 chip #2B7FD4 / #4B98E6、字 #F2F6FA。新增静态 `FSlateRoundedBoxBrush`：`LightingCardBrush` / `LightingSubCardBrush` / `LightingCounterBrush` / `LightingPillBrush` / `LightingContextBrush` / `LightingTemplateBadgeBrush` / `LightingHelpBrush`（圆角 3~9、1px 描边）；新增 `LightingChipStyle()` 自定义 `FCheckBoxStyle`（`ESlateCheckBoxType::ToggleButton`：未选 / 悬停 / 按下、已选 / 悬停 / 按下、Undetermined 九张圆角底图，Padding(8,4,10,4)）。
+- 头文件：`SCGUIIncludes.h` 增 `Widgets/Layout/SUniformGridPanel.h`；`SCGMainWindow.h` 增 `MakeLightingPillText(TAttribute<FText>, const FSlateBrush*, const FLinearColor&)`。
+- 面板（`SCGLightingScanAndDetail.cpp`）：`MakeLightingAreaTitle` 用 CardTitle；新增 `MakeLightingPillText`（圆角胶囊），`MakeLightingCounterText` 委托它；`MakeLightingHelpIcon` 改为 17×17 `SBox` 内圆形描边 `SBorder` +「?」；`MakeLightingAreaWithHeader` 改用 `LightingCardBrush` 圆角卡片，HeaderPadding(10,7,10,6)、Padding(10,2,10,10)；`MakeLightingToggleRow` 改为 ToggleButton 型 `SCheckBox` chip（选中时显示「√」、文字与颜色随状态切换，保存回调不变）；角色区计数右对齐（FillWidth SSpacer），搜索/批量/角色行内缩进改为卡片内边距，角色名字号 9 + CardText；关卡开关与灯光层开关（及 Color 下展开的子文件夹）的勾选项改为 `SUniformGridPanel` 4 列等宽 chip 网格，Color 子卡用 `LightingSubCardBrush`；灯光层标题顺序为「灯光层开关」+「?」+ 空白 + 计数胶囊；名字归类子卡改 `LightingSubCardBrush`、标题 10 Bold CardTitle、计数改灰色胶囊、「归入」灰字、输入框/下拉字号 9。
+- 页面（`SCGLightingPage.cpp`）：「灯光拆解」标题 `MakeCJKFont(15, Bold)` + PageTitle；上下文条改 `LightingContextBrush`、Padding(10,6)，标签 ContextLabel、当前小队列值 10 Bold ContextValue、模板值改为 `LightingTemplateBadgeBrush` 青色胶囊 + TemplateBadgeText；场景与自发光标题摘要字号 9 + CardSummary。
+- 与示意图的差异：Slate 没有 CSS 阴影/渐变，用 1px 描边近似；勾号用字体字符「√」而非 SVG；「添加规则」按 #53 的要求仍紧跟「名字归类规则」「N 条」之后（示意图中在标题行尾）。
+- 文档：`README.md` 三、灯光拆解「右栏排布（方案 A）」后新增「方案 A 样式层」说明。
+- 编译：`Build.bat Test_ProjectsEditor Win64 Development ... -NoHotReloadFromIDE` 成功（11 action，21.41 秒）。DLL 1,677,824 B（2026-12-21 13:43:00），SHA256 `BF1C02F206CB204B7C5E69A56E51C7D9E6A67C84C110D8F42CBA7BABCF9E12E0`。
+- 发布包：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，751,458 B（2026-12-21 13:43:38），SHA256 `B616C1D1686F1251E77E848AECDE6D9FF5388B9C2CE816C064700DFF6CB2C216`；60 项，包内 DLL 与本地一致，`uplugin` VersionName=1.0.13 / Version=113 / Installed=true / EngineVersion=5.6.0-43139311+++UE5+Release-5.6。
+- 备注：未改动 `D:\bug\U100`；未触碰 GitHub（只做本地提交）；未在编辑器中实际打开查看（界面效果待用户在编辑器确认）。
+
 ## 2026-12-21 记录 #54 — 灯光拆解界面按方案 A 重排（只重排 + 收拢）
 
 - 需求（用户 m10206「按照方案 A 修改」）：按 `ui_mockups/planA` 示意图调整右栏：单列重排、场景与自发光/角色可见性默认折叠、标题行计数、说明文字收进「?」悬停提示、名字归类规则并入灯光层开关卡片。只改界面，不动 LightingData / UIState 存档格式和提交渲染逻辑。

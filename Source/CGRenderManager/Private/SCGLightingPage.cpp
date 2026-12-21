@@ -276,7 +276,12 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 					[
 						SNew(SHorizontalBox)
 						+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
-						[ SNew(STextBlock).Text(LOCTEXT("LightingDetailTitle", "灯光拆解")).Font(FAppStyle::Get().GetFontStyle("Heading.Small")) ]
+						[
+							SNew(STextBlock)
+							.Text(LOCTEXT("LightingDetailTitle", "灯光拆解"))
+							.Font(MakeCJKFont(15, FName(TEXT("Bold"))))
+							.ColorAndOpacity(FSlateColor(CGRenderManagerStyle::PageTitle))
+						]
 						+ SHorizontalBox::Slot().AutoWidth()
 						[ SNew(SButton).Text(LOCTEXT("ScanLighting", "扫描关卡/定序器")).OnClicked(this, &SCGMainWindow::OnScanLightingClicked) ]
 					]
@@ -284,37 +289,44 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 					[
 						// 上下文条：当前在配哪个镜头、哪个小队列、什么模板，不用回头找左栏。
 						SNew(SBorder)
-						.BorderImage(FAppStyle::Get().GetBrush("ToolPanel.GroupBorder"))
-						.Padding(FMargin(8.0f, 4.0f))
+						.BorderImage(&CGRenderManagerStyle::LightingContextBrush())
+						.Padding(FMargin(10.0f, 6.0f))
 						[
 							SNew(SHorizontalBox)
 							+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 							[
 								SNew(STextBlock)
 								.Text(LOCTEXT("LightingContextShotLabel", "当前小队列"))
-								.Font(MakeCJKFont(8))
-								.ColorAndOpacity(CGRenderManagerStyle::MutedText)
+								.Font(MakeCJKFont(9))
+								.ColorAndOpacity(FSlateColor(CGRenderManagerStyle::ContextLabel))
 							]
 							+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
 							[
 								SNew(STextBlock)
 								.Text_Lambda([this]() { return GetLightingContextShotText(); })
-								.Font(MakeCJKFont(9, FName(TEXT("Bold"))))
-								.ColorAndOpacity(FSlateColor(FLinearColor(0.86f, 0.89f, 0.92f)))
+								.Font(MakeCJKFont(10, FName(TEXT("Bold"))))
+								.ColorAndOpacity(FSlateColor(CGRenderManagerStyle::ContextValue))
 							]
 							+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12.0f, 0.0f, 0.0f, 0.0f)
 							[
 								SNew(STextBlock)
 								.Text(LOCTEXT("LightingContextTemplateLabel", "模板"))
-								.Font(MakeCJKFont(8))
-								.ColorAndOpacity(CGRenderManagerStyle::MutedText)
+								.Font(MakeCJKFont(9))
+								.ColorAndOpacity(FSlateColor(CGRenderManagerStyle::ContextLabel))
 							]
 							+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.0f, 0.0f, 0.0f, 0.0f)
 							[
-								SNew(STextBlock)
-								.Text_Lambda([this]() { return GetLightingContextTemplateText(); })
-								.Font(MakeCJKFont(9))
-								.ColorAndOpacity(FSlateColor(FLinearColor(0.6f, 0.78f, 0.95f)))
+								// 模板徽标：小号青色胶囊，和示意图一致，换模板一眼可见。
+								SNew(SBorder)
+								.BorderImage(&CGRenderManagerStyle::LightingTemplateBadgeBrush())
+								.Padding(FMargin(9.0f, 1.0f, 9.0f, 2.0f))
+								.VAlign(VAlign_Center)
+								[
+									SNew(STextBlock)
+									.Text_Lambda([this]() { return GetLightingContextTemplateText(); })
+									.Font(MakeCJKFont(9))
+									.ColorAndOpacity(FSlateColor(CGRenderManagerStyle::TemplateBadgeText))
+								]
 							]
 						]
 					]
@@ -329,8 +341,8 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 							[
 								SNew(STextBlock)
 								.Text_Lambda([this]() { return GetLightingSceneSummaryText(); })
-								.Font(MakeCJKFont(8))
-								.ColorAndOpacity(FSlateColor(FLinearColor(0.5f, 0.5f, 0.5f)))
+								.Font(MakeCJKFont(9))
+								.ColorAndOpacity(FSlateColor(CGRenderManagerStyle::CardSummary))
 							],
 							SceneEmissiveDetailsView.ToSharedRef(),
 							TEXT("Lighting.Scene"),
