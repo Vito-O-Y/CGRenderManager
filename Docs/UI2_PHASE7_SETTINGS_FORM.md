@@ -54,3 +54,8 @@
 
 - 需求（用户 m11717）：输出目录 / 输出格式 / 输出尺寸 / 文件名组合 / 文件名层级，再各加一层深色卡片分割开。
 - 实现（`OutputSettings/CGOutputSettingsCustomization.cpp::MakeWidget` 末尾）：新增局部 `MakeSubCard` lambda —— `SNew(SBorder).BorderImage(FCGUIStyle::Get().GetBrush("CG.SubCard")).Padding(FMargin(12.0f, 10.0f))`；五行的 `MakeLabeledRow(...)` 各包在一张 `CG.SubCard` 里（`CG.SubCard`：填充 `#1C212B`、圆角 6、描边 1px `#303846`，比外层 `CG.Card` 的 `#222833` 更暗），行与行之间仍保留 `RowGap = 10px` 间距。层级：`CG.Panel`（全局输出设置标题/说明）→ `CG.Card`（整组五行）→ 5 × `CG.SubCard`（每行一张）。
+
+## 2.1.7（记录 #67）— 删除「全局输出设置」说明
+
+- 需求（用户 m11744）：删除「全局输出设置」标题下的说明文字。
+- 实现（`SCGSettingsPage.cpp::MakeOutputSection`）：移除 `OutputSectionDesc`（「统一控制渲染文件的保存位置、格式、命名规则与目录结构。」）的 `STextBlock` 槽；标题槽底部间距由 5 改为 10，与模板区标题保持一致。标题与下方 CG.Card 卡片结构不变。

@@ -180,20 +180,12 @@ TSharedRef<SWidget> SCGMainWindow::MakeOutputSection()
 		.Padding(FMargin(16.0f, 14.0f))
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 5.0f)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 10.0f)
 			[
 				SNew(STextBlock)
 				.Text(LOCTEXT("OutputSectionTitle", "全局输出设置"))
 				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
 				.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
-			]
-			+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)
-			[
-				SNew(STextBlock)
-				.Text(LOCTEXT("OutputSectionDesc", "统一控制渲染文件的保存位置、格式、命名规则与目录结构。"))
-				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-				.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
-				.AutoWrapText(true)
 			]
 			+ SVerticalBox::Slot().AutoHeight()
 			[

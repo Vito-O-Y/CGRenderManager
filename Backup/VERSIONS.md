@@ -3,6 +3,14 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-21 记录 #67 — 删除「全局输出设置」说明（2.1.7）
+
+- 需求（用户 m11744）：全局输出设置的说明删除。
+- 实现（`SCGSettingsPage.cpp::MakeOutputSection`）：删除 `OutputSectionDesc` 的 STextBlock 槽（说明「统一控制渲染文件的保存位置、格式、命名规则与目录结构。」）；标题槽 Padding bottom 5→10。标题与下方 CG.Card→5×CG.SubCard 结构不变。
+- 编译：Succeeded（9.24 s）。DLL 1,890,304 B（2026-12-21 18:53:13），SHA256 `EC7CEB5753CB11746523D932ADA2734DAED8ACCBA59F4D221530781D33E98C89`。
+- 打包（自动升版 2.1.6 → 2.1.7，Version 217）：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，850,922 B（18:53:16），SHA256 `FBFDA70A7ECBB1733FF2B33627615598D135E7DBFED99246770FBB0871E9A59E`，75 项；zip 内 DLL 与本地一致；uplugin VersionName 2.1.7 / Version 217 / Installed=true。
+- 未在编辑器内实机点验；未改 `D:\bug\U100`，未推送 GitHub。
+
 ## 2026-12-21 记录 #66 — 输出设置五行各加一层深色子卡片（2.1.6）
 
 - 需求（用户 m11717）：输出目录 / 输出格式 / 输出尺寸 / 文件名组合 / 文件名层级，再各加一层深色卡片分割开。
