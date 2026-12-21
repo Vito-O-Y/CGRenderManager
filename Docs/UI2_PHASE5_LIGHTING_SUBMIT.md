@@ -59,3 +59,14 @@
 - 编译：Succeeded（16.64 s，4 action）。DLL 1,893,376 B（20:09:58）SHA256 `A73FB3EC266751C69442D2E5D671BE11FA0CD304577A055F560FF25E26D5655C`。
 - 打包（自动升版 2.1.14 → 2.1.15，Version 225）：856,712 B（20:10:07）SHA256 `4EF41FE50C2FD64ECB2576848482963C0D3F920785083F4EA0F86763F814AC4D`，75 项；uplugin VersionName 2.1.15 / Version 225 / Installed=true / EngineVersion 5.6.0-43139311+++UE5+Release-5.6。
 - 未实机点验，未改 U100，未推送。
+
+## 2.1.16（记录 #78）— 提交渲染页：删除操作卡，三个按钮移到「任务清单 / 执行状态」卡标题行右侧
+
+- 需求（用户 m12445）：1) [提交队列] [重试失败] [打开 MRQ 队列] 三个横排按钮移到任务清单卡标题右边；2) [打开 MRQ 队列] 改为 `CG.Button.Primary`；3) 删除整个操作卡。
+- `SCGSubmitPage.cpp::MakeSubmitPage`：
+  - 删除「渲染任务控制台」操作卡（`CG.Card(14,10)`，含 `SubmitWorkspaceTitle` / `SubmitWorkspaceHint` 文字与三个按钮）；两个 LOCTEXT 一并移除。
+  - 「任务清单 / 执行状态」卡标题行改为 `SHorizontalBox`：左侧 `FillWidth(1.0f).VAlign(VAlign_Center)` 标题（`CG.Font.Section`，TextPrimary）；右侧三个 `AutoWidth().VAlign(VAlign_Center).Padding(6,0,0,0)` 按钮：提交队列（`CG.Button.Primary`，渲染中禁用）、重试失败（`CG.Button.Secondary`，渲染中禁用）、打开 MRQ 队列（`CG.Button.Primary`，原 `CG.Button.Quiet`）。工具提示与点击逻辑不变。
+  - 内容槽：`.FillHeight(1.0f).Padding(0.0f, 14.0f, 0.0f, 0.0f)`，页头→任务清单卡之间不再有其他内容。
+- 编译 Succeeded（9.37 s，4 action）。DLL 1,890,816 B（20:21:26）SHA256 `9E8915ECEB4E024C8D6A88C79E7C1E532B83315C1DACF1CDBE5E47EDECE5CE30`。
+- 打包（自动升版 2.1.15 → 2.1.16，Version 226）：856,412 B（20:21:35）SHA256 `33A05DD6413417AB272D37CE8807E660549C5484DB01E6AA1EF334E4E3392FD9`，75 项；uplugin VersionName 2.1.16 / Version 226 / Installed=true / EngineVersion 5.6.0-43139311+++UE5+Release-5.6。
+- 未实机点验，未改 U100，未推送。

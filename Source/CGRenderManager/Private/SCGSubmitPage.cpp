@@ -28,56 +28,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeSubmitPage()
 				LOCTEXT("RenderQueueTitle", "提交渲染"),
 				LOCTEXT("ShortcutHint", "检查镜头与小队列任务，生成原生 MRQ Job 并执行渲染；快捷键 F12"))
 		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 12)
-		[
-			SNew(SBorder)
-			.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
-			.Padding(FMargin(14.0f, 10.0f))
-			[
-				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
-				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight()
-					[
-						SNew(STextBlock).Text(LOCTEXT("SubmitWorkspaceTitle", "渲染任务控制台"))
-						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
-						.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)
-					[
-						SNew(STextBlock).Text(LOCTEXT("SubmitWorkspaceHint", "提交前请确认镜头启用状态、灯光拆解队列及输出目录。"))
-						.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
-					]
-				]
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6, 0, 0, 0)
-				[
-					SNew(SButton)
-					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Primary"))
-					.Text(LOCTEXT("SubmitQueue", "提交队列"))
-					.ToolTipText(LOCTEXT("SubmitQueueTip", "清空 MRQ 队列、按勾选项生成 Job 并开始渲染；渲染进行中不可用"))
-					.IsEnabled_Lambda([this]() { return !IsRenderInProgress(); })
-					.OnClicked(this, &SCGMainWindow::OnGenerateMRQJobs)
-				]
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6, 0, 0, 0)
-				[
-					SNew(SButton)
-					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Secondary"))
-					.Text(LOCTEXT("RetryFailed", "重试失败"))
-					.ToolTipText(LOCTEXT("RetryFailedTip", "只保留失败的 Job 重新渲染；渲染进行中不可用"))
-					.IsEnabled_Lambda([this]() { return !IsRenderInProgress(); })
-					.OnClicked(this, &SCGMainWindow::OnRetryFailedJobs)
-				]
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6, 0, 0, 0)
-				[
-					SNew(SButton)
-					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Quiet"))
-					.Text(LOCTEXT("OpenMovieRenderQueue", "打开 MRQ 队列"))
-					.OnClicked(this, &SCGMainWindow::OnOpenMovieRenderQueue)
-				]
-			]
-		]
-		+ SVerticalBox::Slot().FillHeight(1.0f)
+		+ SVerticalBox::Slot().FillHeight(1.0f).Padding(0.0f, 14.0f, 0.0f, 0.0f)
 		[
 			SNew(SBorder)
 			.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
@@ -86,9 +37,38 @@ TSharedRef<SWidget> SCGMainWindow::MakeSubmitPage()
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
 				[
-					SNew(STextBlock).Text(LOCTEXT("SubmitListTitle", "任务清单 / 执行状态"))
-					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
-					.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+					[
+						SNew(STextBlock).Text(LOCTEXT("SubmitListTitle", "任务清单 / 执行状态"))
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
+						.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6, 0, 0, 0)
+					[
+						SNew(SButton)
+						.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Primary"))
+						.Text(LOCTEXT("SubmitQueue", "提交队列"))
+						.ToolTipText(LOCTEXT("SubmitQueueTip", "清空 MRQ 队列、按勾选项生成 Job 并开始渲染；渲染进行中不可用"))
+						.IsEnabled_Lambda([this]() { return !IsRenderInProgress(); })
+						.OnClicked(this, &SCGMainWindow::OnGenerateMRQJobs)
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6, 0, 0, 0)
+					[
+						SNew(SButton)
+						.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Secondary"))
+						.Text(LOCTEXT("RetryFailed", "重试失败"))
+						.ToolTipText(LOCTEXT("RetryFailedTip", "只保留失败的 Job 重新渲染；渲染进行中不可用"))
+						.IsEnabled_Lambda([this]() { return !IsRenderInProgress(); })
+						.OnClicked(this, &SCGMainWindow::OnRetryFailedJobs)
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6, 0, 0, 0)
+					[
+						SNew(SButton)
+						.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Primary"))
+						.Text(LOCTEXT("OpenMovieRenderQueue", "打开 MRQ 队列"))
+						.OnClicked(this, &SCGMainWindow::OnOpenMovieRenderQueue)
+					]
 				]
 				+ SVerticalBox::Slot().FillHeight(1.0f)
 				[
