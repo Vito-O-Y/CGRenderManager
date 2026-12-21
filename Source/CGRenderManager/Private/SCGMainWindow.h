@@ -133,7 +133,9 @@ private:
 	/** 小队列拖动排序：把 FromIndex 移到 ToIndex 位置（ToIndex 为移除后插入位置）。 */
 	void MoveLightingQueue(int32 FromIndex, int32 ToIndex);
 	FReply OnScanLightingClicked();
-	void ScanSublevelsAndFolders(UWorld* SceneWorld, FCGSmallQueue& Queue, ECGQueueTemplate Template);
+	/** 扫描当前小队列（关卡 + 定序器）并保存、重建详情；bAutoCreateNameRules 只在用户点「扫描关卡/定序器」时为真。 */
+	FReply ScanLightingQueue(bool bAutoCreateNameRules);
+	void ScanSublevelsAndFolders(UWorld* SceneWorld, FCGSmallQueue& Queue, ECGQueueTemplate Template, bool bAutoCreateNameRules);
 
 	/** 定序器扫描的中间状态。 */
 	struct FCGActorScanContext

@@ -17,7 +17,7 @@
 
 #define LOCTEXT_NAMESPACE "SCGMainWindow"
 
-void SCGMainWindow::ScanSublevelsAndFolders(UWorld* SceneWorld, FCGSmallQueue& Queue, ECGQueueTemplate Template)
+void SCGMainWindow::ScanSublevelsAndFolders(UWorld* SceneWorld, FCGSmallQueue& Queue, ECGQueueTemplate Template, bool bAutoCreateNameRules)
 {
 	const bool bAOV = IsAOVTemplate(Template);
 	const bool bID = IsIDTemplate(Template);
@@ -108,6 +108,43 @@ void SCGMainWindow::ScanSublevelsAndFolders(UWorld* SceneWorld, FCGSmallQueue& Q
 	// 按名字归类：名字包含规则文字的灯（ActorLabel 或对象名，不区分大小写）也算进规则指定的灯光层。
 	// 放在第二遍：让全部 _Light 子文件夹层先登记好，规则按已有的层名（大小写不敏感）归并；
 	// 目标层没有任何文件夹成员时（灯全被挂到角色上、已经不在 _Light 文件夹里），用规则把这一层建出来。
+	// 自动归类：用户点「扫描关卡/定序器」时，给每个扫到的普通灯光层补一条「层名 → 归入同名层」规则。
+	// 只按“文件夹扫描到的层”补（不含规则自己建出来的层）；已有同名同去向的规则就跳过；
+	// 改 / 删规则触发的重扫（bAutoCreateNameRules=false）不补，避免删掉的规则被立刻加回来。
+	int32 AutoCreatedRuleCount = 0;
+	if (bAutoCreateNameRules)
+	{
+		TArray<FString> ScannedFolderLayers;
+		LayerParents.GetKeys(ScannedFolderLayers);
+		ScannedFolderLayers.Sort();
+		for (const FString& LayerName : ScannedFolderLayers)
+		{
+			if (LayerName.IsEmpty() || IsReservedLightLayerName(LayerName, Queue.EmissiveChannels))
+			{
+				continue;
+			}
+			const bool bRuleExists = Queue.LightNameRules.ContainsByPredicate([&LayerName](const FCGLightNameRule& Rule)
+			{
+				return Rule.NamePrefix.TrimStartAndEnd().Equals(LayerName, ESearchCase::IgnoreCase)
+					&& Rule.LayerName.TrimStartAndEnd().Equals(LayerName, ESearchCase::IgnoreCase);
+			});
+			if (bRuleExists)
+			{
+				continue;
+			}
+			FCGLightNameRule& NewRule = Queue.LightNameRules.AddDefaulted_GetRef();
+			NewRule.NamePrefix = LayerName;
+			NewRule.LayerName = LayerName;
+			++AutoCreatedRuleCount;
+		}
+		if (AutoCreatedRuleCount > 0)
+		{
+			UE_LOG(LogCGRenderManager, Display,
+				TEXT("[CGRenderManager] 名字归类（灯光层）：扫描到 %d 个灯光层，自动创建 %d 条规则（层名包含 → 归入同名层）。"),
+				ScannedFolderLayers.Num(), AutoCreatedRuleCount);
+		}
+	}
+
 	int32 RuleLayerCount = 0;
 	if (Queue.LightNameRules.Num() > 0)
 	{
@@ -608,6 +645,12 @@ void SCGMainWindow::SyncActorStates(FCGSmallQueue& Queue, ECGQueueTemplate Templ
 
 FReply SCGMainWindow::OnScanLightingClicked()
 {
+	// 用户点「扫描关卡/定序器」：扫到的灯光层自动补进名字归类规则。
+	return ScanLightingQueue(true);
+}
+
+FReply SCGMainWindow::ScanLightingQueue(bool bAutoCreateNameRules)
+{
 	FCGSmallQueue* Queue = GetSelectedQueue();
 	if (!Queue)
 	{
@@ -636,7 +679,7 @@ FReply SCGMainWindow::OnScanLightingClicked()
 	bool bChanged = false;
 	if (SceneWorld)
 	{
-		ScanSublevelsAndFolders(SceneWorld, *Queue, Template);
+		ScanSublevelsAndFolders(SceneWorld, *Queue, Template, bAutoCreateNameRules);
 		bChanged = true;
 	}
 	if (Sequence)
@@ -1337,8 +1380,9 @@ void SCGMainWindow::RefreshAfterLightNameRuleChanged()
 	SaveLighting();
 	if (!Queue->Level.IsNull())
 	{
-		// 立即重扫：按新规则把灯光层建出来 / 更新计数（OnScanLightingClicked 内部会保存并重建详情面板）。
-		OnScanLightingClicked();
+		// 立即重扫：按新规则把灯光层建出来 / 更新计数（ScanLightingQueue 内部会保存并重建详情面板）。
+		// 这里不自动补规则：刚删掉的规则不能被重扫立刻加回来；只有用户再点「扫描关卡/定序器」时才补。
+		ScanLightingQueue(false);
 	}
 	else
 	{
