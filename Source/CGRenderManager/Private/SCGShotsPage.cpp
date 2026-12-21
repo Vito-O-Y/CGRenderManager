@@ -17,41 +17,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotsPage()
 			[
 				MakePageHeader(
 					LOCTEXT("ShotsTitle", "镜头管理"),
-					LOCTEXT("ShotsDesc", "统一管理镜头编号与帧范围，设置将保存在当前项目中。"))
-			]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(12.0f, 2.0f, 0.0f, 0.0f)
-			[
-				SNew(SButton)
-				.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
-				.OnClicked_Lambda([this]()
-				{
-					LoadShots();
-					RebuildShotList();
-					return FReply::Handled();
-				})
-				[
-					SNew(STextBlock)
-					.Text(LOCTEXT("ReloadShotsButton", "重新加载"))
-					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
-					.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
-				]
-			]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(8.0f, 2.0f, 0.0f, 0.0f)
-			[
-				SNew(SButton)
-				.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Primary"))))
-				.OnClicked_Lambda([this]()
-				{
-					FSlateApplication::Get().ClearKeyboardFocus(EFocusCause::Cleared);
-					AddShot();
-					return FReply::Handled();
-				})
-				[
-					SNew(STextBlock)
-					.Text(LOCTEXT("AddShotButton", "+  新增镜头"))
-					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
-					.ColorAndOpacity(FLinearColor::White)
-				]
+					LOCTEXT("ShotsDesc", "统一管理镜头编号与帧范围，设置将保存在当前项目Config中。"))
 			]
 		]
 		+ SVerticalBox::Slot()
@@ -82,6 +48,40 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotsPage()
 							SNew(STextBlock)
 							.Text_Lambda([this]() { return FText::Format(LOCTEXT("ShotCountBadge", "共 {0} 个镜头"), FText::AsNumber(Shots.Num())); })
 							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+							.ColorAndOpacity(FLinearColor::White)
+						]
+					]
+					+ SHorizontalBox::Slot().FillWidth(1.0f).HAlign(HAlign_Right).VAlign(VAlign_Center)
+					[
+						SNew(SButton)
+						.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
+						.OnClicked_Lambda([this]()
+						{
+							LoadShots();
+							RebuildShotList();
+							return FReply::Handled();
+						})
+						[
+							SNew(STextBlock)
+							.Text(LOCTEXT("ReloadShotsButton", "重新加载"))
+							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+							.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+						]
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
+					[
+						SNew(SButton)
+						.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Primary"))))
+						.OnClicked_Lambda([this]()
+						{
+							FSlateApplication::Get().ClearKeyboardFocus(EFocusCause::Cleared);
+							AddShot();
+							return FReply::Handled();
+						})
+						[
+							SNew(STextBlock)
+							.Text(LOCTEXT("AddShotButton", "+  新增镜头"))
+							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
 							.ColorAndOpacity(FLinearColor::White)
 						]
 					]

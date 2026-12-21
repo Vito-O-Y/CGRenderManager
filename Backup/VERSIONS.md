@@ -3,6 +3,14 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-21 记录 #72 — 镜头管理页按钮移到列表标题行（2.1.10）
+
+- 需求（用户 m12057）：按调整后的镜头管理页层级——副标题改为「统一管理镜头编号与帧范围，设置将保存在当前项目Config中。」；页头仅保留 `MakePageHeader`；「重新加载」「+  新增镜头」从页头移到 CG.Panel 的「镜头列表」标题行右侧（蓝色计数胶囊之后）。
+- 实现（`SCGShotsPage.cpp::MakeShotsPage`）：页头 SHorizontalBox 只剩左侧 FillWidth 槽的 MakePageHeader（副标题文案更新）；面板标题行依次为「镜头列表」→ CG.Badge.Info 计数胶囊（Padding 8,1，「共 N 个镜头」Small 白字，随 Shots.Num() 刷新）→ FillWidth(1.0f).HAlign(HAlign_Right) 的「重新加载」Secondary → AutoWidth 左边距 8 的「+  新增镜头」Primary（白字）。按钮行为 / 文字、镜头卡片（CG.Card → CG.SubCard）、空态与数据校验逻辑未改。
+- 编译：Succeeded（7.58 s）。DLL 1,889,792 B（2026-12-21 19:30:22），SHA256 `A37589CAA9ED2E5526679442B554F3A4A0FFA60FBEF2E7EF07A7B2D0386DFA6B`。
+- 打包（自动升版 2.1.9 → 2.1.10，Version 220）：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，852,534 B（19:30:36），SHA256 `19F6A32B726C804BD3F1DB620FCFA0236F9220BCC207086D227125987371C799`，75 项；zip 内 DLL 与本地一致；uplugin VersionName 2.1.10 / Version 220 / Installed=true / EngineVersion 5.6.0-43139311+++UE5+Release-5.6。源 uplugin Installed=false。
+- `Docs/UI2_PHASE3_SHOT_MANAGEMENT.md` 已补记 2.1.10 小节；未在编辑器内实机点验；未改 U100，未推送 GitHub。
+
 ## 2026-12-21 记录 #71 — 回退版本 2.1.9（撤销记录 #70）
 
 - 需求（用户 m12005）：「退回版本 2.1.9」。

@@ -51,3 +51,9 @@ The package was checked for ZIP integrity and source-level structural consistenc
 
 - 需求（用户 m11821）：「共 N 个镜头」的胶囊底色与文字色太接近，文字改为白色，其他页面同步。
 - 实现：`SCGShotsPage.cpp::MakeShotsPage` 的「共 N 个镜头」计数胶囊文字色 `FCGUIStyle::ColorInfo()`（#559CE1）→ `FLinearColor::White`（底色仍为 `CG.Badge.Info`，深蓝 #1A3352）。
+
+## 2.1.10（记录 #72）— 镜头管理页按钮移到列表标题行
+
+- 需求（用户 m12057）：按调整后的镜头管理页层级——副标题改为「统一管理镜头编号与帧范围，设置将保存在当前项目Config中。」；页头仅保留 `MakePageHeader`；「重新加载」「+  新增镜头」从页头移到 `CG.Panel` 的「镜头列表」标题行右侧（蓝色计数胶囊之后）。
+- 实现：`SCGShotsPage.cpp::MakeShotsPage`：页头 `SHorizontalBox` 仅剩左侧 `FillWidth` 的 `MakePageHeader`（副标题更新）；面板标题行依次为「镜头列表」→ 蓝色计数胶囊（`CG.Badge.Info`，「共 N 个镜头」白色 `CG.Font.Small`，Padding 8,1）→ `FillWidth(1.0f).HAlign(HAlign_Right)` 的「重新加载」`CG.Button.Secondary` → `AutoWidth` 左边距 8 的「+  新增镜头」`CG.Button.Primary`（白字）。按钮的加载 / 新增行为、文字与样式不变。
+- 未改：镜头卡片（`CG.Card` → `CG.SubCard`）、空态、数据与校验逻辑。
