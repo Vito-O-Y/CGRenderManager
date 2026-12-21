@@ -1,0 +1,40 @@
+# UI2 阶段 7 — 渲染参数页精简与表单化（2.1.3）
+
+需求来源：用户 m11485。只改界面（`SCGSettingsPage.cpp` / `CGOutputSettingsCustomization.cpp` + `CGRenderManager.Build.cs` 依赖），
+不改 `UCGOutputSettingsObject` / `UCGConfigTemplatesObject` 字段、JSON 存档结构与 MRQ Job 生成逻辑。
+
+## 删除
+
+- 页眉下的两张摘要卡（「配置模板」`Lumen / Path Tracing / AOV / ID`、「输出规则」`输出格式 / 文件命名 / 文件夹层级`）。
+- `WORKSPACE / 配置模板与输出设置` 提示行（`SettingsWorkspaceHint`）；同行的「重新加载设置」按钮移到页眉行最右侧（逻辑不变）。
+- 渲染配置模板区的说明文字（含 `MoviePipelinePrimaryConfig` 的那句 `TemplateSectionDesc`）。
+- 输出设置各段的 `01 / 02 / 03 / 04` 编号与分隔线。
+
+## 文案
+
+- 模板卡标题：`LUMEN` → `Lumen`；`PATH TRACING` → `路径追踪`。`AOV` / `ID` 不变。
+
+## 新排版（全局输出设置）
+
+`FCGOutputSettingsCustomization::MakeWidget` 改为「左标签 + 右控件」两列表单（标签列宽 92，行距 10）：
+
+| 左列标签 | 右列控件 |
+|---|---|
+| 输出目录 | `SEditableTextBox`（`CG.Input.Text`，填满剩余宽度）+「浏览」按钮（`CG.Button.Secondary`） |
+| 输出格式 | EXR / PNG 两个勾选按钮横向排布（二选一，逻辑同前） |
+| 输出尺寸 | 「半尺寸」勾选按钮 |
+| 文件名组合 | 勾选按钮横向排布（`SWrapBox` 自动换行）：镜头号 / 小队列名称 / 大文件夹 / 小文件夹 / 自定义1 + 输入框 / 自定义2 + 输入框 / 分隔符 + 输入框；下方为「示例：…」实时预览（`示例：` 与右列控件左对齐） |
+| 文件名层级 | 勾选按钮横向排布（`SWrapBox`）：镜头号 / 小队列名称 / 大文件夹 / 小文件夹；下方为「示例：…」实时预览 |
+
+- 「浏览」按钮：新增 `DesktopPlatform` 私有依赖；点击调用
+  `IDesktopPlatform::OpenDirectoryDialog(FSlateApplication::Get().FindBestParentWindowHandleForDialogs(nullptr), "选择输出目录", StartDir, ChosenDir)`，
+  起始目录取当前有效输出根目录（不存在则项目目录），选中的绝对路径把 `\` 换成 `/` 写回 `OutputRoot` 并 `NotifyChanged()`（自动保存）。
+  留空仍按 `ResolveOutputRoot` 的默认规则（项目目录 / Render）。
+- 原有 `MakeOutputPathRow` 等面向 `IDetailsView` 的旧行构造代码未删除（仍被 `CustomizeDetails` 引用），本次只替换 `MakeWidget` 路径。
+- 旧的 `MakeLabel` / `MakeSubTitle` / `MakeDivider` 已不再使用（`MakeGroupBorder` 仍被旧行引用而保留）。
+
+## 验证边界
+
+- 本机 UE 5.6 UBT 编译通过（`Test_ProjectsEditor Win64 Development`）。
+- 未在编辑器内实机点验（本环境不启动编辑器）；目录选择框走引擎标准 `IDesktopPlatform::OpenDirectoryDialog`。
+- 改动文件：`SCGSettingsPage.cpp`、`OutputSettings/CGOutputSettingsCustomization.cpp`、`CGRenderManager.Build.cs`、`README.md`、本文件。

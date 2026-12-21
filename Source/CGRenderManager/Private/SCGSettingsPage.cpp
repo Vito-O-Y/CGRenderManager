@@ -71,75 +71,14 @@ TSharedRef<SWidget> SCGMainWindow::MakeRenderSettingsPage()
 		+ SVerticalBox::Slot()
 		.AutoHeight()
 		[
-			MakePageHeader(
-				LOCTEXT("SettingsTitle", "渲染参数"),
-				LOCTEXT("SettingsDesc", "管理渲染配置模板与全局输出规则；每个 MRQ Job 可独立选择配置。"))
-		]
-		+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 14.0f, 0.0f, 12.0f)
-		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1.0f).Padding(0.0f, 0.0f, 8.0f, 0.0f)
+			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Top)
 			[
-				SNew(SBorder)
-				.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
-				.Padding(FMargin(14.0f, 10.0f))
-				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight()
-					[
-						SNew(STextBlock)
-						.Text(LOCTEXT("TemplateSummaryTitle", "配置模板"))
-						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
-						.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 4.0f, 0.0f, 0.0f)
-					[
-						SNew(STextBlock)
-						.Text(LOCTEXT("TemplateSummaryDesc", "Lumen  /  Path Tracing  /  AOV  /  ID"))
-						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-						.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
-					]
-				]
+				MakePageHeader(
+					LOCTEXT("SettingsTitle", "渲染参数"),
+					LOCTEXT("SettingsDesc", "管理渲染配置模板与全局输出规则；每个 MRQ Job 可独立选择配置。"))
 			]
-			+ SHorizontalBox::Slot().FillWidth(1.0f).Padding(8.0f, 0.0f, 0.0f, 0.0f)
-			[
-				SNew(SBorder)
-				.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
-				.Padding(FMargin(14.0f, 10.0f))
-				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight()
-					[
-						SNew(STextBlock)
-						.Text(LOCTEXT("OutputSummaryTitle", "输出规则"))
-						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
-						.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 4.0f, 0.0f, 0.0f)
-					[
-						SNew(STextBlock)
-						.Text(LOCTEXT("OutputSummaryDesc", "输出格式  /  文件命名  /  文件夹层级"))
-						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-						.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
-					]
-				]
-			]
-		]
-		+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 10.0f)
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
-			[
-				SNew(STextBlock)
-				.Text(LOCTEXT("SettingsWorkspaceHint", "WORKSPACE  /  配置模板与输出设置"))
-				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-				.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
-			]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(12.0f, 2.0f, 0.0f, 0.0f)
 			[
 				SNew(SButton)
 				.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
@@ -161,6 +100,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeRenderSettingsPage()
 		]
 		+ SVerticalBox::Slot()
 		.FillHeight(1.0f)
+		.Padding(0.0f, 14.0f, 0.0f, 0.0f)
 		[
 			SNew(SScrollBox)
 			+ SScrollBox::Slot()
@@ -201,20 +141,12 @@ TSharedRef<SWidget> SCGMainWindow::MakeConfigTemplatesSection()
 		.Padding(FMargin(16.0f, 14.0f))
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 5.0f)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 10.0f)
 			[
 				SNew(STextBlock)
 				.Text(LOCTEXT("TemplateSectionTitle", "渲染配置模板"))
 				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
 				.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
-			]
-			+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)
-			[
-				SNew(STextBlock)
-				.Text(LOCTEXT("TemplateSectionDesc", "指定项目中已有的 MoviePipelinePrimaryConfig 资产。插件读取并应用模板，不直接修改源资产。"))
-				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-				.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
-				.AutoWrapText(true)
 			]
 			+ SVerticalBox::Slot().AutoHeight()
 			[
@@ -223,11 +155,11 @@ TSharedRef<SWidget> SCGMainWindow::MakeConfigTemplatesSection()
 				.FillColumn(1, 1.0f)
 				+ SGridPanel::Slot(0, 0).Padding(0.0f, 0.0f, 6.0f, 6.0f)
 				[
-					MakeDarkStudioTemplateCard(TemplatesObject, LOCTEXT("LumenTemplate", "LUMEN"), LOCTEXT("LumenTemplateDesc", "实时全局光照配置"), &UCGConfigTemplatesObject::LumenConfig)
+					MakeDarkStudioTemplateCard(TemplatesObject, LOCTEXT("LumenTemplate", "Lumen"), LOCTEXT("LumenTemplateDesc", "实时全局光照配置"), &UCGConfigTemplatesObject::LumenConfig)
 				]
 				+ SGridPanel::Slot(1, 0).Padding(6.0f, 0.0f, 0.0f, 6.0f)
 				[
-					MakeDarkStudioTemplateCard(TemplatesObject, LOCTEXT("PathTracingTemplate", "PATH TRACING"), LOCTEXT("PathTracingTemplateDesc", "路径追踪渲染配置"), &UCGConfigTemplatesObject::PathTracingConfig)
+					MakeDarkStudioTemplateCard(TemplatesObject, LOCTEXT("PathTracingTemplate", "路径追踪"), LOCTEXT("PathTracingTemplateDesc", "路径追踪渲染配置"), &UCGConfigTemplatesObject::PathTracingConfig)
 				]
 				+ SGridPanel::Slot(0, 1).Padding(0.0f, 6.0f, 6.0f, 0.0f)
 				[

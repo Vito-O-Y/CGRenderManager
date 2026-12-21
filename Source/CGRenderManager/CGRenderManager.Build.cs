@@ -36,7 +36,8 @@ public class CGRenderManager : ModuleRules
                 "MovieRenderPipelineEditor",
                 "MovieRenderPipelineRenderPasses",
                 "HairStrandsCore",
-                "GeometryCache"
+                "GeometryCache",
+                "DesktopPlatform"
             }
         );
     }

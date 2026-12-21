@@ -3,6 +3,18 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-21 记录 #63 — 渲染参数页精简与表单化（2.1.3）
+
+- 需求（用户 m11485）：删除顶部「配置模板 / 输出规则」摘要卡、`WORKSPACE` 提示行、`MoviePipeline` 文字说明、01–04 编号；`LUMEN`→`Lumen`、`PATH TRACING`→`路径追踪`；全局输出设置改为「输出目录：输入 + 浏览；输出格式：横向勾选；输出尺寸：半尺寸；文件名组合：横向勾选 + 示例；文件名层级：横向勾选 + 示例」。
+- 实现（只改界面与依赖，不动数据字段、JSON 存档结构与 Job 生成逻辑）：
+  - `SCGSettingsPage.cpp`：`MakeRenderSettingsPage` 去掉两张摘要卡与 `SettingsWorkspaceHint` 行，「重新加载设置」按钮移到页眉行右侧（点击逻辑不变）；`MakeConfigTemplatesSection` 删除 `TemplateSectionDesc` 说明槽，标题 padding 5→10；模板标题 `LUMEN`→`Lumen`、`PATH TRACING`→`路径追踪`（`AOV`/`ID` 不变）。
+  - `OutputSettings/CGOutputSettingsCustomization.cpp::MakeWidget` 重写为「左标签 + 右控件」两列表单（标签列 92px，行距 10）：**输出目录** = `CG.Input.Text` 输入框 + 新「浏览」按钮（`IDesktopPlatform::OpenDirectoryDialog`，起点为当前输出根目录/项目目录，选中路径把 `\` 换成 `/` 写回 `OutputRoot` 并 `NotifyChanged()` 自动保存；留空仍默认项目目录 / Render）；**输出格式** = EXR / PNG 横向勾选；**输出尺寸** = 半尺寸勾选；**文件名组合** = `SWrapBox` 横向勾选（镜头号 / 小队列名称 / 大文件夹 / 小文件夹 / 自定义1+输入 / 自定义2+输入 / 分隔符+输入），下方为 `示例：…`（`BuildFilePreview`）；**文件名层级** = `SWrapBox` 横向勾选（镜头号 / 小队列名称 / 大文件夹 / 小文件夹），下方为 `示例：…`（`BuildFolderPreview`）；`示例：` 落在右列并与之左对齐。删除 01/02/03/04 标题与分隔线；`示例：` 的双语字面量不变，预览构建逻辑未动；面向 `IDetailsView` 的旧行构建代码保留未删。
+  - `CGRenderManager.Build.cs`：私有依赖新增 `DesktopPlatform`；`CGOutputSettingsCustomization.cpp` 新增 `DesktopPlatformModule.h` / `IDesktopPlatform.h` / `Framework/Application/SlateApplication.h` 引用。
+  - `README.md` 第二节重写为新布局；新增 `Docs/UI2_PHASE7_SETTINGS_FORM.md`。
+- 编译：`Build.bat Test_ProjectsEditor Win64 Development -Project=...Test_Projects.uproject -WaitMutex -NoHotReloadFromIDE`，Build.cs 变更触发 makefile 重建，5 action，`Result: Succeeded`（总 10.21 s）。DLL `UnrealEditor-CGRenderManager.dll` 1,890,816 B（2026-12-21 18:24:22），SHA256 `BA9E86A533E247220CA52CB057EC08FDD1A385829EC8F04309BCA6F59BD79EFF`。
+- 打包（自动升版 2.1.2 → 2.1.3，Version 213）：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，850,127 B（18:24:51），SHA256 `371EED88EF39891B5F21F137B426A01377AA5D3DF480D1D268FB3A866CFC03C5`，75 项；zip 内 DLL 哈希与本地一致；uplugin VersionName 2.1.3 / Version 213 / Installed=true / EngineVersion 5.6.0-43139311+++UE5+Release-5.6；源码树 uplugin 同步为 2.1.3。
+- 未在编辑器内实机点验（本环境不启动编辑器）；未改 `D:\bug\U100`，未推送 GitHub。
+
 ## 2026-12-21 记录 #62 — 修复灯光拆解页勾选框未勾选时不可见
 
 - 现象（用户 m11400）：灯光拆解页面的勾选框，未勾选的时候都消失不见（勾选时可见）。

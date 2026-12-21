@@ -10,6 +10,10 @@
 #include "Misc/Paths.h"
 #include "Templates/Function.h"
 
+#include "DesktopPlatformModule.h"
+#include "IDesktopPlatform.h"
+#include "Framework/Application/SlateApplication.h"
+
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Input/SCheckBox.h"
 #include "Widgets/Input/SEditableTextBox.h"
@@ -398,142 +402,186 @@ namespace
 TSharedRef<SWidget> FCGOutputSettingsCustomization::MakeWidget(UCGOutputSettingsObject* SettingsObject)
 {
 	const FOutputObjPtr WeakObj(SettingsObject);
-	auto MakeLabel = [](const FText& Text)
+
+	// 左列标签固定宽度，右列控件统一从同一条竖线开始（「示例：」也落在右列下面）。
+	const float LabelWidth = 92.0f;
+	const float RowGap = 10.0f;
+
+	auto MakeRowLabel = [](const FText& Text)
 	{
 		return SNew(STextBlock)
 			.Text(Text)
 			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
 			.ColorAndOpacity(FCGUIStyle::ColorTextSecondary());
 	};
-	auto MakeSubTitle = [](const FText& Text)
+
+	auto MakeLabeledRow = [LabelWidth](const FText& Label, TSharedRef<SWidget> Content, bool bAlignTop) -> TSharedRef<SWidget>
 	{
-		return SNew(STextBlock)
-			.Text(Text)
-			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
-			.ColorAndOpacity(FCGUIStyle::ColorTextPrimary());
-	};
-	auto MakeDivider = []() -> TSharedRef<SWidget>
-	{
-		return SNew(SBox)
-			.HeightOverride(1.0f)
+		return SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot()
+			.AutoWidth()
+			.VAlign(bAlignTop ? VAlign_Top : VAlign_Center)
+			.Padding(bAlignTop ? FMargin(0.0f, 2.0f, 14.0f, 0.0f) : FMargin(0.0f, 0.0f, 14.0f, 0.0f))
 			[
-				SNew(SBorder).BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
+				SNew(SBox)
+				.WidthOverride(LabelWidth)
+				[
+					SNew(STextBlock)
+					.Text(Label)
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+					.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+				]
+			]
+			+ SHorizontalBox::Slot()
+			.FillWidth(1.0f)
+			.VAlign(bAlignTop ? VAlign_Top : VAlign_Center)
+			[
+				Content
 			];
 	};
 
-	return SNew(SVerticalBox)
-		// 01 / 输出目录
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 7.0f)
-		[
-			MakeSubTitle(NSLOCTEXT("CGOutputSettings", "DSOutputPathTitle", "01  /  输出目录"))
-		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 14.0f)
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1.0f)
-			[
-				SNew(SEditableTextBox)
-				.Style(&FCGUIStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>(FName(TEXT("CG.Input.Text"))))
-				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
-				.Text_Lambda([WeakObj]() { return FText::FromString(WeakObj.IsValid() ? WeakObj->OutputRoot : FString()); })
-				.HintText(NSLOCTEXT("CGOutputSettings", "OutputPathHint", "留空时默认使用项目目录 / Render"))
-				.OnTextCommitted_Lambda([WeakObj](const FText& Text, ETextCommit::Type)
+	auto MakeBrowseButton = [WeakObj]() -> TSharedRef<SWidget>
+	{
+		return SNew(SButton)
+			.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
+			.OnClicked_Lambda([WeakObj]()
+			{
+				if (UCGOutputSettingsObject* Obj = WeakObj.Get())
 				{
-					if (UCGOutputSettingsObject* Obj = WeakObj.Get())
+					if (IDesktopPlatform* DesktopPlatform = FDesktopPlatformModule::Get())
 					{
-						Obj->OutputRoot = Text.ToString().TrimStartAndEnd();
-						Obj->NotifyChanged();
+						FString StartDir = ResolveOutputRoot(Obj);
+						if (!FPaths::DirectoryExists(StartDir))
+						{
+							StartDir = FPaths::ProjectDir();
+						}
+						const void* ParentWindowHandle = FSlateApplication::Get().FindBestParentWindowHandleForDialogs(nullptr);
+						FString ChosenDir;
+						if (DesktopPlatform->OpenDirectoryDialog(ParentWindowHandle, TEXT("选择输出目录"), StartDir, ChosenDir) && !ChosenDir.IsEmpty())
+						{
+							Obj->OutputRoot = ChosenDir.Replace(TEXT("\\"), TEXT("/"));
+							Obj->NotifyChanged();
+						}
 					}
-				})
+				}
+				return FReply::Handled();
+			})
+			[
+				SNew(STextBlock)
+				.Text(NSLOCTEXT("CGOutputSettings", "BrowseOutputPath", "浏览"))
+				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+				.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+			];
+	};
+
+	// 输出目录：输入控件 + 浏览控件
+	auto OutputPathRow = SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+		[
+			SNew(SEditableTextBox)
+			.Style(&FCGUIStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>(FName(TEXT("CG.Input.Text"))))
+			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+			.Text_Lambda([WeakObj]() { return FText::FromString(WeakObj.IsValid() ? WeakObj->OutputRoot : FString()); })
+			.HintText(NSLOCTEXT("CGOutputSettings", "OutputPathHint", "留空时默认使用项目目录 / Render"))
+			.OnTextCommitted_Lambda([WeakObj](const FText& Text, ETextCommit::Type)
+			{
+				if (UCGOutputSettingsObject* Obj = WeakObj.Get())
+				{
+					Obj->OutputRoot = Text.ToString().TrimStartAndEnd();
+					Obj->NotifyChanged();
+				}
+			})
+		]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
+		[
+			MakeBrowseButton()
+		];
+
+	// 输出格式：勾选按钮横向排布
+	auto OutputFormatRow = SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 22.0f, 0.0f)
+		[ MakeFormatCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "FormatEXR", "EXR"), true) ]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+		[ MakeFormatCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "FormatPNG", "PNG"), false) ];
+
+	// 输出尺寸：半尺寸
+	auto OutputSizeRow = SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+		[ MakeCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "SizeHalf", "半尺寸"), &UCGOutputSettingsObject::bHalfResolution) ];
+
+	// 文件名组合：勾选按钮横向排布（可换行），下方缩进对齐的「示例：」
+	auto FileNameColumn = SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SWrapBox)
+			+ SWrapBox::Slot().Padding(0.0f, 0.0f, 18.0f, 8.0f)
+			[ MakeNameCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "NameShot", "镜头号"), &UCGOutputSettingsObject::bNameShotNumber, TEXT("ShotNumber")) ]
+			+ SWrapBox::Slot().Padding(0.0f, 0.0f, 18.0f, 8.0f)
+			[ MakeNameCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "NameQueue", "小队列名称"), &UCGOutputSettingsObject::bNameQueueName, TEXT("QueueName")) ]
+			+ SWrapBox::Slot().Padding(0.0f, 0.0f, 18.0f, 8.0f)
+			[ MakeNameCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "NameBig", "大文件夹"), &UCGOutputSettingsObject::bNameBigFolder, TEXT("BigFolder")) ]
+			+ SWrapBox::Slot().Padding(0.0f, 0.0f, 18.0f, 8.0f)
+			[ MakeNameCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "NameSmall", "小文件夹"), &UCGOutputSettingsObject::bNameSmallFolder, TEXT("SmallFolder")) ]
+			+ SWrapBox::Slot().Padding(0.0f, 0.0f, 18.0f, 8.0f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 8.0f, 0.0f)
+				[ MakeNameCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "NameCustom1", "自定义1"), &UCGOutputSettingsObject::bCustomName1, TEXT("Custom1")) ]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[ MakeCustomTextField(WeakObj, &UCGOutputSettingsObject::CustomName1, &UCGOutputSettingsObject::bCustomName1) ]
 			]
-		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)
-		[
-			MakeDivider()
-		]
-		// 02 / 输出格式与尺寸
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 8.0f)
-		[
-			MakeSubTitle(NSLOCTEXT("CGOutputSettings", "DSOutputFormatTitle", "02  /  输出格式与尺寸"))
-		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 14.0f)
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 22.0f, 0.0f)
-			[ MakeFormatCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "FormatEXR", "EXR"), true) ]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 28.0f, 0.0f)
-			[ MakeFormatCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "FormatPNG", "PNG"), false) ]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 12.0f, 0.0f)
-			[ MakeLabel(NSLOCTEXT("CGOutputSettings", "SizeInlineLabel", "输出尺寸")) ]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-			[ MakeCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "SizeHalf", "半尺寸"), &UCGOutputSettingsObject::bHalfResolution) ]
-		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)
-		[
-			MakeDivider()
-		]
-		// 03 / 文件名组合
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 8.0f)
-		[
-			MakeSubTitle(NSLOCTEXT("CGOutputSettings", "DSNamingTitle", "03  /  文件名组合"))
-		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 14.0f)
-		[
-			MakeGroupBorder(
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()
-				[
-					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 10.0f, 0.0f)
-					[ MakeLabel(NSLOCTEXT("CGOutputSettings", "SeparatorLabel", "分隔符")) ]
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-					[ MakeSeparatorField(WeakObj) ]
-				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 12.0f, 0.0f, 0.0f)
-				[
-					SNew(SWrapBox)
-					+ SWrapBox::Slot().Padding(0.0f, 0.0f, 18.0f, 8.0f)[ MakeNameCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "NameShot", "镜头号"), &UCGOutputSettingsObject::bNameShotNumber, TEXT("ShotNumber")) ]
-					+ SWrapBox::Slot().Padding(0.0f, 0.0f, 18.0f, 8.0f)[ MakeNameCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "NameQueue", "小队列名称"), &UCGOutputSettingsObject::bNameQueueName, TEXT("QueueName")) ]
-					+ SWrapBox::Slot().Padding(0.0f, 0.0f, 18.0f, 8.0f)[ MakeNameCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "NameBig", "大文件夹"), &UCGOutputSettingsObject::bNameBigFolder, TEXT("BigFolder")) ]
-					+ SWrapBox::Slot().Padding(0.0f, 0.0f, 0.0f, 8.0f)[ MakeNameCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "NameSmall", "小文件夹"), &UCGOutputSettingsObject::bNameSmallFolder, TEXT("SmallFolder")) ]
-				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 4.0f, 0.0f, 0.0f)
-				[
-					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 8.0f, 0.0f)[ MakeNameCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "NameCustom1", "自定义1"), &UCGOutputSettingsObject::bCustomName1, TEXT("Custom1")) ]
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 24.0f, 0.0f)[ MakeCustomTextField(WeakObj, &UCGOutputSettingsObject::CustomName1, &UCGOutputSettingsObject::bCustomName1) ]
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 8.0f, 0.0f)[ MakeNameCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "NameCustom2", "自定义2"), &UCGOutputSettingsObject::bCustomName2, TEXT("Custom2")) ]
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ MakeCustomTextField(WeakObj, &UCGOutputSettingsObject::CustomName2, &UCGOutputSettingsObject::bCustomName2) ]
-				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 12.0f, 0.0f, 0.0f)
-				[ MakePreviewText([WeakObj]() { return BuildFilePreview(WeakObj.Get()); }) ]
-			)
-		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)
-		[
-			MakeDivider()
-		]
-		// 04 / 文件夹层级
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 8.0f)
-		[
-			MakeSubTitle(NSLOCTEXT("CGOutputSettings", "DSFolderTitle", "04  /  文件夹层级"))
+			+ SWrapBox::Slot().Padding(0.0f, 0.0f, 18.0f, 8.0f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 8.0f, 0.0f)
+				[ MakeNameCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "NameCustom2", "自定义2"), &UCGOutputSettingsObject::bCustomName2, TEXT("Custom2")) ]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[ MakeCustomTextField(WeakObj, &UCGOutputSettingsObject::CustomName2, &UCGOutputSettingsObject::bCustomName2) ]
+			]
+			+ SWrapBox::Slot().Padding(0.0f, 0.0f, 0.0f, 8.0f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 6.0f, 0.0f)
+				[ MakeRowLabel(NSLOCTEXT("CGOutputSettings", "SeparatorLabel", "分隔符")) ]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[ MakeSeparatorField(WeakObj) ]
+			]
 		]
 		+ SVerticalBox::Slot().AutoHeight()
 		[
-			MakeGroupBorder(
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()
-				[
-					SNew(SWrapBox)
-					+ SWrapBox::Slot().Padding(0.0f, 0.0f, 18.0f, 8.0f)[ MakeCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "FolderShot", "镜头号"), &UCGOutputSettingsObject::bFolderShotNumber) ]
-					+ SWrapBox::Slot().Padding(0.0f, 0.0f, 18.0f, 8.0f)[ MakeCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "FolderQueue", "小队列名称"), &UCGOutputSettingsObject::bFolderQueueName) ]
-					+ SWrapBox::Slot().Padding(0.0f, 0.0f, 18.0f, 8.0f)[ MakeCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "FolderBig", "大文件夹"), &UCGOutputSettingsObject::bFolderBigFolder) ]
-					+ SWrapBox::Slot().Padding(0.0f, 0.0f, 0.0f, 8.0f)[ MakeCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "FolderSmall", "小文件夹"), &UCGOutputSettingsObject::bFolderSmallFolder) ]
-				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 8.0f, 0.0f, 0.0f)
-				[ MakePreviewText([WeakObj]() { return BuildFolderPreview(WeakObj.Get()); }) ]
-			)
+			MakePreviewText([WeakObj]() { return BuildFilePreview(WeakObj.Get()); })
 		];
+
+	// 文件名层级：勾选按钮横向排布，下方缩进对齐的「示例：」
+	auto FileNameLayerColumn = SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SWrapBox)
+			+ SWrapBox::Slot().Padding(0.0f, 0.0f, 18.0f, 8.0f)
+			[ MakeCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "FolderShot", "镜头号"), &UCGOutputSettingsObject::bFolderShotNumber) ]
+			+ SWrapBox::Slot().Padding(0.0f, 0.0f, 18.0f, 8.0f)
+			[ MakeCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "FolderQueue", "小队列名称"), &UCGOutputSettingsObject::bFolderQueueName) ]
+			+ SWrapBox::Slot().Padding(0.0f, 0.0f, 18.0f, 8.0f)
+			[ MakeCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "FolderBig", "大文件夹"), &UCGOutputSettingsObject::bFolderBigFolder) ]
+			+ SWrapBox::Slot().Padding(0.0f, 0.0f, 0.0f, 8.0f)
+			[ MakeCheck(WeakObj, NSLOCTEXT("CGOutputSettings", "FolderSmall", "小文件夹"), &UCGOutputSettingsObject::bFolderSmallFolder) ]
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			MakePreviewText([WeakObj]() { return BuildFolderPreview(WeakObj.Get()); })
+		];
+
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, RowGap)
+		[ MakeLabeledRow(NSLOCTEXT("CGOutputSettings", "OutputPathLabelNew", "输出目录"), OutputPathRow, false) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, RowGap)
+		[ MakeLabeledRow(NSLOCTEXT("CGOutputSettings", "OutputFormatLabelNew", "输出格式"), OutputFormatRow, false) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, RowGap)
+		[ MakeLabeledRow(NSLOCTEXT("CGOutputSettings", "OutputSizeLabelNew", "输出尺寸"), OutputSizeRow, false) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, RowGap)
+		[ MakeLabeledRow(NSLOCTEXT("CGOutputSettings", "FileNameLabelNew", "文件名组合"), FileNameColumn, true) ]
+		+ SVerticalBox::Slot().AutoHeight()
+		[ MakeLabeledRow(NSLOCTEXT("CGOutputSettings", "FileNameLayerLabelNew", "文件名层级"), FileNameLayerColumn, true) ];
 }
 
 TSharedRef<IDetailCustomization> FCGOutputSettingsCustomization::MakeInstance()
