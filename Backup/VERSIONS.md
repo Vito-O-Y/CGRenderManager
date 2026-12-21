@@ -3,72 +3,18 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
-## 2026-12-21 记录 #58 — 公共皮肤套用到渲染参数 / 灯光改名 / 提交渲染三页
+## 2026-12-21 记录 #59 — 所有 UI 回退到版本 1.0.11
 
-- 需求（用户 m10802「继续渲染参数 / 灯光改名 / 提交渲染这三页」）。纯界面样式层：不改存档格式、校验、保存与提交流程。
-- 公共皮肤（`Source\CGRenderManager\Private\CGRenderManagerStyle.h`）：新增链接色 `LinkText`（`#6FB1E8`，提交渲染页输出目录链接用）。其余沿用记录 #56 的色板 / 工厂 / 按钮 / 输入框 / 下拉样式。
-- 渲染参数（`Private\SCGSettingsPage.cpp`）：「重新加载」改深灰次按钮；去掉外层 `SBorder`，页面改 `SScrollBox → RenderSettingsRoot`；`MakeConfigTemplatesSection`、`MakeOutputSection` 改为 `MakeCard` 圆角卡片（标题行：标题 12 Bold CardTitle + `MakeTagPill`（「4 个资产」/「全局」）+ 摘要 8 CardSummary AutoWrap），原 `TemplatesDetailsView` / `OutputDetailsView` 分别嵌在卡片里。
-- 灯光改名（`Private\SCGLightRenamePage.cpp`）：「扫描场景灯光」= 次按钮，「一键改名」= 蓝色主按钮；「命名组合」细节面板与下方列表外层改 `MakeCard` 卡片并加标题行 / 摘要；空态两处灰字改 CardSummary；「共 N 个文件夹 / N 个 Actor」改 `MakeCounterPill` + `MakeTagPill`；大 / 小文件夹分组改卡片内可展开子卡（`&SubCardBrush()` / `&CardBrush()`，字号、内边距相应调整）；树形列表放进卡片内 `SScrollBox`。扫描与改名逻辑未动。
-- 提交渲染（`Private\SCGSubmitPage.cpp`）：标题 `PageTitle`、提示 `CardSummary`；「提交队列」= PrimaryButtonStyle，「重试失败」「打开影片渲染队列」= SecondaryButtonStyle；页面主体改 `SScrollBox → SubmitList`（可滚动）。`RebuildSubmitList` 改卡片式：没有镜头时显示空态提示卡片（「还没有镜头。请先在「镜头管理」里新增镜头，再到「灯光拆解」里配置灯光层。」）；每个镜头一张 `MakeCard`，标题行 = 镜头号（11 Bold CardTitle）+ 模板数（TagPill）+ Job 数（CounterPill）+ 右侧输出目录链接（`LinkText`，悬停提示「在资源管理器中打开：…」，点击仍为建目录并 `ExploreFolder`）；每个 Job 一行 `MakeSubCard`（左灯光层名、右状态文字 Bold，颜色沿用 Row.Color）；`SubmitStatusTexts` 映射与 `RefreshSubmitStatuses` 每 0.5 秒刷新逻辑不变。
-- 文档：`README.md` 版本行 → 2.0.3；「界面」公共皮肤套用进度改为「五页均已套用」并补 `LinkText`；「二、渲染参数」「灯光改名」「四、提交渲染」各新增界面说明。
-- 版本：2.0.2 → 2.0.3（打包脚本默认 +1，`Version` 202 → 203）。
-- 编译：`Build.bat Test_ProjectsEditor Win64 Development ... -NoHotReloadFromIDE` 成功（10 action，20.14 秒）。DLL 1,731,584 B（2026-12-21 14:26:10），SHA256 `9255CF7670437173B8EE429DBCAD9634763F339905FA257A9ED7FEFE8ED31CB9`。
-- 发布包：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，773,926 B（2026-12-21 14:26:26），SHA256 `BEC5A634CF8BE758B3C58997B6156AE907007728AB5D656C98532448ADAE2143`；60 项，包内 DLL 与本地一致（SHA256 同上），`uplugin` VersionName=2.0.3 / Version=203 / Installed=true / EngineVersion=5.6.0-43139311+++UE5+Release-5.6。
-- 备注：未改动 `D:\bug\U100`；未触碰 GitHub（只做本地提交）；未在编辑器中实际打开查看（界面效果待用户在编辑器确认）。`IDetailsView`（配置模板 / 输出细节 / 命名组合细节）内部仍是引擎原生样式，只换了外层卡片与标题。
-
-## 2026-12-21 记录 #57 — 版本号升级到 2.0.2
-
-- 需求（用户 m10778「版本升级到 2.0.2」）。
-- `CGRenderManager.uplugin`：`VersionName` 1.0.14 → **2.0.2**，整数 `Version` 114 → **202**（面板左下角读取 `VersionName`）。源 uplugin 的 `Installed` 仍为 false（打包时只在发布包副本里写 true）。
-- `README.md`「版本」行改为 `2.0.2`，并注明本次打包用 `-NoBump` 保持 2.0.2。
-- 打包：`PackagePrecompiled.ps1 -OutputZip D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip -NoBump`（版本号不自动 +1）。
-- 发布包：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，762,038 B（2026-12-21 14:20:06），SHA256 `95A46BBE78CE47A9E0FCC36F925F9CDEF64487F516F04699B951E3628CEA92D4`；60 项，包内 `uplugin` VersionName=2.0.2 / Version=202 / Installed=true / EngineVersion=5.6.0-43139311+++UE5+Release-5.6；包内 DLL 未变（1,705,984 B，SHA256 `C833D0166934C9219046DA10EA96BB72115E141970E51F0C7BC9FF986A89F3BA`，即记录 #56 的构建）。
-- 备注：本次只改版本号与文档，**没有代码改动、没有重新编译**；未改动 `D:\bug\U100`；未触碰 GitHub（只做本地提交）；未在编辑器中实际打开查看（面板左下角显示 2.0.2 待用户确认）。
-
-## 2026-12-21 记录 #56 — 公共皮肤 CGRenderManagerStyle 补齐，镜头管理页第一页套用
-
-- 需求（用户 m10656「把 CGRenderManagerStyle 补成一套公共皮肤（卡片 / 胶囊工厂 + 按钮样式 + 输入框 / 下拉样式 + 字面色），再逐页套用，从镜头管理页面开始」）。纯界面样式，不动存档格式、校验与提交流程。
-- 公共皮肤（`Source\CGRenderManager\Private\CGRenderManagerStyle.h`）：
-  - 字面色：`FieldLabel`、`InputBackground` / `InputOutline` / `InputHoverOutline` / `InputFocusedOutline` / `InputText` / `InputFocusText` / `InputReadOnlyBackground` / `InputReadOnlyOutline` / `InputReadOnlyText`、`ButtonPrimaryFill/Hover/Pressed/Outline/Text`、`ButtonSecondary*`、`ButtonDanger*`、`ButtonDisabledFill/Outline/Text`。`MakeCJKFont(字号, 字重)` 前移为公共函数。
-  - 通用 Brush 别名：`CardBrush`、`SubCardBrush`、`CounterPillBrush`、`TagPillBrush`、`ContextBarBrush`、`TemplateBadgeBrush`、`HelpBadgeBrush`（转发原 `Lighting*` 静态圆角笔刷，旧调用不受影响）。
-  - 卡片 / 胶囊工厂：`MakeCard(Content, Padding=12,10)`、`MakeSubCard(Content, Padding=10,8)`、`MakePill(Text, Brush, TextColor, FontSize=8)`、`MakeCounterPill(Text)`、`MakeTagPill(Text)`、`MakeTemplatePill(Text)`（`TAttribute<FText>` 实时文字）。
-  - 按钮样式：`MakeRoundedButtonStyle(Fill, HoverFill, PressedFill, Outline, Foreground)`（四态 3px 圆角底图 + 1px 描边 + Normal/Pressed Foreground + NormalPadding(12,4) / PressedPadding(12,5,12,3)）；`PrimaryButtonStyle()`、`SecondaryButtonStyle()`、`DangerButtonStyle()`、`ComboBoxFieldButtonStyle()`。
-  - 输入框 / 下拉：`InputStyle()`（`FEditableTextBoxStyle`，四态圆角底图、Padding 8,4、字号 9）；`ComboBoxSkinStyle()`（拷贝引擎 `ComboBox` 样式，按钮部分换为输入框配色，ContentPadding(8,3)）。
-- 镜头管理页（`Private\SCGShotsPage.cpp`）：`MakeShotsPage` 左栏改 `MakeCard`，标题行「镜头列表」+「共 N 条」计数胶囊（`ShotCountPill`），空态文案颜色改 CardSummary；「新增镜头」= 蓝色主按钮、「重新加载」= 次按钮；`MakeShotFrameModeButton` 选中态用 `PrimaryButtonStyle`、未选 `SecondaryButtonStyle`（删掉旧的 ButtonColorAndOpacity），三个按钮的 Text/OnClicked 不变；`MakeShotHeaderRow` 镜头名改 MakeCJKFont(12, Bold) + CardTitle，删除改 `DangerButtonStyle`；`MakeShotRow` 改 `MakeSubCard(..., 10,8)`；编号 / 起止帧 / 关键帧的标签加 MakeCJKFont(8)+FieldLabel，`SEditableTextBox` 加 `.Style(&InputStyle())`。校验、保存、备份、渲染提交逻辑均未改。
-- 页面标题组件（`Private\SCGMainWindow.cpp::MakePageHeader`）：标题改用 `PageTitle`，描述文字改用 `CardSummary`（全插件页面共用，所以仅颜色统一变化）。
-- 文档：README「界面」新增「公共皮肤（`CGRenderManagerStyle.h`）」说明（含套用进度）；「一、镜头管理」新增「界面（公共皮肤第一页）」条目。
-- 版本：1.0.13 → 1.0.14（Version 114，打包脚本自增）。
-- 编译：`Build.bat Test_ProjectsEditor Win64 Development ... -NoHotReloadFromIDE` 成功（10 action，20.23 秒）。DLL 1,705,984 B（2026-12-21 14:15:37），SHA256 `C833D0166934C9219046DA10EA96BB72115E141970E51F0C7BC9FF986A89F3BA`。
-- 发布包：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，762,014 B（2026-12-21 14:16:39），SHA256 `1F254B0FE8AC1B728E5A566811B701EAD3B35B8FFD08E716F74259A5DEC7FFC6`；60 项，包内 DLL 与本地一致（SHA256 同上），`uplugin` VersionName=1.0.14 / Version=114 / Installed=true / EngineVersion=5.6.0-43139311+++UE5+Release-5.6。
-- 备注：未改动 `D:\bug\U100`；未触碰 GitHub（只做本地提交）；未在编辑器中实际打开查看（界面效果待用户在编辑器确认）。其余页面（渲染参数 / 灯光改名 / 提交渲染）仍是默认样式，待后续逐页套用。
-
-## 2026-12-21 记录 #55 — 灯光拆解面板按方案 A 示意图补齐样式层（配色 / 圆角卡片 / 勾选 chip / 徽标）
-
-- 需求（用户 m10413「按方案 A 的图继续把这层样式补上」）：#54 只做了重排与收拢，本记录把界面按 `ui_mockups\planA` 示意图做视觉上色（纯界面样式层，不动存档格式、折叠默认值、提交渲染逻辑）。
-- 样式（`Source\CGRenderManager\Private\CGRenderManagerStyle.h`）：新增 `HexColor`（sRGB→线性）与方案 A 调色板：卡片底 #23262A / 描边 #3A4047，标题 #E2E6EA、摘要 #8D969F、正文 #CDD3D9，蓝色计数胶囊底 #1C2A38 / 描边 #2C435B / 字 #8FB3D9，灰色胶囊 #2A3036 / #3D454E / #9AA5B0，上下文条 #1A1D20 / #31363C，模板徽标 #173F45 / #2A6A74 / #9FE6EF，未选 chip #181B1F / #6A727B，已选 chip #2B7FD4 / #4B98E6、字 #F2F6FA。新增静态 `FSlateRoundedBoxBrush`：`LightingCardBrush` / `LightingSubCardBrush` / `LightingCounterBrush` / `LightingPillBrush` / `LightingContextBrush` / `LightingTemplateBadgeBrush` / `LightingHelpBrush`（圆角 3~9、1px 描边）；新增 `LightingChipStyle()` 自定义 `FCheckBoxStyle`（`ESlateCheckBoxType::ToggleButton`：未选 / 悬停 / 按下、已选 / 悬停 / 按下、Undetermined 九张圆角底图，Padding(8,4,10,4)）。
-- 头文件：`SCGUIIncludes.h` 增 `Widgets/Layout/SUniformGridPanel.h`；`SCGMainWindow.h` 增 `MakeLightingPillText(TAttribute<FText>, const FSlateBrush*, const FLinearColor&)`。
-- 面板（`SCGLightingScanAndDetail.cpp`）：`MakeLightingAreaTitle` 用 CardTitle；新增 `MakeLightingPillText`（圆角胶囊），`MakeLightingCounterText` 委托它；`MakeLightingHelpIcon` 改为 17×17 `SBox` 内圆形描边 `SBorder` +「?」；`MakeLightingAreaWithHeader` 改用 `LightingCardBrush` 圆角卡片，HeaderPadding(10,7,10,6)、Padding(10,2,10,10)；`MakeLightingToggleRow` 改为 ToggleButton 型 `SCheckBox` chip（选中时显示「√」、文字与颜色随状态切换，保存回调不变）；角色区计数右对齐（FillWidth SSpacer），搜索/批量/角色行内缩进改为卡片内边距，角色名字号 9 + CardText；关卡开关与灯光层开关（及 Color 下展开的子文件夹）的勾选项改为 `SUniformGridPanel` 4 列等宽 chip 网格，Color 子卡用 `LightingSubCardBrush`；灯光层标题顺序为「灯光层开关」+「?」+ 空白 + 计数胶囊；名字归类子卡改 `LightingSubCardBrush`、标题 10 Bold CardTitle、计数改灰色胶囊、「归入」灰字、输入框/下拉字号 9。
-- 页面（`SCGLightingPage.cpp`）：「灯光拆解」标题 `MakeCJKFont(15, Bold)` + PageTitle；上下文条改 `LightingContextBrush`、Padding(10,6)，标签 ContextLabel、当前小队列值 10 Bold ContextValue、模板值改为 `LightingTemplateBadgeBrush` 青色胶囊 + TemplateBadgeText；场景与自发光标题摘要字号 9 + CardSummary。
-- 与示意图的差异：Slate 没有 CSS 阴影/渐变，用 1px 描边近似；勾号用字体字符「√」而非 SVG；「添加规则」按 #53 的要求仍紧跟「名字归类规则」「N 条」之后（示意图中在标题行尾）。
-- 文档：`README.md` 三、灯光拆解「右栏排布（方案 A）」后新增「方案 A 样式层」说明。
-- 编译：`Build.bat Test_ProjectsEditor Win64 Development ... -NoHotReloadFromIDE` 成功（11 action，21.41 秒）。DLL 1,677,824 B（2026-12-21 13:43:00），SHA256 `BF1C02F206CB204B7C5E69A56E51C7D9E6A67C84C110D8F42CBA7BABCF9E12E0`。
-- 发布包：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，751,458 B（2026-12-21 13:43:38），SHA256 `B616C1D1686F1251E77E848AECDE6D9FF5388B9C2CE816C064700DFF6CB2C216`；60 项，包内 DLL 与本地一致，`uplugin` VersionName=1.0.13 / Version=113 / Installed=true / EngineVersion=5.6.0-43139311+++UE5+Release-5.6。
-- 备注：未改动 `D:\bug\U100`；未触碰 GitHub（只做本地提交）；未在编辑器中实际打开查看（界面效果待用户在编辑器确认）。
-
-## 2026-12-21 记录 #54 — 灯光拆解界面按方案 A 重排（只重排 + 收拢）
-
-- 需求（用户 m10206「按照方案 A 修改」）：按 `ui_mockups/planA` 示意图调整右栏：单列重排、场景与自发光/角色可见性默认折叠、标题行计数、说明文字收进「?」悬停提示、名字归类规则并入灯光层开关卡片。只改界面，不动 LightingData / UIState 存档格式和提交渲染逻辑。
-- 改动（`SCGMainWindow.h`、`SCGLightingScanAndDetail.cpp`、`SCGLightingPage.cpp`、`CGEditorHelpers.h`）：
-  - 新增 `MakeLightingAreaWithHeader(HeaderContent, Body, StateKey, bDefaultExpanded)`（`SExpandableArea` + `HeaderContent`，展开箭头仍由扩展区绘制）及 `MakeLightingAreaTitle` / `MakeLightingCounterText`（TAttribute<FText> 实时计数）/ `MakeLightingHelpIcon`（SBorder "?" + ToolTipText）；`MakeLightingArea` 增加 `bDefaultExpanded=true` 并委托给新函数。
-  - 右栏（`MakeLightingPage`）：标题行下先加**上下文条**（「当前小队列 Shot · Queue」「模板 Lumen/路径追踪/AOV/ID」，`GetLightingContextShotText` / `GetLightingContextTemplateText`，Text_Lambda 实时取）；其下 `Lighting.Scene` 可展开区「场景与自发光」（默认折叠）包住原 `SceneEmissiveDetailsView`，标题行摘要「关卡 X · 定序器 Y · 自发光通道 N」（`GetLightingSceneSummaryText`，AOV/ID 不带通道数）；删掉原直接放 DetailsView 的槽。`CGEditorHelpers.h` 新增 `GetQueueTemplateDisplayName`，小队列列表模板文字与上下文条共用。
-  - `RebuildLightingDetail` 改为单列：关卡开关 → 灯光层开关 → 角色可见性（去掉 65/35 SHorizontalBox、去掉场景与自发光单独区域与底部名字归类区）。
-  - 标题（各模板统一，不再带 AOV/ID 后缀）：`关卡开关`、`灯光层开关`、`角色可见性`，各自 HeaderContent = 标题 + 计数（已开 N / M、已开 N / M、显示 N / 共 M）+ 灯光层标题后的「?」。`MakeLightingActorArea` 默认折叠（`bDefaultExpanded=false`），计数 lambda 读 `LightingActorRowsActors` + `LightingActorSearch`；`RebuildLightingActorRows` 里原来右对齐的「显示 N / 共 M」删除（移入标题行）。
-  - 灯光层：删除常驻 4 行说明，原文改由 `?` 的 ToolTipText 显示（AOV/ID 为原单行说明）；循环结束后在卡片底部追加 `MakeLightingNameRuleArea(*Queue)`（Padding 8,8,0,0，仅 Lumen/路径追踪）。
-  - 名字归类区：标题「名字归类规则」+ 计数「%d 条」（Text_Lambda）+ 「添加规则」按钮（仍紧跟在标题/计数后、同样默认 SButton）；原 2 行说明从 RuleBody 删除，改挂标题 STextBlock 的 ToolTipText；`Lighting.NameRules` 展开键不变。
-- 文档：README 三、灯光拆解 补充「右栏排布（方案 A）」与标题/计数/折叠/? 提示说明（并更正名字归类规则的位置与标题）。
-- 编译：`Build.bat Test_ProjectsEditor Win64 Development ... -NoHotReloadFromIDE` 成功（4 action，14.92 秒；首次因改模板下拉一行漏一个 `]` 报 C2059 已修）。DLL 1,632,256 B（2026-12-21 13:22:30），SHA256 `44106F62FCE2AD90D73F9C74E6B17E980A50B116EC46B90EA4CFF7A6E1A76EFA`。
-- 发布包：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，732,280 B，SHA256 `38AFB2F4BFD956CDCA6C9B227C9EDBCF8C2E739CC962D1B706B72EF3D82C1600`；60 项，包内 DLL 与源一致，`uplugin` VersionName=1.0.12 / Version=112 / Installed=true / EngineVersion=5.6.0-43139311+++UE5+Release-5.6。
-- 备注：未改动 `D:\bug\U100`；未触碰 GitHub；未在编辑器中实际点击验证（界面效果由用户下次打开编辑器确认）。
+- 需求（用户 m10882「现在的UI不好看，所有UI退回版本 1.0.11」）。
+- 回退：撤销记录 #54–#58 的全部界面改动（用 `git revert --no-commit 274098d..HEAD`），源码树恢复到 1.0.11（提交 `274098d`）的内容：
+  - 灯光拆解页回到方案 A 之前的原三栏排布（没有单列重排 / 折叠收拢 / 标题计数 / 「?」悬停说明 / 卡片 / 胶囊 / chip）；
+  - 镜头管理、渲染参数、灯光改名、提交渲染回到 1.0.11 的界面；
+  - `Source\CGRenderManager\Private\CGRenderManagerStyle.h` 回到 1.0.11 版本（只剩原色板 + `MakeCJKFont`，公共皮肤扩展撤销）；`SCGMainWindow.h/.cpp`、`CGEditorHelpers.h`、`SCGUIIncludes.h` 中 #54–#58 增加的界面辅助代码一并移除；
+  - `README.md` 随回退回到 1.0.11 文案（#54–#58 的界面说明一并撤销）。
+- 版本：2.0.3 → 1.0.11（`VersionName` 1.0.11，`Version` 111）；打包使用 `-NoBump` 保持 1.0.11。
+- 编译：`Build.bat Test_ProjectsEditor Win64 Development ... -NoHotReloadFromIDE` 成功（19 action，20.12 秒）。DLL 1,606,656 B（2026-12-21 14:40:32），SHA256 `55F53A97520DB251699737CD9AC0F022D43240298C9044D1806F9D94CBFE38AD`。
+- 发布包：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（`-NoBump`），722,304 B（2026-12-21 14:40:42），SHA256 `8E2025D76F72A3AC37F9F7F8469DB259D4315417F4666719E09DB14472B64F87`；60 项，包内 DLL 与本地一致（SHA256 同上），`uplugin` VersionName=1.0.11 / Version=111 / Installed=true / EngineVersion=5.6.0-43139311+++UE5+Release-5.6。
+- 备注：未改动 `D:\bug\U100`；只做本地提交，未触碰 GitHub；未在编辑器里实际打开确认（需替换 DLL 后重启编辑器）。#54–#58 的版本记录已随这次回退从本文件撤销，仅保留本条目说明。
 
 ## 2026-12-21 记录 #53 — 「添加规则」按钮移到标题行尾，大小与四态按钮一致
 

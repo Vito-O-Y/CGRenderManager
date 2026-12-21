@@ -169,40 +169,6 @@ private:
 	int32 SourceIndex = 0;
 };
 
-FText SCGMainWindow::GetLightingContextShotText()
-{
-	const FCGSmallQueue* Queue = GetSelectedQueue();
-	if (!Queue)
-	{
-		return LOCTEXT("LightingContextNoQueue", "未选择小队列");
-	}
-	const FString ShotNumber = (Shots.IsValidIndex(LightingShotIndex) && Shots[LightingShotIndex].IsValid()) ? Shots[LightingShotIndex]->ShotNumber : FString();
-	const FString QueueName = Queue->QueueName.IsEmpty() ? FString(TEXT("未命名小队列")) : Queue->QueueName;
-	return FText::FromString(FString::Printf(TEXT("%s · %s"), *ShotNumber, *QueueName));
-}
-
-FText SCGMainWindow::GetLightingContextTemplateText()
-{
-	const FCGSmallQueue* Queue = GetSelectedQueue();
-	return FText::FromString(Queue ? GetQueueTemplateDisplayName(Queue->Template) : FString(TEXT("—")));
-}
-
-FText SCGMainWindow::GetLightingSceneSummaryText()
-{
-	const FCGSmallQueue* Queue = GetSelectedQueue();
-	if (!Queue)
-	{
-		return LOCTEXT("LightingSceneNoQueue", "请选择小队列");
-	}
-	const FString LevelName = Queue->Level.IsNull() ? FString(TEXT("未设置")) : Queue->Level.ToSoftObjectPath().GetAssetName();
-	const FString SequenceName = Queue->Sequence.IsNull() ? FString(TEXT("未设置")) : Queue->Sequence.ToSoftObjectPath().GetAssetName();
-	if (IsSeparateDataTemplate(Queue->Template))
-	{
-		return FText::FromString(FString::Printf(TEXT("关卡 %s · 定序器 %s"), *LevelName, *SequenceName));
-	}
-	return FText::FromString(FString::Printf(TEXT("关卡 %s · 定序器 %s · 自发光通道 %d"), *LevelName, *SequenceName, Queue->EmissiveChannels.Num()));
-}
-
 TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 {
 	return SNew(SVerticalBox)
@@ -276,78 +242,12 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 					[
 						SNew(SHorizontalBox)
 						+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
-						[
-							SNew(STextBlock)
-							.Text(LOCTEXT("LightingDetailTitle", "灯光拆解"))
-							.Font(MakeCJKFont(15, FName(TEXT("Bold"))))
-							.ColorAndOpacity(FSlateColor(CGRenderManagerStyle::PageTitle))
-						]
+						[ SNew(STextBlock).Text(LOCTEXT("LightingDetailTitle", "灯光拆解")).Font(FAppStyle::Get().GetFontStyle("Heading.Small")) ]
 						+ SHorizontalBox::Slot().AutoWidth()
 						[ SNew(SButton).Text(LOCTEXT("ScanLighting", "扫描关卡/定序器")).OnClicked(this, &SCGMainWindow::OnScanLightingClicked) ]
 					]
 					+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
-					[
-						// 上下文条：当前在配哪个镜头、哪个小队列、什么模板，不用回头找左栏。
-						SNew(SBorder)
-						.BorderImage(&CGRenderManagerStyle::LightingContextBrush())
-						.Padding(FMargin(10.0f, 6.0f))
-						[
-							SNew(SHorizontalBox)
-							+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-							[
-								SNew(STextBlock)
-								.Text(LOCTEXT("LightingContextShotLabel", "当前小队列"))
-								.Font(MakeCJKFont(9))
-								.ColorAndOpacity(FSlateColor(CGRenderManagerStyle::ContextLabel))
-							]
-							+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
-							[
-								SNew(STextBlock)
-								.Text_Lambda([this]() { return GetLightingContextShotText(); })
-								.Font(MakeCJKFont(10, FName(TEXT("Bold"))))
-								.ColorAndOpacity(FSlateColor(CGRenderManagerStyle::ContextValue))
-							]
-							+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12.0f, 0.0f, 0.0f, 0.0f)
-							[
-								SNew(STextBlock)
-								.Text(LOCTEXT("LightingContextTemplateLabel", "模板"))
-								.Font(MakeCJKFont(9))
-								.ColorAndOpacity(FSlateColor(CGRenderManagerStyle::ContextLabel))
-							]
-							+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.0f, 0.0f, 0.0f, 0.0f)
-							[
-								// 模板徽标：小号青色胶囊，和示意图一致，换模板一眼可见。
-								SNew(SBorder)
-								.BorderImage(&CGRenderManagerStyle::LightingTemplateBadgeBrush())
-								.Padding(FMargin(9.0f, 1.0f, 9.0f, 2.0f))
-								.VAlign(VAlign_Center)
-								[
-									SNew(STextBlock)
-									.Text_Lambda([this]() { return GetLightingContextTemplateText(); })
-									.Font(MakeCJKFont(9))
-									.ColorAndOpacity(FSlateColor(CGRenderManagerStyle::TemplateBadgeText))
-								]
-							]
-						]
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
-					[
-						// 场景与自发光：默认折叠，标题行保留一行摘要（关卡 · 定序器 · 通道数）。
-						MakeLightingAreaWithHeader(
-							SNew(SHorizontalBox)
-							+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-							[ MakeLightingAreaTitle(LOCTEXT("SceneEmissiveAreaTitle", "场景与自发光")) ]
-							+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center).Padding(10.0f, 0.0f, 0.0f, 0.0f)
-							[
-								SNew(STextBlock)
-								.Text_Lambda([this]() { return GetLightingSceneSummaryText(); })
-								.Font(MakeCJKFont(9))
-								.ColorAndOpacity(FSlateColor(CGRenderManagerStyle::CardSummary))
-							],
-							SceneEmissiveDetailsView.ToSharedRef(),
-							TEXT("Lighting.Scene"),
-							false)
-					]
+					[ SceneEmissiveDetailsView.ToSharedRef() ]
 					+ SVerticalBox::Slot().FillHeight(1.0f)
 					[
 						SNew(SScrollBox)
@@ -537,7 +437,7 @@ void SCGMainWindow::RebuildLightingQueueList()
 							}
 						}
 					})
-					[ SNew(STextBlock).Text_Lambda([this, ShotNumber, Index]() { const TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber); const ECGQueueTemplate T = (Q && Q->IsValidIndex(Index)) ? (*Q)[Index].Template : ECGQueueTemplate::Lumen; return FText::FromString(GetQueueTemplateDisplayName(T)); }) ] ]
+					[ SNew(STextBlock).Text_Lambda([this, ShotNumber, Index]() { const TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber); const ECGQueueTemplate T = (Q && Q->IsValidIndex(Index)) ? (*Q)[Index].Template : ECGQueueTemplate::Lumen; return FText::FromString(T == ECGQueueTemplate::PathTracing ? TEXT("路径追踪") : T == ECGQueueTemplate::AOV ? TEXT("AOV") : T == ECGQueueTemplate::ID ? TEXT("ID") : TEXT("Lumen")); }) ] ]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)
 				[ SNew(SButton).Text(LOCTEXT("CopyQueue", "复制")).ToolTipText(LOCTEXT("CopyQueueTip", "复制当前小队列的全部设置，紧跟在它后面生成一条新的小队列。"))
 					.OnClicked_Lambda([this, Index]() { return OnCopyLightingQueueClicked(Index); }) ]
