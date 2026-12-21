@@ -957,7 +957,7 @@ namespace
 				SNew(STextBlock)
 				.Text(MoveTemp(Text))
 				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-				.ColorAndOpacity(FCGUIStyle::ColorInfo())
+				.ColorAndOpacity(FLinearColor::White)
 			];
 	}
 }

@@ -3,6 +3,14 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-21 记录 #69 — 计数胶囊文字颜色改为白色（2.1.9）
+
+- 需求（用户 m11821）：`[共 N 个镜头]` 胶囊卡色与字色太接近，文字换成白色，其他页面同步。
+- 实现：`SCGShotsPage.cpp::MakeShotsPage` 的计数胶囊文字色 `FCGUIStyle::ColorInfo()` → `FLinearColor::White`；`SCGLightingScanAndDetail.cpp` 的 `MakeLightingCountBadge`（角色可见性「显示 N / 共 M」、文件夹「已开 N / M」、名字规则「N 条」、关卡「已开 N / M」）同样改为 `FLinearColor::White`。底色均保持 `CG.Badge.Info`（#1A3352）不变。
+- 编译：Succeeded（16.62 s）。DLL 1,889,280 B（2026-12-21 19:02:53），SHA256 `47EBB486146D761154A678820BBF5B5A0258D367BF9F037A6DE33BA27A6DFC33`。
+- 打包（自动升版 2.1.8 → 2.1.9，Version 219）：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，851,571 B（19:02:57），SHA256 `C538F738807BD9FE7B773E4C5BF20D6694C2D5FDA57866B2CB923A1254E89EEB`，75 项；zip 内 DLL 与本地一致；uplugin VersionName 2.1.9 / Version 219 / Installed=true。
+- Docs（UI2_PHASE3、UI2_PHASE6）已补记；未在编辑器内实机点验；未改 U100，未推送 GitHub。
+
 ## 2026-12-21 记录 #68 — 镜头管理页排布层级（2.1.8）
 
 - 需求（用户 m11767）：「镜头管理页面的 UI 排布层级」。

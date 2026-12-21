@@ -26,3 +26,8 @@
 ## 验证边界
 - 已通过 UE 5.6 UBT 编译（`Test_ProjectsEditor Win64 Development`，12 action，15.71 s）并打包 2.1.1 预编译包。
 - 未在编辑器里实际打开面板逐项点验；若某处间距 / 对比度不理想，下轮按截图微调。
+
+## 2.1.9（记录 #69）— 计数胶囊文字改为白色（同步）
+
+- 需求（用户 m11821）：计数胶囊底色与文字色太接近，文字改白，其他页面同步。
+- 实现：`SCGLightingScanAndDetail.cpp` 匿名命名空间的 `MakeLightingCountBadge`（所有灯光拆解页计数胶囊的唯一工厂：「显示 N / 共 M」「已开 N / M」「N 条」「已开 N / M」子关卡）文字色 `FCGUIStyle::ColorInfo()` → `FLinearColor::White`；底色仍为 `CG.Badge.Info`。

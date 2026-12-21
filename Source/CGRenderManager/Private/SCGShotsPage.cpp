@@ -82,7 +82,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotsPage()
 							SNew(STextBlock)
 							.Text_Lambda([this]() { return FText::Format(LOCTEXT("ShotCountBadge", "共 {0} 个镜头"), FText::AsNumber(Shots.Num())); })
 							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-							.ColorAndOpacity(FCGUIStyle::ColorInfo())
+							.ColorAndOpacity(FLinearColor::White)
 						]
 					]
 				]

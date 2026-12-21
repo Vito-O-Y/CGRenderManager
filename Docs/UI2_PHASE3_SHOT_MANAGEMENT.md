@@ -46,3 +46,8 @@ The package was checked for ZIP integrity and source-level structural consistenc
 - 外层仍为 `CG.Panel`（Padding 16,14）：标题行（镜头列表 + 计数胶囊）→ `SScrollBox` → `ShotListBox`。
 - `MakeShotRow`：外层 `CG.Card`（Padding 14,12）内，头部行（镜头编号徽标 / 帧设置模式三个按钮 / 删除）保持原样；下方参数字段（镜头编号 / 起始帧 / 结束帧 / 关键帧，`MakeShotFieldsRow`）整体包进一张深色 `CG.SubCard`（`#1C212B`、圆角 6、1px 描边 `#303846`，Padding 12,10），头部与子卡间距 10。
 - 空状态卡片、`ShotListBox` 节点名、全部交互与数据逻辑（编号校验/改号迁移、帧校验、关键帧、删除级联等）未改。
+
+## 2.1.9（记录 #69）— 计数胶囊文字改为白色
+
+- 需求（用户 m11821）：「共 N 个镜头」的胶囊底色与文字色太接近，文字改为白色，其他页面同步。
+- 实现：`SCGShotsPage.cpp::MakeShotsPage` 的「共 N 个镜头」计数胶囊文字色 `FCGUIStyle::ColorInfo()`（#559CE1）→ `FLinearColor::White`（底色仍为 `CG.Badge.Info`，深蓝 #1A3352）。
