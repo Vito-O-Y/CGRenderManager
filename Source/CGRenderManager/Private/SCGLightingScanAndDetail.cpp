@@ -1195,7 +1195,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 	RuleBody->AddSlot().AutoHeight().Padding(10.0f, 2.0f)
 	[
 		SNew(STextBlock)
-		.Text(LOCTEXT("LightNameRuleHint", "名字以指定前缀开头的灯（点光 / 聚光 / 矩形光 / 平行光 / 天光）也算进目标灯光层——就算它挂在角色上、不在该层的 _Light 文件夹里。前缀同时比对 ActorLabel 与对象名，不区分大小写；同一盏灯可以被多条规则归入多个层。规则改动后会自动重扫灯光层。"))
+		.Text(LOCTEXT("LightNameRuleHint", "1、名字中含有“规则”的灯光（点光 / 聚光 / 面光 / 平行光 / 天光）算进灯光层（规则为名字前缀，按开头匹配、不区分大小写，同时比对 ActorLabel 与对象名）；\n2、同一个灯可以被归入多个灯光层。"))
 		.Font(MakeCJKFont(8))
 		.ColorAndOpacity(FSlateColor(FLinearColor(0.5f, 0.5f, 0.5f)))
 		.AutoWrapText(true)

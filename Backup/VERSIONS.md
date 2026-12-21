@@ -3,6 +3,15 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-21 记录 #49 — 名字归类（灯光层）说明文字改为两条
+
+- 需求（用户 m09844）：名字归类（灯光层）说明文字改为：1、名字中含有“规则”的灯光（点光 / 聚光 / 面光 / 平行光 / 天光）算进灯光层；2、同一个灯可以被归入多个灯光层。
+- 修改（`SCGLightingScanAndDetail.cpp` `MakeLightingNameRuleArea` 的 `LightNameRuleHint`）：改为两行 `1、名字中含有“规则”的灯光（点光 / 聚光 / 面光 / 平行光 / 天光）算进灯光层（规则为名字前缀，按开头匹配、不区分大小写，同时比对 ActorLabel 与对象名）；\n2、同一个灯可以被归入多个灯光层。`
+- 说明：匹配逻辑未改（仍为名字前缀开头匹配 `StartsWith`）；文字里的“面光”对应 `ALight` 的矩形光（RectLight）。
+- 版本：1.0.6 → 1.0.7（Version 107，打包脚本自增）。
+- 编译：`Build.bat Test_ProjectsEditor Win64 Development` 成功（4 action，18.18 秒）；DLL 1,601,024 B（2026-12-21 12:41:21），SHA256 `F66559A445E83516E6A1A51807478466DA5E918DF96764B14F849080D20E2F10`。
+- 发布包：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，719,379 B（2026-12-21 12:41:29），SHA256 `238B8212EB8985B5F2DCA2940D88485B54E39AC4303405B021433AFDE1B1BDE0`；60 项，包内 DLL 哈希一致，`uplugin` VersionName=1.0.7 / Version=107 / Installed=true。
+
 ## 2026-12-18 记录 #48 — 名字归类规则：按名字前缀把灯算进指定灯光层
 
 - 需求（用户 m09509 / m09510）：按「名字里带某个前缀的灯也算进某层」的逻辑添加匹配规则。
