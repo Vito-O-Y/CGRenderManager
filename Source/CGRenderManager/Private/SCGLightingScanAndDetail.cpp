@@ -888,18 +888,53 @@ SCGMainWindow::FCGLightingDetailView SCGMainWindow::ResolveLightingDetailView(FC
 	return View;
 }
 
-TSharedRef<SWidget> SCGMainWindow::MakeLightingArea(const FText& Title, TSharedRef<SWidget> Body, const FString& StateKey)
+TSharedRef<SWidget> SCGMainWindow::MakeLightingAreaTitle(const FText& Title) const
+{
+	return SNew(STextBlock)
+		.Text(Title)
+		.Font(MakeCJKFont(12, FName(TEXT("Bold"))));
+}
+
+TSharedRef<SWidget> SCGMainWindow::MakeLightingCounterText(TAttribute<FText> Text) const
+{
+	return SNew(STextBlock)
+		.Text(Text)
+		.Font(MakeCJKFont(8))
+		.ColorAndOpacity(FSlateColor(FLinearColor(0.55f, 0.68f, 0.8f)));
+}
+
+TSharedRef<SWidget> SCGMainWindow::MakeLightingHelpIcon(const FText& Tooltip) const
+{
+	return SNew(SBorder)
+		.BorderImage(FAppStyle::Get().GetBrush("ToolPanel.GroupBorder"))
+		.Padding(FMargin(4.0f, 0.0f))
+		.ToolTipText(Tooltip)
+		[
+			SNew(STextBlock)
+			.Text(LOCTEXT("LightingHelpGlyph", "?"))
+			.Font(MakeCJKFont(8, FName(TEXT("Bold"))))
+			.ColorAndOpacity(FSlateColor(FLinearColor(0.62f, 0.68f, 0.74f)))
+		];
+}
+
+TSharedRef<SWidget> SCGMainWindow::MakeLightingAreaWithHeader(TSharedRef<SWidget> HeaderContent, TSharedRef<SWidget> Body, const FString& StateKey, bool bDefaultExpanded)
 {
 	return SNew(SExpandableArea)
-		.InitiallyCollapsed(!CGUIState::IsLightingAreaExpanded(StateKey))
+		.InitiallyCollapsed(!CGUIState::IsLightingAreaExpanded(StateKey, bDefaultExpanded))
 		.OnAreaExpansionChanged_Lambda([StateKey](bool bExpanded) { CGUIState::SetLightingAreaExpanded(StateKey, bExpanded); })
-		.AreaTitle(Title)
 		.AreaTitleFont(MakeCJKFont(12, FName(TEXT("Bold"))))
 		.HeaderPadding(FMargin(8.0f, 4.0f))
 		.Padding(FMargin(4.0f))
 		.BorderImage(FAppStyle::Get().GetBrush("ToolPanel.GroupBorder"))
+		.HeaderContent()
+		[ HeaderContent ]
 		.BodyContent()
 		[ Body ];
+}
+
+TSharedRef<SWidget> SCGMainWindow::MakeLightingArea(const FText& Title, TSharedRef<SWidget> Body, const FString& StateKey, bool bDefaultExpanded)
+{
+	return MakeLightingAreaWithHeader(MakeLightingAreaTitle(Title), Body, StateKey, bDefaultExpanded);
 }
 
 TSharedRef<SWidget> SCGMainWindow::MakeLightingToggleRow(const FString& Label, bool* Value)
@@ -1031,11 +1066,34 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingActorArea(const FCGLightingDetail
 
 	RebuildLightingActorRows();
 
-	const FText ActorAreaTitle = View.bAOV
-		? LOCTEXT("ActorAreaAOV", "角色可见性（AOV）")
-		: (View.bID ? LOCTEXT("ActorAreaID", "角色可见性（ID）") : LOCTEXT("ActorArea", "角色可见性"));
 	const FString ActorAreaKey = View.bAOV ? TEXT("Lighting.ActorAOV") : (View.bID ? TEXT("Lighting.ActorID") : TEXT("Lighting.Actor"));
-	return MakeLightingArea(ActorAreaTitle, ActorAreaBody, ActorAreaKey);
+	// 标题行直接显示「显示 N / 共 M」，折叠时也能看到；角色区默认折叠（不覆盖已保存的展开状态）。
+	return MakeLightingAreaWithHeader(
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+		[ MakeLightingAreaTitle(LOCTEXT("ActorArea", "角色可见性")) ]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10.0f, 0.0f, 0.0f, 0.0f)
+		[
+			MakeLightingCounterText(TAttribute<FText>::CreateLambda([this]()
+			{
+				int32 VisibleCount = 0;
+				const int32 TotalCount = LightingActorRowsActors ? LightingActorRowsActors->Num() : 0;
+				if (LightingActorRowsActors)
+				{
+					for (const FCGActorState& Actor : *LightingActorRowsActors)
+					{
+						if (ActorMatchesSearch(Actor, LightingActorSearch))
+						{
+							++VisibleCount;
+						}
+					}
+				}
+				return FText::FromString(FString::Printf(TEXT("显示 %d / 共 %d"), VisibleCount, TotalCount));
+			}))
+		],
+		ActorAreaBody,
+		ActorAreaKey,
+		false);
 }
 
 void SCGMainWindow::RebuildLightingActorRows()
@@ -1086,13 +1144,6 @@ void SCGMainWindow::RebuildLightingActorRows()
 		[ MakeBulkButton(LOCTEXT("AllHidden", "全部隐藏"), LOCTEXT("AllHiddenTip", "把当前列表（含搜索结果）里的角色全部设为完全隐藏；若已全部为完全隐藏则按钮高亮。"), ECGActorVisibility::Hidden) ]
 		+ SHorizontalBox::Slot().AutoWidth()
 		[ MakeBulkButton(LOCTEXT("AllHoldout", "全部坚持"), LOCTEXT("AllHoldoutTip", "把当前列表（含搜索结果）里的角色全部设为坚持（Holdout）；若已全部为坚持则按钮高亮。"), ECGActorVisibility::Holdout) ]
-		+ SHorizontalBox::Slot().FillWidth(1.0f).HAlign(HAlign_Right).VAlign(VAlign_Center)
-		[
-			SNew(STextBlock)
-			.Text(FText::FromString(FString::Printf(TEXT("显示 %d / 共 %d"), VisibleIndices.Num(), Actors.Num())))
-			.Font(MakeCJKFont(8))
-			.ColorAndOpacity(FSlateColor(FLinearColor(0.5f, 0.5f, 0.5f)))
-		]
 	];
 
 	for (const int32 Index : VisibleIndices)
@@ -1156,19 +1207,13 @@ TSharedRef<SWidget> SCGMainWindow::MakeActorStateButton(int32 ActorIndex, ECGAct
 TSharedRef<SWidget> SCGMainWindow::MakeLightingFolderArea(const FCGLightingDetailView& View)
 {
 	TArray<FCGLightFolderState>* FoldersPtr = View.Folders;
+	// 说明文字收进标题旁的「?」悬停提示，不再常驻占位。
+	const FText FolderHintText = View.bAOV
+		? LOCTEXT("FolderHintAOV", "AOV 模板单独配置，不扫描 _Light 子文件夹；每勾选一个层就渲染一个独立 Job。")
+		: (View.bID
+			? LOCTEXT("FolderHintID", "ID 模板单独配置，不扫描 _Light 子文件夹；每勾选一个层就渲染一个独立 Job。")
+			: LOCTEXT("FolderHint", "1、只检测 _Light 结尾的大文件夹（大文件夹下必须拥有子文件夹）。\n2、子文件夹不限命名；子文件夹下没有 Actor 时不显示，也不参与渲染。\n3、Color层（启用后默认渲染 _Light 下全部子文件夹）\n4、EmissiveAll层（启用后保留全部自发光通道，渲染时去掉 _Light 下全部子文件夹）"));
 	TSharedRef<SVerticalBox> FolderBody = SNew(SVerticalBox);
-	FolderBody->AddSlot().AutoHeight().Padding(10.0f, 2.0f)
-	[
-		SNew(STextBlock)
-		.Text(View.bAOV
-			? LOCTEXT("FolderHintAOV", "AOV 模板单独配置，不扫描 _Light 子文件夹；每勾选一个层就渲染一个独立 Job。")
-			: (View.bID
-				? LOCTEXT("FolderHintID", "ID 模板单独配置，不扫描 _Light 子文件夹；每勾选一个层就渲染一个独立 Job。")
-				: LOCTEXT("FolderHint", "1、只检测 _Light 结尾的大文件夹（大文件夹下必须拥有子文件夹）。\n2、子文件夹不限命名；子文件夹下没有 Actor 时不显示，也不参与渲染。\n3、Color层（启用后默认渲染 _Light 下全部子文件夹）\n4、EmissiveAll层（启用后保留全部自发光通道，渲染时去掉 _Light 下全部子文件夹）")))
-		.Font(MakeCJKFont(8))
-		.ColorAndOpacity(FSlateColor(FLinearColor(0.5f, 0.5f, 0.5f)))
-		.AutoWrapText(true)
-	];
 	for (int32 Index = 0; Index < FoldersPtr->Num(); ++Index)
 	{
 		FCGLightFolderState& Folder = (*FoldersPtr)[Index];
@@ -1213,11 +1258,51 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingFolderArea(const FCGLightingDetai
 		}
 	}
 
-	const FText FolderAreaTitle = View.bAOV
-		? LOCTEXT("FolderAreaAOV", "文件夹开关（AOV）")
-		: (View.bID ? LOCTEXT("FolderAreaID", "文件夹开关（ID）") : LOCTEXT("FolderArea", "文件夹开关（灯光层）"));
+	// 名字归类规则本来就是「哪些灯算哪一层」的归属规则，并进灯光层开关卡片里（只对 Lumen / 路径追踪模板）。
+	if (!View.bAOV && !View.bID)
+	{
+		if (FCGSmallQueue* Queue = GetSelectedQueue())
+		{
+			FolderBody->AddSlot().AutoHeight().Padding(8.0f, 8.0f, 0.0f, 0.0f)
+			[
+				MakeLightingNameRuleArea(*Queue)
+			];
+		}
+	}
+
 	const FString FolderAreaKey = View.bAOV ? TEXT("Lighting.FolderAOV") : (View.bID ? TEXT("Lighting.FolderID") : TEXT("Lighting.Folder"));
-	return MakeLightingArea(FolderAreaTitle, FolderBody, FolderAreaKey);
+	return MakeLightingAreaWithHeader(
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+		[ MakeLightingAreaTitle(LOCTEXT("FolderArea", "灯光层开关")) ]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10.0f, 0.0f, 0.0f, 0.0f)
+		[
+			MakeLightingCounterText(TAttribute<FText>::CreateLambda([View]()
+			{
+				int32 EnabledCount = 0;
+				int32 TotalCount = 0;
+				if (View.Folders)
+				{
+					for (const FCGLightFolderState& Folder : *View.Folders)
+					{
+						if (Folder.ActorCount == 0)
+						{
+							continue;
+						}
+						++TotalCount;
+						if (Folder.bEnabled)
+						{
+							++EnabledCount;
+						}
+					}
+				}
+				return FText::FromString(FString::Printf(TEXT("已开 %d / %d"), EnabledCount, TotalCount));
+			}))
+		]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(4.0f, 0.0f, 0.0f, 0.0f)
+		[ MakeLightingHelpIcon(FolderHintText) ],
+		FolderBody,
+		FolderAreaKey);
 }
 
 TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue)
@@ -1235,14 +1320,6 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 	}
 
 	TSharedRef<SVerticalBox> RuleBody = SNew(SVerticalBox);
-	RuleBody->AddSlot().AutoHeight().Padding(10.0f, 2.0f)
-	[
-		SNew(STextBlock)
-		.Text(LOCTEXT("LightNameRuleHint", "1、名字中含有“规则”的灯光（点光/聚光/面光/平行光/天光）算进灯光层\n2、同一个灯可以被归入多个灯光层"))
-		.Font(MakeCJKFont(8))
-		.ColorAndOpacity(FSlateColor(FLinearColor(0.5f, 0.5f, 0.5f)))
-		.AutoWrapText(true)
-	];
 
 	if (RuleCount == 0)
 	{
@@ -1354,8 +1431,17 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 			[
 				SNew(STextBlock)
-				.Text(LOCTEXT("LightNameRuleAreaTitle", "名字归类（灯光层）"))
+				.Text(LOCTEXT("LightNameRuleAreaTitle", "名字归类规则"))
+				.ToolTipText(LOCTEXT("LightNameRuleHint", "1、名字中含有“规则”的灯光（点光/聚光/面光/平行光/天光）算进灯光层\n2、同一个灯可以被归入多个灯光层"))
 				.Font(MakeCJKFont(12, FName(TEXT("Bold"))))
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
+			[
+				MakeLightingCounterText(TAttribute<FText>::CreateLambda([this]()
+				{
+					const FCGSmallQueue* Selected = GetSelectedQueue();
+					return FText::FromString(FString::Printf(TEXT("%d 条"), Selected ? Selected->LightNameRules.Num() : 0));
+				}))
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
 			[
@@ -1419,11 +1505,32 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingSublevelArea(const FCGLightingDet
 		[ MakeLightingToggleRow((*SublevelsPtr)[Index].SublevelName, &(*SublevelsPtr)[Index].bEnabled) ];
 	}
 
-	const FText SublevelAreaTitle = View.bAOV
-		? LOCTEXT("SublevelAreaAOV", "关卡开关（AOV）")
-		: (View.bID ? LOCTEXT("SublevelAreaID", "关卡开关（ID）") : LOCTEXT("SublevelArea", "关卡开关"));
 	const FString SublevelAreaKey = View.bAOV ? TEXT("Lighting.SublevelAOV") : (View.bID ? TEXT("Lighting.SublevelID") : TEXT("Lighting.Sublevel"));
-	return MakeLightingArea(SublevelAreaTitle, SublevelBody, SublevelAreaKey);
+	return MakeLightingAreaWithHeader(
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+		[ MakeLightingAreaTitle(LOCTEXT("SublevelArea", "关卡开关")) ]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10.0f, 0.0f, 0.0f, 0.0f)
+		[
+			MakeLightingCounterText(TAttribute<FText>::CreateLambda([View]()
+			{
+				int32 EnabledCount = 0;
+				const int32 TotalCount = View.Sublevels ? View.Sublevels->Num() : 0;
+				if (View.Sublevels)
+				{
+					for (const FCGSublevelState& Sublevel : *View.Sublevels)
+					{
+						if (Sublevel.bEnabled)
+						{
+							++EnabledCount;
+						}
+					}
+				}
+				return FText::FromString(FString::Printf(TEXT("已开 %d / %d"), EnabledCount, TotalCount));
+			}))
+		],
+		SublevelBody,
+		SublevelAreaKey);
 }
 
 void SCGMainWindow::RebuildLightingDetail()
@@ -1456,27 +1563,21 @@ void SCGMainWindow::RebuildLightingDetail()
 
 	const FCGLightingDetailView View = ResolveLightingDetailView(*Queue);
 
+	// 单列从上到下：关卡开关 → 灯光层开关（名字归类规则已并入）→ 角色可见性（默认折叠）。
 	LightingDetailRoot->AddSlot().AutoHeight().Padding(0, 0, 0, 8)
 	[
-		MakeLightingActorArea(View)
+		MakeLightingSublevelArea(View)
+	];
+
+	LightingDetailRoot->AddSlot().AutoHeight().Padding(0, 0, 0, 8)
+	[
+		MakeLightingFolderArea(View)
 	];
 
 	LightingDetailRoot->AddSlot().AutoHeight()
 	[
-		SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().FillWidth(0.65f).Padding(0, 0, 4, 0)
-		[ MakeLightingFolderArea(View) ]
-		+ SHorizontalBox::Slot().FillWidth(0.35f).Padding(4, 0, 0, 0)
-		[ MakeLightingSublevelArea(View) ]
+		MakeLightingActorArea(View)
 	];
-
-	if (!View.bAOV && !View.bID)
-	{
-		LightingDetailRoot->AddSlot().AutoHeight().Padding(0, 8, 0, 0)
-		[
-			MakeLightingNameRuleArea(*Queue)
-		];
-	}
 }
 
 

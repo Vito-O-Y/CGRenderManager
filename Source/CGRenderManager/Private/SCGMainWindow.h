@@ -109,7 +109,15 @@ private:
 
 	FCGLightingDetailView ResolveLightingDetailView(FCGSmallQueue& Queue);
 	void RebuildLightingDetail();
-	TSharedRef<SWidget> MakeLightingArea(const FText& Title, TSharedRef<SWidget> Body, const FString& StateKey);
+	TSharedRef<SWidget> MakeLightingArea(const FText& Title, TSharedRef<SWidget> Body, const FString& StateKey, bool bDefaultExpanded = true);
+	/** 用自定义标题行内容（标题 + 计数 / 「?」提示 / 按钮）构造可展开区；展开箭头仍由 SExpandableArea 绘制。 */
+	TSharedRef<SWidget> MakeLightingAreaWithHeader(TSharedRef<SWidget> HeaderContent, TSharedRef<SWidget> Body, const FString& StateKey, bool bDefaultExpanded = true);
+	/** 可展开区标题行的统一标题文字（加粗）。 */
+	TSharedRef<SWidget> MakeLightingAreaTitle(const FText& Title) const;
+	/** 可展开区标题行的计数文字（如「已开 2 / 6」），值通过 TAttribute 实时求值。 */
+	TSharedRef<SWidget> MakeLightingCounterText(TAttribute<FText> Text) const;
+	/** 标题行里的「?」说明图标：鼠标悬停显示 Tooltip。 */
+	TSharedRef<SWidget> MakeLightingHelpIcon(const FText& Tooltip) const;
 	TSharedRef<SWidget> MakeLightingToggleRow(const FString& Label, bool* Value);
 	TSharedRef<SWidget> MakeLightingActorArea(const FCGLightingDetailView& View);
 	/** 重建「角色可见性」的批量按钮行与角色行（按搜索词过滤），搜索框本身不重建，保持输入焦点。 */
@@ -129,6 +137,11 @@ private:
 	FReply OnAddLightingQueueClicked();
 	FReply OnRemoveLightingQueueClicked();
 	FReply OnCopyLightingQueueClicked(int32 QueueIndex);
+	/** 灯光拆解页右栏顶部「当前小队列」条的动态文字。 */
+	FText GetLightingContextShotText();
+	FText GetLightingContextTemplateText();
+	/** 「场景与自发光」折叠时的摘要文字（关卡 / 定序器 / 自发光通道数）。 */
+	FText GetLightingSceneSummaryText();
 
 	/** 小队列拖动排序：把 FromIndex 移到 ToIndex 位置（ToIndex 为移除后插入位置）。 */
 	void MoveLightingQueue(int32 FromIndex, int32 ToIndex);

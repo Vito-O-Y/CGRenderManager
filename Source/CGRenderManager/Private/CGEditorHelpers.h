@@ -326,6 +326,18 @@ inline bool IsSeparateDataTemplate(ECGQueueTemplate Template)
 	return IsAOVTemplate(Template) || IsIDTemplate(Template);
 }
 
+/** 模板在界面上的显示名（与小队列列表的模板下拉框保持一致）。 */
+inline FString GetQueueTemplateDisplayName(ECGQueueTemplate Template)
+{
+	switch (Template)
+	{
+	case ECGQueueTemplate::PathTracing: return TEXT("路径追踪");
+	case ECGQueueTemplate::AOV: return TEXT("AOV");
+	case ECGQueueTemplate::ID: return TEXT("ID");
+	default: return TEXT("Lumen");
+	}
+}
+
 /** 队列名是否为 AOV 汇总队列（Aov_All / All_AOV，大小写不敏感，兼容 1/2/3 等后缀）。 */
 inline bool IsAOVQueueName(const FString& Name)
 {

@@ -3,6 +3,21 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-21 记录 #54 — 灯光拆解界面按方案 A 重排（只重排 + 收拢）
+
+- 需求（用户 m10206「按照方案 A 修改」）：按 `ui_mockups/planA` 示意图调整右栏：单列重排、场景与自发光/角色可见性默认折叠、标题行计数、说明文字收进「?」悬停提示、名字归类规则并入灯光层开关卡片。只改界面，不动 LightingData / UIState 存档格式和提交渲染逻辑。
+- 改动（`SCGMainWindow.h`、`SCGLightingScanAndDetail.cpp`、`SCGLightingPage.cpp`、`CGEditorHelpers.h`）：
+  - 新增 `MakeLightingAreaWithHeader(HeaderContent, Body, StateKey, bDefaultExpanded)`（`SExpandableArea` + `HeaderContent`，展开箭头仍由扩展区绘制）及 `MakeLightingAreaTitle` / `MakeLightingCounterText`（TAttribute<FText> 实时计数）/ `MakeLightingHelpIcon`（SBorder "?" + ToolTipText）；`MakeLightingArea` 增加 `bDefaultExpanded=true` 并委托给新函数。
+  - 右栏（`MakeLightingPage`）：标题行下先加**上下文条**（「当前小队列 Shot · Queue」「模板 Lumen/路径追踪/AOV/ID」，`GetLightingContextShotText` / `GetLightingContextTemplateText`，Text_Lambda 实时取）；其下 `Lighting.Scene` 可展开区「场景与自发光」（默认折叠）包住原 `SceneEmissiveDetailsView`，标题行摘要「关卡 X · 定序器 Y · 自发光通道 N」（`GetLightingSceneSummaryText`，AOV/ID 不带通道数）；删掉原直接放 DetailsView 的槽。`CGEditorHelpers.h` 新增 `GetQueueTemplateDisplayName`，小队列列表模板文字与上下文条共用。
+  - `RebuildLightingDetail` 改为单列：关卡开关 → 灯光层开关 → 角色可见性（去掉 65/35 SHorizontalBox、去掉场景与自发光单独区域与底部名字归类区）。
+  - 标题（各模板统一，不再带 AOV/ID 后缀）：`关卡开关`、`灯光层开关`、`角色可见性`，各自 HeaderContent = 标题 + 计数（已开 N / M、已开 N / M、显示 N / 共 M）+ 灯光层标题后的「?」。`MakeLightingActorArea` 默认折叠（`bDefaultExpanded=false`），计数 lambda 读 `LightingActorRowsActors` + `LightingActorSearch`；`RebuildLightingActorRows` 里原来右对齐的「显示 N / 共 M」删除（移入标题行）。
+  - 灯光层：删除常驻 4 行说明，原文改由 `?` 的 ToolTipText 显示（AOV/ID 为原单行说明）；循环结束后在卡片底部追加 `MakeLightingNameRuleArea(*Queue)`（Padding 8,8,0,0，仅 Lumen/路径追踪）。
+  - 名字归类区：标题「名字归类规则」+ 计数「%d 条」（Text_Lambda）+ 「添加规则」按钮（仍紧跟在标题/计数后、同样默认 SButton）；原 2 行说明从 RuleBody 删除，改挂标题 STextBlock 的 ToolTipText；`Lighting.NameRules` 展开键不变。
+- 文档：README 三、灯光拆解 补充「右栏排布（方案 A）」与标题/计数/折叠/? 提示说明（并更正名字归类规则的位置与标题）。
+- 编译：`Build.bat Test_ProjectsEditor Win64 Development ... -NoHotReloadFromIDE` 成功（4 action，14.92 秒；首次因改模板下拉一行漏一个 `]` 报 C2059 已修）。DLL 1,632,256 B（2026-12-21 13:22:30），SHA256 `44106F62FCE2AD90D73F9C74E6B17E980A50B116EC46B90EA4CFF7A6E1A76EFA`。
+- 发布包：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，732,280 B，SHA256 `38AFB2F4BFD956CDCA6C9B227C9EDBCF8C2E739CC962D1B706B72EF3D82C1600`；60 项，包内 DLL 与源一致，`uplugin` VersionName=1.0.12 / Version=112 / Installed=true / EngineVersion=5.6.0-43139311+++UE5+Release-5.6。
+- 备注：未改动 `D:\bug\U100`；未触碰 GitHub；未在编辑器中实际点击验证（界面效果由用户下次打开编辑器确认）。
+
 ## 2026-12-21 记录 #53 — 「添加规则」按钮移到标题行尾，大小与四态按钮一致
 
 - 需求（用户 m10046）：1、大小和四态按钮一样；2、位置跟在「名字归类（灯光层）」标题名后面。
