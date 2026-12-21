@@ -120,7 +120,7 @@ private:
 	TSharedRef<SWidget> MakeActorStateButton(int32 ActorIndex, ECGActorVisibility State, const FText& Label, const FText& Tip);
 	TSharedRef<SWidget> MakeLightingFolderArea(const FCGLightingDetailView& View);
 	TSharedRef<SWidget> MakeLightingSublevelArea(const FCGLightingDetailView& View);
-	/** 按名字前缀归类灯光的规则编辑区（前缀 → 目标灯光层）。 */
+	/** 按名字归类灯光的规则编辑区（规则文字 → 目标灯光层）。 */
 	TSharedRef<SWidget> MakeLightingNameRuleArea(FCGSmallQueue& Queue);
 	/** 名字归类规则改动后：保存；关卡已指定就重扫（层列表立即反映规则），再重建详情面板。 */
 	void RefreshAfterLightNameRuleChanged();

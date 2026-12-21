@@ -59,7 +59,7 @@ public:
 	UPROPERTY() TArray<FString> TargetFolders;
 	UPROPERTY() TArray<FString> CandidateFolders;
 	UPROPERTY() ECGFolderIsolationMode Mode = ECGFolderIsolationMode::Normal;
-	/** 按名字前缀归类灯光的规则（ActorLabel / 对象名前缀 → 归入的灯光层）。 */
+	/** 按名字归类灯光的规则（ActorLabel / 对象名包含规则文字 → 归入的灯光层）。 */
 	UPROPERTY() TArray<FCGLightNameRule> LightNameRules;
 
 	virtual FText GetDisplayText() const override { return NSLOCTEXT("CGRenderManager", "FolderIso", "文件夹隔离渲染"); }

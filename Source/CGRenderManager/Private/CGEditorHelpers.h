@@ -449,29 +449,29 @@ inline bool FolderMatchesTarget(const FString& Folder, const FString& Target)
 	return false;
 }
 
-/** 名字前缀规则里，该演员是否算「灯」（点光 / 聚光 / 矩形光 / 平行光 / 天光）。 */
+/** 名字归类规则里，该演员是否算「灯」（点光 / 聚光 / 矩形光 / 平行光 / 天光）。 */
 inline bool IsLightActorForNameRule(const AActor* Actor)
 {
 	return Actor != nullptr && (Actor->IsA<ALight>() || Actor->IsA<ASkyLight>());
 }
 
-/** 灯光名字是否命中前缀：同时比对 ActorLabel 与对象名，不区分大小写，按前缀匹配。 */
-inline bool LightNameMatchesPrefix(const AActor* Actor, const FString& Prefix)
+/** 灯光名字是否命中规则文字：同时比对 ActorLabel 与对象名，不区分大小写，名字中包含该文字即命中。 */
+inline bool LightNameMatchesRule(const AActor* Actor, const FString& Keyword)
 {
 	if (!Actor)
 	{
 		return false;
 	}
-	const FString Trimmed = Prefix.TrimStartAndEnd();
+	const FString Trimmed = Keyword.TrimStartAndEnd();
 	if (Trimmed.IsEmpty())
 	{
 		return false;
 	}
-	return Actor->GetActorLabel().StartsWith(Trimmed, ESearchCase::IgnoreCase)
-		|| Actor->GetName().StartsWith(Trimmed, ESearchCase::IgnoreCase);
+	return Actor->GetActorLabel().Contains(Trimmed, ESearchCase::IgnoreCase)
+		|| Actor->GetName().Contains(Trimmed, ESearchCase::IgnoreCase);
 }
 
-/** 层名是否是固定层（Color / EmissiveAll / 自发光通道），固定层不能当名字前缀规则的目标层。 */
+/** 层名是否是固定层（Color / EmissiveAll / 自发光通道），固定层不能当名字归类规则的目标层。 */
 inline bool IsReservedLightLayerName(const FString& LayerName, const TArray<FString>& EmissiveChannels)
 {
 	if (LayerName.Equals(TEXT("Color"), ESearchCase::IgnoreCase) || LayerName.Equals(TEXT("EmissiveAll"), ESearchCase::IgnoreCase))
@@ -488,7 +488,7 @@ inline bool IsReservedLightLayerName(const FString& LayerName, const TArray<FStr
 	return false;
 }
 
-/** 该演员是否被某条名字前缀规则归入 Target 灯光层（层名不区分大小写）。 */
+/** 该演员是否被某条名字归类规则归入 Target 灯光层（层名不区分大小写）。 */
 inline bool ActorMatchesLightNameRule(const AActor* Actor, const TArray<FCGLightNameRule>& Rules, const FString& TargetLayer)
 {
 	if (TargetLayer.IsEmpty() || Rules.Num() == 0 || !IsLightActorForNameRule(Actor))
@@ -501,7 +501,7 @@ inline bool ActorMatchesLightNameRule(const AActor* Actor, const TArray<FCGLight
 		{
 			continue;
 		}
-		if (LightNameMatchesPrefix(Actor, Rule.NamePrefix))
+		if (LightNameMatchesRule(Actor, Rule.NamePrefix))
 		{
 			return true;
 		}
@@ -509,7 +509,7 @@ inline bool ActorMatchesLightNameRule(const AActor* Actor, const TArray<FCGLight
 	return false;
 }
 
-/** 该演员是否命中任意一条有效的名字前缀规则（命中即视为灯光层物件，参与可见 / 隐藏判定）。 */
+/** 该演员是否命中任意一条有效的名字归类规则（命中即视为灯光层物件，参与可见 / 隐藏判定）。 */
 inline bool ActorMatchesAnyLightNameRule(const AActor* Actor, const TArray<FCGLightNameRule>& Rules)
 {
 	if (Rules.Num() == 0 || !IsLightActorForNameRule(Actor))
@@ -522,7 +522,7 @@ inline bool ActorMatchesAnyLightNameRule(const AActor* Actor, const TArray<FCGLi
 		{
 			continue;
 		}
-		if (LightNameMatchesPrefix(Actor, Rule.NamePrefix))
+		if (LightNameMatchesRule(Actor, Rule.NamePrefix))
 		{
 			return true;
 		}

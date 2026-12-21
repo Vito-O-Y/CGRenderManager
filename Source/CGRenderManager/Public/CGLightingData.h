@@ -118,14 +118,14 @@ struct FCGLightFolderState
 	TArray<FCGLightSubfolderState> Children;
 };
 
-/** 按名字前缀归类灯光的规则：名字前缀匹配的灯（点光 / 聚光 / 矩形光 / 平行光 / 天光）也算进指定的灯光层。 */
+/** 按名字归类灯光的规则：名字中包含规则文字的灯（点光 / 聚光 / 矩形光 / 平行光 / 天光）也算进指定的灯光层。 */
 USTRUCT(BlueprintType)
 struct FCGLightNameRule
 {
 	GENERATED_BODY()
 
-	/** 名字前缀（同时比对 ActorLabel 与对象名，不区分大小写）。 */
-	UPROPERTY(EditAnywhere, meta = (DisplayName = "名字前缀"))
+	/** 规则文字（同时比对 ActorLabel 与对象名，不区分大小写，名字中包含即命中；字段名 NamePrefix 为兼容旧数据保持不变）。 */
+	UPROPERTY(EditAnywhere, meta = (DisplayName = "名字包含"))
 	FString NamePrefix;
 
 	/** 归入的灯光层（_Light 下的子文件夹层名，不区分大小写）。 */
@@ -184,7 +184,7 @@ struct FCGSmallQueue
 	UPROPERTY(EditAnywhere, meta = (DisplayName = "文件夹开关"))
 	TArray<FCGLightFolderState> LightFolders;
 
-	/** 按名字前缀归类灯光的规则（只对 Lumen / 路径追踪模板生效）。 */
+	/** 按名字归类灯光的规则（只对 Lumen / 路径追踪模板生效）。 */
 	UPROPERTY(EditAnywhere, meta = (DisplayName = "名字归类规则"))
 	TArray<FCGLightNameRule> LightNameRules;
 

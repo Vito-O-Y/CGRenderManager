@@ -307,9 +307,9 @@ void SCGMainWindow::ApplyIsolationSettings(UMoviePipelinePrimaryConfig* Config, 
 		FolderSetting->LightNameRules.Reset();
 		for (const FCGLightNameRule& Rule : SmallQueue.LightNameRules)
 		{
-			const FString Prefix = Rule.NamePrefix.TrimStartAndEnd();
+			const FString Keyword = Rule.NamePrefix.TrimStartAndEnd();
 			const FString WantedLayer = Rule.LayerName.TrimStartAndEnd();
-			if (Prefix.IsEmpty() || WantedLayer.IsEmpty() || IsReservedLightLayerName(WantedLayer, SmallQueue.EmissiveChannels))
+			if (Keyword.IsEmpty() || WantedLayer.IsEmpty() || IsReservedLightLayerName(WantedLayer, SmallQueue.EmissiveChannels))
 			{
 				continue;
 			}
@@ -324,7 +324,7 @@ void SCGMainWindow::ApplyIsolationSettings(UMoviePipelinePrimaryConfig* Config, 
 				}
 			}
 			FCGLightNameRule CleanRule;
-			CleanRule.NamePrefix = Prefix;
+			CleanRule.NamePrefix = Keyword;
 			CleanRule.LayerName = LayerName;
 			FolderSetting->LightNameRules.Add(CleanRule);
 		}

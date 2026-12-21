@@ -105,7 +105,7 @@ void SCGMainWindow::ScanSublevelsAndFolders(UWorld* SceneWorld, FCGSmallQueue& Q
 		}
 	}
 
-	// 按名字前缀归类：名字命中规则的灯（ActorLabel 或对象名，不区分大小写）也算进规则指定的灯光层。
+	// 按名字归类：名字包含规则文字的灯（ActorLabel 或对象名，不区分大小写）也算进规则指定的灯光层。
 	// 放在第二遍：让全部 _Light 子文件夹层先登记好，规则按已有的层名（大小写不敏感）归并；
 	// 目标层没有任何文件夹成员时（灯全被挂到角色上、已经不在 _Light 文件夹里），用规则把这一层建出来。
 	int32 RuleLayerCount = 0;
@@ -135,7 +135,7 @@ void SCGMainWindow::ScanSublevelsAndFolders(UWorld* SceneWorld, FCGSmallQueue& Q
 
 			for (const FCGLightNameRule& Rule : Queue.LightNameRules)
 			{
-				if (!LightNameMatchesPrefix(Actor, Rule.NamePrefix))
+				if (!LightNameMatchesRule(Actor, Rule.NamePrefix))
 				{
 					continue;
 				}
@@ -226,7 +226,7 @@ void SCGMainWindow::ScanSublevelsAndFolders(UWorld* SceneWorld, FCGSmallQueue& Q
 		}
 	}
 	UE_LOG(LogCGRenderManager, Display,
-		TEXT("[CGRenderManager] 灯光子文件夹：大文件夹 %d 个，子文件夹 %d 个（含按名字前缀归类新建 %d 个；无 Actor 的子文件夹不显示）。"),
+		TEXT("[CGRenderManager] 灯光子文件夹：大文件夹 %d 个，子文件夹 %d 个（含按名字归类新建 %d 个；无 Actor 的子文件夹不显示）。"),
 		BigFolders.Num(), LayerActorCounts.Num(), RuleLayerCount);
 }
 
@@ -1195,7 +1195,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 	RuleBody->AddSlot().AutoHeight().Padding(10.0f, 2.0f)
 	[
 		SNew(STextBlock)
-		.Text(LOCTEXT("LightNameRuleHint", "1、名字中含有“规则”的灯光（点光 / 聚光 / 面光 / 平行光 / 天光）算进灯光层（规则为名字前缀，按开头匹配、不区分大小写，同时比对 ActorLabel 与对象名）；\n2、同一个灯可以被归入多个灯光层。"))
+		.Text(LOCTEXT("LightNameRuleHint", "1、名字中含有“规则”的灯光（点光 / 聚光 / 面光 / 平行光 / 天光）算进灯光层（名称中任意位置包含规则文字即可，不区分大小写，同时比对 ActorLabel 与对象名）；\n2、同一个灯可以被归入多个灯光层。"))
 		.Font(MakeCJKFont(8))
 		.ColorAndOpacity(FSlateColor(FLinearColor(0.5f, 0.5f, 0.5f)))
 		.AutoWrapText(true)
@@ -1221,18 +1221,18 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 			[
 				SNew(SEditableTextBox)
 				.Text(FText::FromString(Queue.LightNameRules[RuleIndex].NamePrefix))
-				.HintText(LOCTEXT("LightNameRulePrefixHint", "名字前缀"))
-				.ToolTipText(LOCTEXT("LightNameRulePrefixTip", "灯的 ActorLabel 或对象名以这个前缀开头（不区分大小写）就命中。"))
+				.HintText(LOCTEXT("LightNameRulePrefixHint", "名字包含"))
+				.ToolTipText(LOCTEXT("LightNameRulePrefixTip", "灯的 ActorLabel 或对象名含有这段文字（不区分大小写）就命中，不需要在开头。"))
 				.Font(MakeCJKFont(8))
 				.OnTextCommitted_Lambda([this, RuleIndex](const FText& Text, ETextCommit::Type)
 				{
 					FCGSmallQueue* Selected = GetSelectedQueue();
 					if (Selected && Selected->LightNameRules.IsValidIndex(RuleIndex))
 					{
-						const FString Prefix = Text.ToString().TrimStartAndEnd();
-						if (Selected->LightNameRules[RuleIndex].NamePrefix != Prefix)
+						const FString Keyword = Text.ToString().TrimStartAndEnd();
+						if (Selected->LightNameRules[RuleIndex].NamePrefix != Keyword)
 						{
-							Selected->LightNameRules[RuleIndex].NamePrefix = Prefix;
+							Selected->LightNameRules[RuleIndex].NamePrefix = Keyword;
 							RefreshAfterLightNameRuleChanged();
 						}
 					}
@@ -1301,7 +1301,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 	[
 		SNew(SButton)
 		.Text(LOCTEXT("LightNameRuleAdd", "添加规则"))
-		.ToolTipText(LOCTEXT("LightNameRuleAddTip", "新增一条规则：名字匹配前缀的灯 → 目标灯光层。目标层从现有灯光层里选。"))
+		.ToolTipText(LOCTEXT("LightNameRuleAddTip", "新增一条规则：名字包含规则文字的灯 → 目标灯光层。目标层从现有灯光层里选。"))
 		.OnClicked_Lambda([this]()
 		{
 			FCGSmallQueue* Selected = GetSelectedQueue();
