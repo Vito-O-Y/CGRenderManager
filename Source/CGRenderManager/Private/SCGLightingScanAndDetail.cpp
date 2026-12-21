@@ -1340,34 +1340,53 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 		];
 	}
 
-	RuleBody->AddSlot().AutoHeight().Padding(10.0f, 4.0f, 10.0f, 6.0f)
-	[
-		SNew(SButton)
-		.Text(LOCTEXT("LightNameRuleAdd", "添加规则"))
-		.ToolTipText(LOCTEXT("LightNameRuleAddTip", "新增一条规则：名字包含规则文字的灯 → 目标灯光层。目标层从现有灯光层里选。"))
-		.OnClicked_Lambda([this]()
-		{
-			FCGSmallQueue* Selected = GetSelectedQueue();
-			if (Selected)
-			{
-				FCGLightNameRule& NewRule = Selected->LightNameRules.AddDefaulted_GetRef();
-				// 默认指向第一个普通灯光层，省一步选择。
-				for (const FCGLightFolderState& Folder : Selected->LightFolders)
+	// 标题行自带「添加规则」按钮：用 HeaderContent 替换默认标题文字，按钮紧跟在标题名后面。
+	return SNew(SExpandableArea)
+		.InitiallyCollapsed(!CGUIState::IsLightingAreaExpanded(TEXT("Lighting.NameRules")))
+		.OnAreaExpansionChanged_Lambda([](bool bExpanded) { CGUIState::SetLightingAreaExpanded(TEXT("Lighting.NameRules"), bExpanded); })
+		.AreaTitleFont(MakeCJKFont(12, FName(TEXT("Bold"))))
+		.HeaderPadding(FMargin(8.0f, 4.0f))
+		.Padding(FMargin(4.0f))
+		.BorderImage(FAppStyle::Get().GetBrush("ToolPanel.GroupBorder"))
+		.HeaderContent()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				SNew(STextBlock)
+				.Text(LOCTEXT("LightNameRuleAreaTitle", "名字归类（灯光层）"))
+				.Font(MakeCJKFont(12, FName(TEXT("Bold"))))
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
+			[
+				// 与角色行的四态按钮一样用默认 SButton（同样的内边距/字体），AutoWidth 槽即自适应到文字宽度。
+				SNew(SButton)
+				.Text(LOCTEXT("LightNameRuleAdd", "添加规则"))
+				.ToolTipText(LOCTEXT("LightNameRuleAddTip", "新增一条规则：名字包含规则文字的灯 → 目标灯光层。目标层从现有灯光层里选。"))
+				.OnClicked_Lambda([this]()
 				{
-					if (Folder.Kind == ECGLightLayerKind::Normal && Folder.ActorCount != 0)
+					FCGSmallQueue* Selected = GetSelectedQueue();
+					if (Selected)
 					{
-						NewRule.LayerName = Folder.FolderName;
-						break;
+						FCGLightNameRule& NewRule = Selected->LightNameRules.AddDefaulted_GetRef();
+						// 默认指向第一个普通灯光层，省一步选择。
+						for (const FCGLightFolderState& Folder : Selected->LightFolders)
+						{
+							if (Folder.Kind == ECGLightLayerKind::Normal && Folder.ActorCount != 0)
+							{
+								NewRule.LayerName = Folder.FolderName;
+								break;
+							}
+						}
+						SaveLighting();
+						RebuildLightingDetail();
 					}
-				}
-				SaveLighting();
-				RebuildLightingDetail();
-			}
-			return FReply::Handled();
-		})
-	];
-
-	return MakeLightingArea(LOCTEXT("LightNameRuleAreaTitle", "名字归类（灯光层）"), RuleBody, TEXT("Lighting.NameRules"));
+					return FReply::Handled();
+				})
+			]
+		]
+		.BodyContent()
+		[ RuleBody ];
 }
 
 void SCGMainWindow::RefreshAfterLightNameRuleChanged()

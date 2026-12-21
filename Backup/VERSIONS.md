@@ -3,6 +3,19 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-21 记录 #53 — 「添加规则」按钮移到标题行尾，大小与四态按钮一致
+
+- 需求（用户 m10046）：1、大小和四态按钮一样；2、位置跟在「名字归类（灯光层）」标题名后面。
+- 实现（`SCGLightingScanAndDetail.cpp::MakeLightingNameRuleArea`）：
+  - 删除 `RuleBody` 末尾原来的「添加规则」按钮；改用 `SExpandableArea` 的 `HeaderContent()` 自定义标题行（`InitiallyCollapsed` / `OnAreaExpansionChanged` / `AreaTitleFont`(MakeCJKFont(12, Bold)) / `HeaderPadding(8,4)` / `Padding(4)` / `BorderImage(ToolPanel.GroupBorder)` 与 `MakeLightingArea` 保持一致，展开状态 key 仍为 `Lighting.NameRules`）。
+  - `HeaderContent` 为 `SHorizontalBox`：`AutoWidth` 标题 `STextBlock`「名字归类（灯光层）」（MakeCJKFont(12, Bold)）→ `AutoWidth`、左间距 8px 的「添加规则」`SButton`。
+  - 按钮构造与 `MakeActorStateButton` 相同（默认 `SButton`，不覆盖 ContentPadding / 字体 / 尺寸），放在 `AutoWidth` 槽里，因此宽高随文字自适应、与四态按钮一致；点击回调逻辑不变（新增规则默认指向第一个普通灯光层 → SaveLighting → RebuildLightingDetail）。
+- 文档：README 第 82 行补充按钮位置说明。
+- 版本：1.0.10 → 1.0.11（Version 111，打包脚本自增）。
+- 编译：`Build.bat Test_ProjectsEditor Win64 Development` 成功（4 action，16.80 秒）；DLL 1,606,656 B（2026-12-21 12:59:07），SHA256 `BA2EC075757FEA19D303EAAF58F27761189BDF33A0AE85B00C3172F5659A16DC`。
+- 发布包：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，722,160 B（2026-12-21 12:59:15），SHA256 `68349BEDC1909E170F17505500A45EE2BF1016AA2E0906136D3F65BDFE1C8E5E`；60 项，包内 DLL 哈希一致，`uplugin` VersionName=1.0.11 / Version=111 / Installed=true。
+- 备注：未改动 `D:\bug\U100`；未触碰 GitHub；未在编辑器中实际运行验证。
+
 ## 2026-12-21 记录 #52 — 扫描时给扫到的灯光层自动补「层名 → 归入同名层」名字归类规则
 
 - 需求（用户 m09990）：点击「扫描关卡/定序器」、文件夹开关（灯光层）扫到灯光层后，名字归类自动对应创建：`Env → Env`、`Key00 → Key00`、`Key01 → Key01`、`Rim00 → Rim00`、`Fill00 → Fill00`。
