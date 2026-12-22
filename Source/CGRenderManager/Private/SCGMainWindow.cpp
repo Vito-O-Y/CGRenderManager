@@ -171,7 +171,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeSidebar()
 						[
 							SNew(STextBlock)
 							.Text(FText::FromString(TEXT("CG")))
-							.Font(FCoreStyle::GetDefaultFontStyle("Bold", 14))
+							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.BrandMark"))
 							.ColorAndOpacity(FLinearColor::White)
 						]
 					]
@@ -409,7 +409,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeNavigationButton(const FText& Label, EPag
 				.BorderBackgroundColor(TAttribute<FSlateColor>::CreateLambda([this, Page]()
 				{
 					return FSlateColor(ActivePage == Page
-						? FLinearColor(0.12f, 0.24f, 0.38f, 1.0f)
+						? FCGUIStyle::ColorAccentSoft()
 						: FLinearColor::Transparent);
 				}))
 				.Padding(FMargin(10.0f, 0.0f))
@@ -456,7 +456,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeNavigationButton(const FText& Label, EPag
 					[
 						SNew(STextBlock)
 						.Text(FText::FromString(TEXT("›")))
-						.Font(FCoreStyle::GetDefaultFontStyle("Regular", 15))
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Chevron"))
 						.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
 					]
 					]
@@ -467,10 +467,12 @@ TSharedRef<SWidget> SCGMainWindow::MakeNavigationButton(const FText& Label, EPag
 
 TSharedRef<SWidget> SCGMainWindow::MakePageHeader(const FText& Title, const FText& Description)
 {
-	TSharedRef<SVerticalBox> Header = SNew(SVerticalBox)
+	// UI 2.2：所有业务页共用同一页头结构。左侧细蓝色标记建立视觉锚点，
+	// 标题与说明保持独立层级；不在此处引入任何页面业务状态。
+	TSharedRef<SVerticalBox> HeaderContent = SNew(SVerticalBox)
 		+ SVerticalBox::Slot()
 		.AutoHeight()
-		.Padding(0, 0, 0, 8)
+		.Padding(0, 0, 0, 6)
 		[
 			SNew(STextBlock)
 			.Text(Title)
@@ -478,20 +480,40 @@ TSharedRef<SWidget> SCGMainWindow::MakePageHeader(const FText& Title, const FTex
 			.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
 		];
 
-	// 说明文字为空时不占用任何空间（灯光拆解 / 提交渲染不需要说明）。
+	// 说明文字为空时不占用空间（例如灯光拆解 / 提交渲染）。
 	if (!Description.IsEmpty())
 	{
-		Header->AddSlot()
+		HeaderContent->AddSlot()
 			.AutoHeight()
 			[
-				SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8))
+				SNew(STextBlock)
+				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
 				.Text(Description)
-				.ColorAndOpacity(CGRenderManagerStyle::MutedText)
+				.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
 				.AutoWrapText(true)
 			];
 	}
 
-	return Header;
+	return SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot()
+		.AutoWidth()
+		.VAlign(VAlign_Fill)
+		.Padding(0.0f, 1.0f, 12.0f, 1.0f)
+		[
+			SNew(SBox)
+			.WidthOverride(3.0f)
+			[
+				SNew(SBorder)
+				.BorderImage(FAppStyle::Get().GetBrush("WhiteBrush"))
+				.BorderBackgroundColor(FCGUIStyle::ColorAccent())
+			]
+		]
+		+ SHorizontalBox::Slot()
+		.FillWidth(1.0f)
+		.VAlign(VAlign_Center)
+		[
+			HeaderContent
+		];
 }
 
 #undef LOCTEXT_NAMESPACE

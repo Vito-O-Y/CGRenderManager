@@ -49,7 +49,7 @@ public:
 					.Padding(FMargin(5.0f, 1.0f))
 					[
 						SNew(STextBlock)
-						.Font(FCoreStyle::GetDefaultFontStyle("Bold", 8))
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.TinyBold"))
 						.Text(FText::AsNumber(DisplayNumber))
 						.ColorAndOpacity(FLinearColor::White)
 					]
@@ -103,7 +103,7 @@ public:
 				SAssignNew(RowBorder, SBorder)
 				.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
 				.BorderBackgroundColor(this, &SCGQueueDropArea::GetRowColor)
-				.Padding(FMargin(4.0f))
+				.Padding(FMargin(3.0f))
 				[
 					InArgs._Content.Widget
 				]
@@ -218,7 +218,7 @@ private:
 
 	FSlateColor GetRowColor() const
 	{
-		return FSlateColor(IsSelected.Get(false) ? FLinearColor(0.10f, 0.22f, 0.34f, 1.0f) : FLinearColor(0.0f, 0.0f, 0.0f, 0.0f));
+		return FSlateColor(IsSelected.Get(false) ? FCGUIStyle::ColorAccentSoft() : FLinearColor(0.0f, 0.0f, 0.0f, 0.0f));
 	}
 
 	int32 RowIndex = 0;
@@ -402,19 +402,19 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 				LOCTEXT("LayersTitle", "灯光拆解"),
 				LOCTEXT("LightingShortcutHint", "组织镜头与小队列，配置灯光层、角色层及 AOV；F12 提交渲染队列"))
 		]
-		+ SVerticalBox::Slot().FillHeight(1.0f).Padding(0.0f, 14.0f, 0.0f, 0.0f)
+		+ SVerticalBox::Slot().FillHeight(1.0f).Padding(0.0f, 10.0f, 0.0f, 0.0f)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 10, 0)
+			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)
 			[
-				SNew(SBox).WidthOverride(148.0f)
+				SNew(SBox).WidthOverride(172.0f)
 				[
 					SNew(SBorder)
 					.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
-					.Padding(FMargin(10.0f, 10.0f))
+					.Padding(FMargin(8.0f, 8.0f))
 					[
 						SNew(SVerticalBox)
-						+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
 						[
 							SNew(STextBlock).Text(LOCTEXT("ShotCol", "镜头列表"))
 							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
@@ -432,14 +432,14 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 					]
 				]
 			]
-			+ SHorizontalBox::Slot().FillWidth(0.58f).Padding(0, 0, 10, 0)
+			+ SHorizontalBox::Slot().FillWidth(0.58f).Padding(0, 0, 8, 0)
 			[
 				SNew(SBorder)
 				.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
-				.Padding(FMargin(10.0f, 10.0f))
+				.Padding(FMargin(8.0f, 8.0f))
 				[
 					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
+					+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
 					[
 						SNew(SHorizontalBox)
 						+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
@@ -458,7 +458,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 					]
 					+ SVerticalBox::Slot().FillHeight(1.0f)
 					[
-						SNew(SBorder).BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel")).Padding(FMargin(5.0f))
+						SNew(SBorder).BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel")).Padding(FMargin(4.0f))
 						[
 							SNew(SScrollBox)
 							+ SScrollBox::Slot()
@@ -471,10 +471,10 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 			[
 				SNew(SBorder)
 				.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
-				.Padding(FMargin(10.0f, 10.0f))
+				.Padding(FMargin(8.0f, 8.0f))
 				[
 					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
+					+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
 					[
 						SNew(SHorizontalBox)
 						+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
@@ -491,14 +491,14 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 							.OnClicked(this, &SCGMainWindow::OnScanLightingClicked)
 						]
 					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
+					+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
 					[
-						SNew(SBorder).BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel")).Padding(FMargin(6.0f))
+						SNew(SBorder).BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel")).Padding(FMargin(5.0f))
 						[ SceneEmissiveDetailsView.ToSharedRef() ]
 					]
 					+ SVerticalBox::Slot().FillHeight(1.0f)
 					[
-						SNew(SBorder).BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel")).Padding(FMargin(6.0f))
+						SNew(SBorder).BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel")).Padding(FMargin(5.0f))
 						[
 							SNew(SScrollBox)
 							+ SScrollBox::Slot()
@@ -545,7 +545,7 @@ void SCGMainWindow::RebuildLightingShotList()
 		}
 
 		const FString ShotNumber = Shots[Index]->ShotNumber;
-		LightingShotList->AddSlot().AutoHeight().Padding(0, 2)
+		LightingShotList->AddSlot().AutoHeight().Padding(0, 1)
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)
@@ -568,14 +568,14 @@ void SCGMainWindow::RebuildLightingShotList()
 			+ SHorizontalBox::Slot().FillWidth(1.0f)
 			[
 				SNew(SButton)
-				.ButtonColorAndOpacity(Index == LightingShotIndex ? FLinearColor(0.12f, 0.30f, 0.48f, 1.0f) : FLinearColor(1.0f, 1.0f, 1.0f, 1.0f))
+				.ButtonColorAndOpacity(Index == LightingShotIndex ? FCGUIStyle::ColorAccentStrong() : FLinearColor(1.0f, 1.0f, 1.0f, 1.0f))
 				.OnClicked_Lambda([this, Index]()
 				{
 					SelectLightingShot(Index);
 					return FReply::Handled();
 				})
 				[
-					SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8)).Text(FText::FromString(ShotNumber))
+					SNew(STextBlock).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Tiny")).Text(FText::FromString(ShotNumber))
 				]
 			]
 		];
@@ -600,7 +600,7 @@ void SCGMainWindow::RebuildLightingQueueList()
 
 	if (!Queues || Queues->Num() == 0)
 	{
-		LightingQueueList->AddSlot().AutoHeight().Padding(4.0f)
+		LightingQueueList->AddSlot().AutoHeight().Padding(3.0f)
 		[
 			SNew(STextBlock)
 			.Text(LOCTEXT("NoQueues", "当前镜头还没有小队列。点击左侧“+ 添加小队列”创建。"))
@@ -624,7 +624,7 @@ void SCGMainWindow::RebuildLightingQueueList()
 		const FString TemplateLabel = Queue.Template == ECGQueueTemplate::PathTracing ? FString(TEXT("路径追踪")) : Queue.Template == ECGQueueTemplate::AOV ? FString(TEXT("AOV")) : Queue.Template == ECGQueueTemplate::ID ? FString(TEXT("ID")) : FString(TEXT("Lumen"));
 		TSharedPtr<SCGQueueDragHandle> DragHandle;
 		TSharedPtr<SCGQueueDropArea> DropArea;
-		LightingQueueList->AddSlot().AutoHeight().Padding(0, 2)
+		LightingQueueList->AddSlot().AutoHeight().Padding(0, 1)
 		[
 			// 行高固定 36px：槽位上下各 2px + 行卡 32px（卡内上下 Padding 4×2 → 内容区 24px）。
 			SNew(SBox)
@@ -693,7 +693,7 @@ void SCGMainWindow::RebuildLightingQueueList()
 				+ SHorizontalBox::Slot().FillWidth(0.4f).Padding(0, 0, 4, 0)
 				[ SNew(SComboBox<TSharedPtr<FString>>)
 					.OptionsSource(&TemplateOptions)
-					.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8)).Text(FText::FromString(Item.IsValid() ? *Item : FString())); })
+					.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Tiny")).Text(FText::FromString(Item.IsValid() ? *Item : FString())); })
 					.OnSelectionChanged_Lambda([this, ShotNumber, Index](TSharedPtr<FString> Item, ESelectInfo::Type)
 					{
 						TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber);
@@ -712,7 +712,7 @@ void SCGMainWindow::RebuildLightingQueueList()
 							}
 						}
 					})
-					[ SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8)).Text_Lambda([this, ShotNumber, Index]() { const TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber); const ECGQueueTemplate T = (Q && Q->IsValidIndex(Index)) ? (*Q)[Index].Template : ECGQueueTemplate::Lumen; return FText::FromString(T == ECGQueueTemplate::PathTracing ? TEXT("路径追踪") : T == ECGQueueTemplate::AOV ? TEXT("AOV") : T == ECGQueueTemplate::ID ? TEXT("ID") : TEXT("Lumen")); }) ] ]
+					[ SNew(STextBlock).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Tiny")).Text_Lambda([this, ShotNumber, Index]() { const TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber); const ECGQueueTemplate T = (Q && Q->IsValidIndex(Index)) ? (*Q)[Index].Template : ECGQueueTemplate::Lumen; return FText::FromString(T == ECGQueueTemplate::PathTracing ? TEXT("路径追踪") : T == ECGQueueTemplate::AOV ? TEXT("AOV") : T == ECGQueueTemplate::ID ? TEXT("ID") : TEXT("Lumen")); }) ] ]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)
 				[ SNew(SButton)
 					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))

@@ -261,16 +261,16 @@ void SCGUIStyleGallery::Construct(const FArguments& InArgs)
                                 .OptionsSource(&PreviewComboItems)
                                 .OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) -> TSharedRef<SWidget>
                                 {
-                                    return SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8)).Text(Item.IsValid() ? FText::FromString(*Item) : FText::GetEmpty());
+                                    return SNew(STextBlock).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Tiny")).Text(Item.IsValid() ? FText::FromString(*Item) : FText::GetEmpty());
                                 })
-                                [ SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8)).Text(FText::FromString(TEXT("Lumen"))) ]
+                                [ SNew(STextBlock).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Tiny")).Text(FText::FromString(TEXT("Lumen"))) ]
                             ]
                         ]
                         + SVerticalBox::Slot().AutoHeight()
                         [
                             SNew(SCheckBox)
                             .IsChecked(ECheckBoxState::Checked)
-                            [ SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8)).Text(FText::FromString(TEXT("启用 EXR 输出"))).ColorAndOpacity(FCGUIStyle::ColorTextPrimary()) ]
+                            [ SNew(STextBlock).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Tiny")).Text(FText::FromString(TEXT("启用 EXR 输出"))).ColorAndOpacity(FCGUIStyle::ColorTextPrimary()) ]
                         ]
                     ]
                 ]

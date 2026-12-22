@@ -30,6 +30,8 @@ public:
     static const FLinearColor& ColorTextSecondary();
     static const FLinearColor& ColorTextMuted();
     static const FLinearColor& ColorAccent();
+    static const FLinearColor& ColorAccentSoft();
+    static const FLinearColor& ColorAccentStrong();
     static const FLinearColor& ColorSuccess();
     static const FLinearColor& ColorWarning();
     static const FLinearColor& ColorDanger();

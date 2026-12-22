@@ -19,16 +19,49 @@ namespace
 	{
 		const TWeakObjectPtr<UCGConfigTemplatesObject> WeakTemplates(TemplatesObject);
 		return SNew(SBorder)
-			.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
-			.Padding(FMargin(12.0f))
+			.BorderImage(FCGUIStyle::Get().GetBrush("CG.SubCard"))
+			.Padding(FMargin(14.0f, 12.0f))
 			[
 				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 9.0f)
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 5.0f)
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+					[
+						SNew(STextBlock)
+						.Text(Title)
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
+						.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+					[
+						SNew(SBorder)
+						.BorderImage(FCGUIStyle::Get().GetBrush("CG.Badge.Neutral"))
+						.Padding(FMargin(7.0f, 2.0f))
+						[
+							SNew(STextBlock)
+							.Text_Lambda([WeakTemplates, Member]()
+							{
+								const UCGConfigTemplatesObject* Obj = WeakTemplates.Get();
+								return Obj && !(Obj->*Member).IsNull()
+									? LOCTEXT("TemplateAssigned", "已指定")
+									: LOCTEXT("TemplateUnassigned", "未指定");
+							})
+							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+							.ColorAndOpacity_Lambda([WeakTemplates, Member]()
+							{
+								const UCGConfigTemplatesObject* Obj = WeakTemplates.Get();
+								return Obj && !(Obj->*Member).IsNull() ? FCGUIStyle::ColorSuccess() : FCGUIStyle::ColorTextMuted();
+							})
+						]
+					]
+				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 5.0f)
 				[
 					SNew(STextBlock)
-					.Text(Title)
-					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
-					.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+					.Text(LOCTEXT("TemplateAssetLabel", "MRQ 主配置资产"))
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+					.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
 				]
 				+ SVerticalBox::Slot().AutoHeight()
 				[
@@ -46,11 +79,11 @@ namespace
 					{
 						if (UCGConfigTemplatesObject* Obj = WeakTemplates.Get())
 						{
-						Obj->*Member = AssetData.IsValid()
-							? TSoftObjectPtr<UMoviePipelinePrimaryConfig>(AssetData.GetSoftObjectPath())
-							: TSoftObjectPtr<UMoviePipelinePrimaryConfig>();
-						Obj->NotifyChanged();
-					}
+							Obj->*Member = AssetData.IsValid()
+								? TSoftObjectPtr<UMoviePipelinePrimaryConfig>(AssetData.GetSoftObjectPath())
+								: TSoftObjectPtr<UMoviePipelinePrimaryConfig>();
+							Obj->NotifyChanged();
+						}
 					})
 				]
 			];
@@ -65,7 +98,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeRenderSettingsPage()
 		[
 			MakePageHeader(
 				LOCTEXT("SettingsTitle", "渲染参数"),
-				LOCTEXT("SettingsDesc", "管理渲染配置模板与全局输出规则；每个 MRQ Job 可独立选择配置。"))
+				FText::GetEmpty())
 		]
 		+ SVerticalBox::Slot()
 		.FillHeight(1.0f)
@@ -106,11 +139,11 @@ void SCGMainWindow::RebuildRenderSettings()
 TSharedRef<SWidget> SCGMainWindow::MakeConfigTemplatesSection()
 {
 	return SNew(SBorder)
-		.BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel"))
+		.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
 		.Padding(FMargin(16.0f, 14.0f))
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 10.0f)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 4.0f)
 			[
 				SNew(STextBlock)
 				.Text(LOCTEXT("TemplateSectionTitle", "渲染配置模板"))
@@ -144,28 +177,8 @@ TSharedRef<SWidget> SCGMainWindow::MakeConfigTemplatesSection()
 
 TSharedRef<SWidget> SCGMainWindow::MakeOutputSection()
 {
-	return SNew(SBorder)
-		.BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel"))
-		.Padding(FMargin(16.0f, 14.0f))
-		[
-			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 10.0f)
-			[
-				SNew(STextBlock)
-				.Text(LOCTEXT("OutputSectionTitle", "全局输出设置"))
-				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
-				.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
-			]
-			+ SVerticalBox::Slot().AutoHeight()
-			[
-				SNew(SBorder)
-				.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
-				.Padding(FMargin(14.0f, 12.0f))
-				[
-					FCGOutputSettingsCustomization::MakeWidget(OutputSettingsObject)
-				]
-			]
-		];
+	// MakeWidget 自身提供「全局输出设置」外层卡片，避免重复嵌套容器与标题。
+	return FCGOutputSettingsCustomization::MakeWidget(OutputSettingsObject);
 }
 
 void SCGMainWindow::OnOutputSettingsChanged(const FPropertyChangedEvent&)

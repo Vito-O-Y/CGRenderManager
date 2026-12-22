@@ -211,7 +211,7 @@ void SCGMainWindow::RebuildSubmitList()
 				+ SHorizontalBox::Slot().FillWidth(0.3f)
 				[ SNew(STextBlock).Text(FText::FromString(Shot->ShotNumber)).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section")).ColorAndOpacity(FCGUIStyle::ColorTextPrimary()) ]
 				+ SHorizontalBox::Slot().FillWidth(0.25f)
-				[ SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8)).Text(FText::FromString(FString::Printf(TEXT("%d 个小队列"), TemplateCount))).ColorAndOpacity(FCGUIStyle::ColorTextSecondary()) ]
+				[ SNew(STextBlock).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Tiny")).Text(FText::FromString(FString::Printf(TEXT("%d 个小队列"), TemplateCount))).ColorAndOpacity(FCGUIStyle::ColorTextSecondary()) ]
 				+ SHorizontalBox::Slot().FillWidth(0.45f).VAlign(VAlign_Center)
 				[
 					SNew(SBox).HAlign(HAlign_Left).VAlign(VAlign_Center)
@@ -227,7 +227,7 @@ void SCGMainWindow::RebuildSubmitList()
 							return FReply::Handled();
 						})
 						[
-							SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8))
+							SNew(STextBlock).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Tiny"))
 							.Text(FText::FromString(ShotDir))
 							.ColorAndOpacity(FSlateColor(FCGUIStyle::ColorAccent()))
 						]
@@ -254,9 +254,9 @@ void SCGMainWindow::RebuildSubmitList()
 				[
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().FillWidth(0.3f).VAlign(VAlign_Center)
-					[ SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8)).Text(FText::FromString(Row.LayerName)).ColorAndOpacity(FCGUIStyle::ColorTextPrimary()) ]
+					[ SNew(STextBlock).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Tiny")).Text(FText::FromString(Row.LayerName)).ColorAndOpacity(FCGUIStyle::ColorTextPrimary()) ]
 					+ SHorizontalBox::Slot().FillWidth(0.25f).VAlign(VAlign_Center)
-					[ SAssignNew(StatusText, STextBlock).Text(FText::FromString(Row.Status)).ColorAndOpacity(FSlateColor(Row.Color)) ]
+					[ SAssignNew(StatusText, STextBlock).Text(FText::FromString(Row.Status)).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Tiny")).ColorAndOpacity(FSlateColor(Row.Color)) ]
 				]
 			];
 

@@ -52,7 +52,7 @@ namespace
 	TSharedRef<SWidget> MakeSegmentTextField(FLightRenameObjectPtr WeakObject)
 	{
 		return SNew(SBox)
-			.WidthOverride(140.0f)
+			.WidthOverride(120.0f)
 			[
 				SNew(SEditableTextBox)
 				.Style(&FCGUIStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>(FName(TEXT("CG.Input.Text"))))
@@ -116,7 +116,7 @@ TSharedRef<SWidget> FCGLightRenameCustomization::MakeWidget(UCGLightRenameObject
 
 	// 与「渲染参数 → 全局输出设置 → 文件名组合」一致：
 	// 左列标签固定宽度，右列控件从同一条竖线开始；勾选按钮横向排布（可换行），「示例：」落在右列下方。
-	const float LabelWidth = 92.0f;
+	const float LabelWidth = 84.0f;
 
 	auto MakeRowLabel = [](const FText& Text)
 	{
@@ -132,9 +132,9 @@ TSharedRef<SWidget> FCGLightRenameCustomization::MakeWidget(UCGLightRenameObject
 		[
 			SNew(SWrapBox)
 			.UseAllottedSize(true)
-			+ SWrapBox::Slot().Padding(0.0f, 0.0f, 18.0f, 8.0f)
+			+ SWrapBox::Slot().Padding(0.0f, 0.0f, 12.0f, 5.0f)
 			[ MakeSegmentCheck(WeakObject, LOCTEXT("BigFolder", "大文件夹"), TEXT("BigFolder"), &UCGLightRenameObject::bUseBigFolder) ]
-			+ SWrapBox::Slot().Padding(0.0f, 0.0f, 18.0f, 8.0f)
+			+ SWrapBox::Slot().Padding(0.0f, 0.0f, 12.0f, 5.0f)
 			[ MakeSegmentCheck(WeakObject, LOCTEXT("SmallFolder", "小文件夹"), TEXT("SmallFolder"), &UCGLightRenameObject::bUseSmallFolder) ]
 			+ SWrapBox::Slot().Padding(0.0f, 0.0f, 0.0f, 8.0f)
 			[
@@ -156,7 +156,7 @@ TSharedRef<SWidget> FCGLightRenameCustomization::MakeWidget(UCGLightRenameObject
 		[
 			SNew(SBorder)
 			.BorderImage(FCGUIStyle::Get().GetBrush("CG.SubCard"))
-			.Padding(FMargin(12.0f, 10.0f))
+			.Padding(FMargin(10.0f, 8.0f))
 			[
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0.0f, 2.0f, 14.0f, 0.0f)

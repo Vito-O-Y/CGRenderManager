@@ -256,23 +256,10 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotFrameModeButton(const TSharedPtr<FCGR
 TSharedRef<SWidget> SCGMainWindow::MakeShotHeaderRow(const TSharedPtr<FCGRenderManagerShot>& Shot)
 {
 	return SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 12.0f, 0.0f)
-		[
-			SNew(SBorder)
-			.BorderImage(FCGUIStyle::Get().GetBrush("CG.Badge.Info"))
-			.BorderBackgroundColor(FLinearColor(0.10f, 0.20f, 0.32f, 1.0f))
-			.Padding(FMargin(10.0f, 5.0f))
-			[
-				SNew(STextBlock)
-				.Text(FText::FromString(Shot->ShotNumber))
-				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
-				.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
-			]
-		]
-		+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 10.0f, 0.0f)
 		[
 			SNew(STextBlock)
-			.Text(LOCTEXT("ShotFrameModeLabel", "帧设置模式"))
+			.Text(LOCTEXT("ShotFrameModeLabel", "帧范围模式"))
 			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
 			.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
 		]
@@ -493,9 +480,13 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotRow(const TSharedPtr<FCGRenderManager
 			[
 				SNew(SBorder)
 				.BorderImage(FCGUIStyle::Get().GetBrush("CG.SubCard"))
-				.Padding(FMargin(12.0f, 10.0f))
+				.Padding(FMargin(14.0f, 12.0f))
 				[
-					MakeShotFieldsRow(Shot)
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						MakeShotFieldsRow(Shot)
+					]
 				]
 			]
 		];

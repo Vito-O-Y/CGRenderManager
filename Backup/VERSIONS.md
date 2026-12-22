@@ -3,6 +3,18 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-22 记录 #93 — 接管 2.2.4（Dark Studio 2.2）源码；输出设置拆为两张主卡片（2.2.5）
+
+- 用户需求（m13780）：读取 `C:\Users\ywj129\Downloads\CGRenderManager` 的 2.2.4 版本源码覆盖进现源码，着重读取新 UI 设计部分，接力制作新 UI。
+- 覆盖：`robocopy C:\Users\ywj129\Downloads\CGRenderManager` → 插件目录（/E，exit 3），带来 15 个修改文件 + 4 个新文档（`Docs/UI2.2_RELEASE.md`、`Docs/UI2.2.2_SHOTS_RENDER_SETTINGS.md`、`Docs/UI2.2.2_HOTFIX01_COMPILE.md`、`Docs/UI2_PHASE8_CONSISTENCY_PASS.md`）；uplugin 为 2.2.4 / Version 246。
+- 覆后重编：首次 UBT 因 robocopy 保留的旧 mtime 跳过 9 个文件（仅 16 action）；把 Source 下文件 LastWriteTime 置为当前后重编全部 26 action，Result: Succeeded（UBA 17.86 s，总 21.76 s），确认 2.2.4 原代码在本机 UE 5.6 编译通过。
+- 2.2.2 设计文档（`UI2.2.2_SHOTS_RENDER_SETTINGS.md`、`UI_DESIGN_SYSTEM.md` 第 12 节）写明全局输出设置拆为「输出目标」与「命名规则与目录结构」两张主卡片，但 2.2.4 代码仍是一张「全局输出设置」`CG.Card` 内 5 张 `CG.SubCard` → 本次按文档补齐：
+  - `Source/CGRenderManager/Private/OutputSettings/CGOutputSettingsCustomization.cpp::MakeWidget` 新增本地 `MakeMainCard`（`CG.Card` + Padding 14,12 + `CG.Font.Section` 标题 + 12 底距）；输出目录 / 输出格式 / 输出尺寸归入「输出目标」卡，文件名组合 / 文件夹层级归入「命名规则与目录结构」卡，两卡间距 12；每行仍为 `CG.SubCard`。
+  - 删除原「全局输出设置」标题；控件、字体、回调、`UCGOutputSettingsObject` 字段、保存时机与提交逻辑不变。
+  - 文档：新增 `Docs/UI2.2.5_OUTPUT_CARDS.md`；`README_UI2_FINAL.md` 追加 UI 2.2.5 小节；uplugin FriendlyName 改为「CG Render Manager UI 2.2」。
+- 编译：`Test_ProjectsEditor Win64 Development`，4 action，UBA 4.40 s，总 5.26 s，Result: Succeeded。DLL 1,964,544 B（2026-12-22 20:10:32）SHA256 `EF3EC45C15A01B3F44E1928E1B67B932167E946DC0614DD34182BE4A06038CD5`。
+- 打包：自动升版 2.2.4 → **2.2.5**（整数 `Version` 按脚本规则 major*100+minor*10+patch = 225）；`-NoBump` 重打一次同步 FriendlyName。zip 901,834 B（2026-12-22 20:11:54）SHA256 `9F70847E75319C681D07718E2C654B2D58706CFE9EB26D7EF3F0446EE7380033`，80 项，包内 DLL 与本地一致，uplugin `Installed=true` / `EngineVersion` 5.6.0-43139311+++UE5+Release-5.6。未实机点验。
+
 ## 2026-12-22 记录 #92 — 小队列拖动插入标记线 3px → 5px（2.1.30）
 
 - 用户需求（m13711）：「插入位置画一条 3px 蓝色标记线，改为 5px」。

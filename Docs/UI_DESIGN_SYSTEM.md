@@ -1,6 +1,6 @@
-# CGRenderManager UI 2.0 — Dark Studio Design System
+# CGRenderManager UI 2.2 — Dark Studio Design System
 
-适用版本：Unreal Engine 5.6.1 / CGRenderManager 1.0.11 基线  
+适用版本：Unreal Engine 5.5+（当前源码按 UE 5.6.1 设计）/ CGRenderManager 2.2.0  
 阶段：UI 基础设施与可复用控件（本阶段不重排五个现有页面）
 
 ## 1. 设计目标
@@ -136,13 +136,22 @@ SNew(SCGStatusBadge)
 - Widget 不缓存临时构造的 Brush；通过已注册 Style Set 获取长期有效的 Brush。
 - 所有回调由页面持有者传入；控件不保存裸业务对象、不读写 JSON、不访问 MRQ。
 
-## 9. 本阶段变更范围
+## 9. UI 2.2 增补规范
+
+- 页面页头统一采用「细蓝色定位条 + 页面标题 + 次级说明」结构；五个业务页都通过 `SCGMainWindow::MakePageHeader` 生成，避免页面之间出现不同标题层级。
+- 选中态统一使用 `CG.Selection.Background` / `ColorAccentSoft()`；强选中状态（如左侧镜头选择）使用 `ColorAccentStrong()`。不再在页面代码中各自硬编码相近但不一致的蓝色。
+- 品牌徽标与导航箭头字体纳入 `CG.Font.BrandMark` / `CG.Font.Chevron`，避免主窗口直接请求零散 CoreStyle 字号。
+- 页面说明使用 `CG.Font.Small`，保证副标题在高 DPI 与常见编辑器缩放下仍有可读性。
+- 颜色 Token 新增 `AccentSoft`（选中背景）与 `AccentStrong`（强选中背景）；它们是插件局部语义颜色，不改变 UE 全局样式。
+- UI 2.2 继续沿用 Slate；不引入 UMG / WebView / 第三方 UI 框架。
+
+## 10. 本阶段变更范围
 
 已新增主题注册、颜色/字体 Tokens、按钮样式与基础控件；并将主题初始化接入模块生命周期。
 
 本阶段刻意不改造现有页面布局、不改变任何业务事件、不修改数据结构和 MRQ 提交逻辑。后续页面迁移应逐页替换控件，完成一个页面即进行 UE 5.6.1 编译与交互回归。
 
-## 10. 后续页面迁移顺序
+## 11. 后续页面迁移顺序
 
 1. 主窗口 / 导航栏 / 页面标题：建立整体视觉基调。
 2. 镜头管理：卡片、镜头行、帧段编辑和选中态。
@@ -151,3 +160,10 @@ SNew(SCGStatusBadge)
 5. 提交渲染：任务统计、队列表格、状态标签和进度展示。
 
 每一页只替换呈现层，保留原有函数、数据对象、保存时机和委托绑定。
+
+
+## 12. UI 2.2.2 页面联合升级
+
+- 镜头管理页：为帧模式与镜头参数建立更明确的卡片层级；原有镜头数据和交互保持不变。
+- 渲染参数页：模板卡片显示用途说明和资产指定状态；输出设置拆分为「输出目标」与「命名规则与目录结构」两组。
+- 本次只调整 Slate 呈现结构和说明文案，原生 MRQ 资产选择控件、设置对象、持久化回调和 Job 流程保持原样。

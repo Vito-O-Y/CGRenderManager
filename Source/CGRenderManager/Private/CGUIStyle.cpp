@@ -23,6 +23,8 @@ namespace CGUIColors
     const FLinearColor TextSecond   = FLinearColor(FColor(166, 176, 190));
     const FLinearColor TextMuted    = FLinearColor(FColor(123, 134, 150));
     const FLinearColor Accent       = FLinearColor(FColor(54, 135, 232));
+    const FLinearColor AccentSoft   = FLinearColor(FColor(31, 61, 92));
+    const FLinearColor AccentStrong = FLinearColor(FColor(38, 92, 148));
     const FLinearColor AccentHover  = FLinearColor(FColor(72, 151, 245));
     const FLinearColor AccentDown   = FLinearColor(FColor(38, 108, 194));
     const FLinearColor Success      = FLinearColor(FColor(40, 185, 130));
@@ -53,12 +55,16 @@ void FCGUIStyle::Initialize()
     SetBrush("CG.Canvas", new FSlateRoundedBoxBrush(CGUIColors::Canvas, 0.0f));
     SetBrush("CG.Sidebar", new FSlateRoundedBoxBrush(CGUIColors::Sidebar, 0.0f));
     SetBrush("CG.Nav.Background", new FSlateRoundedBoxBrush(FLinearColor::White, 5.0f));
+    SetBrush("CG.Selection.Background", new FSlateRoundedBoxBrush(CGUIColors::AccentSoft, 5.0f));
+    SetBrush("CG.Selection.Border", new FSlateRoundedBoxBrush(CGUIColors::AccentSoft, 5.0f, CGUIColors::Accent, 1.0f));
     SetBrush("CG.Card", new FSlateRoundedBoxBrush(CGUIColors::Card, 6.0f, CGUIColors::Border, 1.0f));
     SetBrush("CG.Card.Hover", new FSlateRoundedBoxBrush(CGUIColors::CardHover, 6.0f, CGUIColors::Border, 1.0f));
     SetBrush("CG.Panel", new FSlateRoundedBoxBrush(CGUIColors::Panel, 6.0f));
     SetBrush("CG.SubCard", new FSlateRoundedBoxBrush(CGUIColors::SubCard, 5.0f, CGUIColors::Border, 1.0f));
     // 嵌套子卡（如文件夹开关卡内的名字归类）：底色比一级 SubCard 更深、圆角更小，用来区分父子层级。
     SetBrush("CG.SubCard.Inset", new FSlateRoundedBoxBrush(CGUIColors::Panel, 4.0f, CGUIColors::Border, 1.0f));
+    // 用于树形分组 / 可折叠区域，避免直接继承 UE 默认 ToolPanel.GroupBorder 的视觉。
+    SetBrush("CG.GroupBorder", new FSlateRoundedBoxBrush(CGUIColors::SubCard, 5.0f, CGUIColors::Border, 1.0f));
     SetBrush("CG.Badge.Neutral", new FSlateRoundedBoxBrush(FLinearColor::White, 4.0f));
     SetBrush("CG.Badge.Success", new FSlateRoundedBoxBrush(FLinearColor(0.08f, 0.25f, 0.20f, 1.0f), 4.0f));
     SetBrush("CG.Badge.Warning", new FSlateRoundedBoxBrush(FLinearColor(0.28f, 0.20f, 0.10f, 1.0f), 4.0f));
@@ -195,6 +201,10 @@ void FCGUIStyle::Initialize()
     Style->Set("CG.Font.Section", FCoreStyle::GetDefaultFontStyle("Bold", 13));
     Style->Set("CG.Font.Body", FCoreStyle::GetDefaultFontStyle("Regular", 11));
     Style->Set("CG.Font.Small", FCoreStyle::GetDefaultFontStyle("Regular", 9));
+    Style->Set("CG.Font.Tiny", FCoreStyle::GetDefaultFontStyle("Regular", 8));
+    Style->Set("CG.Font.TinyBold", FCoreStyle::GetDefaultFontStyle("Bold", 8));
+    Style->Set("CG.Font.BrandMark", FCoreStyle::GetDefaultFontStyle("Bold", 14));
+    Style->Set("CG.Font.Chevron", FCoreStyle::GetDefaultFontStyle("Regular", 15));
 
     // 按钮 .Text(...) 的文字默认取引擎 ButtonText（Regular 9）；这里注册缩一号的 8 号样式，
     // 并把字色固定为纯白（引擎 ButtonText 是 UseForeground，会跟随环境前景色，和「+ 新增镜头」按钮的纯白不一致）。
@@ -241,6 +251,8 @@ CGUI_COLOR_ACCESSOR(ColorTextPrimary, TextPrimary)
 CGUI_COLOR_ACCESSOR(ColorTextSecondary, TextSecond)
 CGUI_COLOR_ACCESSOR(ColorTextMuted, TextMuted)
 CGUI_COLOR_ACCESSOR(ColorAccent, Accent)
+CGUI_COLOR_ACCESSOR(ColorAccentSoft, AccentSoft)
+CGUI_COLOR_ACCESSOR(ColorAccentStrong, AccentStrong)
 CGUI_COLOR_ACCESSOR(ColorSuccess, Success)
 CGUI_COLOR_ACCESSOR(ColorWarning, Warning)
 CGUI_COLOR_ACCESSOR(ColorDanger, Danger)

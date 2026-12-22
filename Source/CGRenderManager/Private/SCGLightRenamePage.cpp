@@ -23,17 +23,17 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightRenamePage()
 		[
 			SNew(SBorder)
 			.BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel"))
-			.Padding(FMargin(16.0f, 14.0f))
+			.Padding(FMargin(12.0f, 10.0f))
 			[
 				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 10.0f)
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 6.0f)
 				[
 					SNew(SBorder)
-					.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
-					.Padding(FMargin(14.0f, 12.0f))
+					.BorderImage(FCGUIStyle::Get().GetBrush("CG.SubCard"))
+					.Padding(FMargin(10.0f, 8.0f))
 					[
 						SNew(SVerticalBox)
-						+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 8.0f)
+						+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 5.0f)
 						[
 							SNew(STextBlock).Text(LOCTEXT("RenameRulesTitle", "命名规则"))
 							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
@@ -48,11 +48,11 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightRenamePage()
 				+ SVerticalBox::Slot().FillHeight(1.0f)
 				[
 					SNew(SBorder)
-					.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
-					.Padding(FMargin(14.0f, 12.0f))
+					.BorderImage(FCGUIStyle::Get().GetBrush("CG.SubCard"))
+					.Padding(FMargin(10.0f, 8.0f))
 					[
 						SNew(SVerticalBox)
-						+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 8.0f)
+						+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 5.0f)
 						[
 							SNew(SHorizontalBox)
 							+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
@@ -84,7 +84,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightRenamePage()
 						[
 							SNew(SBorder)
 							.BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel"))
-							.Padding(FMargin(8.0f))
+							.Padding(FMargin(6.0f))
 							[
 								SNew(SScrollBox)
 								+ SScrollBox::Slot()
@@ -305,7 +305,7 @@ void SCGMainWindow::RebuildLightRenameList()
 				SNew(STextBlock)
 				.Text(LOCTEXT("EmptyPlaceholder", "无"))
 				.Font(MakeCJKFont(19))
-				.ColorAndOpacity(CGRenderManagerStyle::MutedText)
+				.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
 			];
 		}
 		else
@@ -319,7 +319,7 @@ void SCGMainWindow::RebuildLightRenameList()
 				SNew(STextBlock)
 				.Text(LOCTEXT("NoLightFolderFound", "未扫描到_Light文件夹"))
 				.Font(MakeCJKFont(19))
-				.ColorAndOpacity(CGRenderManagerStyle::MutedText)
+				.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
 			];
 		}
 		return;
@@ -347,9 +347,9 @@ void SCGMainWindow::RebuildLightRenameList()
 
 	LightRenameListBox->AddSlot().AutoHeight().Padding(0, 0, 0, 6)
 	[
-		SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8))
+		SNew(STextBlock).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Tiny"))
 		.Text(FText::FromString(FString::Printf(TEXT("共  %d 个文件夹  /  %d 个 Actor"), SmallFolderCount, Items->Num())))
-		.ColorAndOpacity(CGRenderManagerStyle::MutedText)
+		.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
 	];
 
 	TArray<FString> BigFolders;
@@ -380,23 +380,23 @@ void SCGMainWindow::RebuildLightRenameList()
 			TSharedRef<SVerticalBox> SmallBody = SNew(SVerticalBox);
 			for (const FString& Label : SortedLabels)
 			{
-				SmallBody->AddSlot().AutoHeight().Padding(30.0f, 1.0f)
+				SmallBody->AddSlot().AutoHeight().Padding(22.0f, 1.0f)
 				[
-					SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8))
+					SNew(STextBlock).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Tiny"))
 					.Text(FText::FromString(Label))
-					.ColorAndOpacity(CGRenderManagerStyle::MutedText)
+					.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
 				];
 			}
 
-			BigBody->AddSlot().AutoHeight().Padding(8.0f, 1.0f)
+			BigBody->AddSlot().AutoHeight().Padding(6.0f, 1.0f)
 			[
 				SNew(SExpandableArea)
 				.InitiallyCollapsed(false)
 				.AreaTitle(FText::FromString(SmallFolder))
 				.AreaTitleFont(MakeCJKFont(10))
-				.HeaderPadding(FMargin(4.0f, 1.0f))
-				.Padding(FMargin(2.0f))
-				.BorderImage(FAppStyle::Get().GetBrush("ToolPanel.GroupBorder"))
+				.HeaderPadding(FMargin(4.0f, 0.0f))
+				.Padding(FMargin(1.0f))
+				.BorderImage(FCGUIStyle::Get().GetBrush("CG.GroupBorder"))
 				.BodyContent()
 				[ SmallBody ]
 			];
@@ -408,9 +408,9 @@ void SCGMainWindow::RebuildLightRenameList()
 			.InitiallyCollapsed(false)
 			.AreaTitle(FText::FromString(BigFolder))
 			.AreaTitleFont(MakeCJKFont(12, FName(TEXT("Bold"))))
-			.HeaderPadding(FMargin(6.0f, 2.0f))
-			.Padding(FMargin(4.0f))
-			.BorderImage(FAppStyle::Get().GetBrush("ToolPanel.GroupBorder"))
+			.HeaderPadding(FMargin(5.0f, 1.0f))
+			.Padding(FMargin(3.0f))
+			.BorderImage(FCGUIStyle::Get().GetBrush("CG.GroupBorder"))
 			.BodyContent()
 			[ BigBody ]
 		];
