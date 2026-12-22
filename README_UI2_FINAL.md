@@ -20,3 +20,7 @@ See `Docs/UI2_PHASE8_CONSISTENCY_PASS.md` for the exact scope and validation bou
 ## UI 2.2.7
 
 镜头拆解页镜头列表的 Shot 按钮升级为 Dark Studio 风格（`CG.Button.Shot` / `CG.Button.Shot.Selected`：深色描边小卡，选中蓝色 + 左侧竖向强调条，悬停 / 按下提亮）。详见 `Docs/UI2_PHASE6_LIGHTING_DETAIL.md` 的 2.2.7 小节。
+
+## UI 2.2.8
+
+灯光拆解页小队列列表的选中行最左侧新增一条 3×12 的蓝色竖向强调条（复用 `CG.ShotIndicator`），与镜头列表 Shot 按钮的选中样式保持一致。

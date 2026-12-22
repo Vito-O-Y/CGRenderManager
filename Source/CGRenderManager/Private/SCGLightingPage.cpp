@@ -662,6 +662,18 @@ void SCGMainWindow::RebuildLightingQueueList()
 				.OnDropped(FOnCGQueueDropped::CreateLambda([this](int32 FromIndex, int32 InsertIndex) { MoveLightingQueue(FromIndex, InsertIndex); }))
 				[
 					SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 6.0f, 0.0f)
+				[
+					SNew(SBox)
+					.WidthOverride(3.0f)
+					.HeightOverride(12.0f)
+					.Visibility(Index == LightingQueueIndex ? EVisibility::HitTestInvisible : EVisibility::Collapsed)
+					[
+						SNew(SBorder)
+						.BorderImage(FCGUIStyle::Get().GetBrush("CG.ShotIndicator"))
+						.Padding(FMargin(0.0f))
+					]
+				]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 2, 0).VAlign(VAlign_Center)
 				[ SNew(SBox).WidthOverride(18.0f).HeightOverride(24.0f)
 					[

@@ -161,3 +161,10 @@
 - `SCGLightingPage.cpp::RebuildLightingShotList`：Shot 按钮改用 `FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>` 取上述两套样式（未选中 / 选中），`HAlign_Fill` + `VAlign_Center` + `ContentPadding(10,0)`；按钮内容改为 SHorizontalBox：选中时显示左侧 3×12 强调条，文字 `CG.Font.Body` 并把颜色设为 `FSlateColor::UseForeground()`，随按钮状态自动提亮。
 - 未改数据、存档、提交流程；编译 5 action，UBA 13.61 s，总 15.89 s，Result Succeeded。DLL 1,964,544 B（2026-12-22 20:39:52）SHA256 `A447B4523D45E1CC08881B06AD4100A9CB9683CD153F0386C04B8ED2609F0AC5`。
 - 打包：自动升版 2.2.6 → **2.2.7**（Version 227），FriendlyName `CG Render Manager UI 2.2.7`；`-NoBump` 重打后 zip 902,187 B（2026-12-22 20:40:43）SHA256 `63C56F8AD9597A177CF6A95EA52FDA145B7F8C824043D7D7983095AF5F752E90`，79 项，DLL 与本地一致。
+
+## 2.2.8（记录 #98）— 小队列行选中竖条
+
+- 用户需求（m14228）：小队列内的每条队列也增加选中态——最左侧多一条 3×12 的蓝色竖向强调条。
+- `SCGLightingPage.cpp::RebuildLightingQueueList`：在小队列行内 `SHorizontalBox` 最前面（拖动柄之前）增加 AutoWidth 槽（VAlign_Center，右侧留 6px），内为 `SBox.WidthOverride(3.0f).HeightOverride(12.0f)`，可见性 `Index == LightingQueueIndex ? HitTestInvisible : Collapsed`，内容 `SBorder` 使用 `CG.ShotIndicator` 画刷（Accent，圆角 1.5）。未选中行该槽位折叠（空 6px 槽位保持左右对齐）。
+- 未改数据、存档、拖放排序与提交流程。编译 4 action，UBA 13.74 s，总 16.03 s，Result Succeeded。DLL 1,966,080 B（2026-12-22 21:06:42）SHA256 `23F29155B9EE2DE805C78AE3D157F7D46766F640948FB7B3BE210E7F975E5A24`。
+- 打包：自动升版 2.2.7 → **2.2.8**（Version 228），FriendlyName `CG Render Manager UI 2.2.8`；`-NoBump` 重打后 zip 903,077 B（2026-12-22 21:07:04）SHA256 `A14EBC41DE5732B113CE1B3767A0B5810A3DC1DCC0A48008E0A5259F0A426801`，79 项，DLL 与本地一致。
