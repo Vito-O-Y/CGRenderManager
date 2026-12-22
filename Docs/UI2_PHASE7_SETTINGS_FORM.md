@@ -59,3 +59,9 @@
 
 - 需求（用户 m11744）：删除「全局输出设置」标题下的说明文字。
 - 实现（`SCGSettingsPage.cpp::MakeOutputSection`）：移除 `OutputSectionDesc`（「统一控制渲染文件的保存位置、格式、命名规则与目录结构。」）的 `STextBlock` 槽；标题槽底部间距由 5 改为 10，与模板区标题保持一致。标题与下方 CG.Card 卡片结构不变。
+
+## 2.1.28（记录 #90）— 删除渲染配置模板卡片的说明文字
+
+- 需求（用户 m13496）：删除渲染配置模板四张卡（Lumen / 路径追踪 / AOV / ID）标题下的说明文字（「实时全局光照配置」等四句同步删除）。
+- 实现（`SCGSettingsPage.cpp::MakeDarkStudioTemplateCard`）：去掉 `Description` 参数及说明文字的 `STextBlock` 槽；标题槽底部 Padding 改为 9；四个调用点移除对应的 `LOCTEXT`。只保留标题与 `SObjectPropertyEntryBox` 资产选择框。
+- 编译 4 action / 7.63 s 成功；打包 2.1.28（Version 238）。

@@ -3,6 +3,13 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-22 记录 #90 — 删除渲染配置模板四张卡的文字说明（2.1.28）
+
+- 用户需求（m13496）：删除渲染配置模板里 Lumen 下的「实时全局光照配置」，其他三张卡的说明文字同步删除（路径追踪「路径追踪渲染配置」、AOV「多通道渲染配置」、ID「对象标识通道配置」）。
+- 实现（`Source/CGRenderManager/Private/SCGSettingsPage.cpp`）：`MakeDarkStudioTemplateCard` 去掉 `Description` 参数与说明文字的 `STextBlock` 槽；标题槽底部 Padding 直接设为 9（原为 说明槽 Padding 3,9）；四个调用点去掉对应的 `LOCTEXT`（LumenTemplateDesc / PathTracingTemplateDesc / AOVTemplateDesc / IDTemplateDesc）。只保留模板名（Lumen / 路径追踪 / AOV / ID）与资产选择框，模板卡片结构、`SObjectPropertyEntryBox`、模板保存逻辑不变。
+- 编译：`Test_ProjectsEditor Win64 Development`，4 action，UBA 5.76 s，总 7.63 s，Result: Succeeded。DLL 1,918,464 B（2026-12-22 13:39:01）SHA256 `FE2DF27BB7213808BAEC2B2FA63AC4CAE718C87EFDD14E28A4A4C9922C66A4A7`。
+- 打包：`CGRenderManager_Precompiled_5.6.1.zip` 874,916 B（2026-12-22 13:39:58）SHA256 `180E49368A27B0F570DF1FF9AA7A7E404899A779C3CA979F7D0FE21399051A8C`，75 项，自动升版 2.1.27 → **2.1.28**（Version 238）；包内 DLL 与本地一致；uplugin `Installed=true` / EngineVersion 5.6.0-43139311+++UE5+Release-5.6。未实机点验。
+
 ## 2026-12-22 记录 #89 — 删除侧边栏底部版本卡的「基于 Unreal Engine Movie Render Queue」文字（2.1.27）
 
 - 用户需求（m13471）：底部版本卡，删除「基于 Unreal Engine Movie Render Queue」这段文字。

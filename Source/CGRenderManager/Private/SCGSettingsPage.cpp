@@ -15,7 +15,6 @@ namespace
 	TSharedRef<SWidget> MakeDarkStudioTemplateCard(
 		UCGConfigTemplatesObject* TemplatesObject,
 		const FText& Title,
-		const FText& Description,
 		FTemplateAssetMember Member)
 	{
 		const TWeakObjectPtr<UCGConfigTemplatesObject> WeakTemplates(TemplatesObject);
@@ -24,19 +23,12 @@ namespace
 			.Padding(FMargin(12.0f))
 			[
 				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 9.0f)
 				[
 					SNew(STextBlock)
 					.Text(Title)
 					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
 					.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
-				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 3.0f, 0.0f, 9.0f)
-				[
-					SNew(STextBlock)
-					.Text(Description)
-					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-					.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
 				]
 				+ SVerticalBox::Slot().AutoHeight()
 				[
@@ -132,19 +124,19 @@ TSharedRef<SWidget> SCGMainWindow::MakeConfigTemplatesSection()
 				.FillColumn(1, 1.0f)
 				+ SGridPanel::Slot(0, 0).Padding(0.0f, 0.0f, 6.0f, 6.0f)
 				[
-					MakeDarkStudioTemplateCard(TemplatesObject, LOCTEXT("LumenTemplate", "Lumen"), LOCTEXT("LumenTemplateDesc", "实时全局光照配置"), &UCGConfigTemplatesObject::LumenConfig)
+					MakeDarkStudioTemplateCard(TemplatesObject, LOCTEXT("LumenTemplate", "Lumen"), &UCGConfigTemplatesObject::LumenConfig)
 				]
 				+ SGridPanel::Slot(1, 0).Padding(6.0f, 0.0f, 0.0f, 6.0f)
 				[
-					MakeDarkStudioTemplateCard(TemplatesObject, LOCTEXT("PathTracingTemplate", "路径追踪"), LOCTEXT("PathTracingTemplateDesc", "路径追踪渲染配置"), &UCGConfigTemplatesObject::PathTracingConfig)
+					MakeDarkStudioTemplateCard(TemplatesObject, LOCTEXT("PathTracingTemplate", "路径追踪"), &UCGConfigTemplatesObject::PathTracingConfig)
 				]
 				+ SGridPanel::Slot(0, 1).Padding(0.0f, 6.0f, 6.0f, 0.0f)
 				[
-					MakeDarkStudioTemplateCard(TemplatesObject, LOCTEXT("AOVTemplate", "AOV"), LOCTEXT("AOVTemplateDesc", "多通道渲染配置"), &UCGConfigTemplatesObject::AOVConfig)
+					MakeDarkStudioTemplateCard(TemplatesObject, LOCTEXT("AOVTemplate", "AOV"), &UCGConfigTemplatesObject::AOVConfig)
 				]
 				+ SGridPanel::Slot(1, 1).Padding(6.0f, 6.0f, 0.0f, 0.0f)
 				[
-					MakeDarkStudioTemplateCard(TemplatesObject, LOCTEXT("IDTemplate", "ID"), LOCTEXT("IDTemplateDesc", "对象标识通道配置"), &UCGConfigTemplatesObject::IDConfig)
+					MakeDarkStudioTemplateCard(TemplatesObject, LOCTEXT("IDTemplate", "ID"), &UCGConfigTemplatesObject::IDConfig)
 				]
 			]
 		];
