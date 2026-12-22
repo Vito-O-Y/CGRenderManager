@@ -1479,104 +1479,113 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 	for (int32 RuleIndex = 0; RuleIndex < RuleCount; ++RuleIndex)
 	{
 		// 每条规则一行：名字包含 [输入框] 归入 [下拉] 删除（红字，靠右）。
+		// 规则行只占可用宽度的一半：外层 SHorizontalBox 左半放规则行、右半留空，整行长度即缩减一半。
 		RuleBody->AddSlot().AutoHeight().Padding(2.0f, RuleIndex == 0 ? 4.0f : 6.0f, 2.0f, 0.0f)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			+ SHorizontalBox::Slot().FillWidth(0.5f)
 			[
-				SNew(STextBlock)
-				.Text(LOCTEXT("LightNameRulePrefixLabel", "名字包含"))
-				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-				.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
-			]
-			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center).Padding(6.0f, 0.0f, 0.0f, 0.0f)
-			[
-				SNew(SEditableTextBox)
-				.Style(&FCGUIStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>(FName(TEXT("CG.Input.Text"))))
-				.Text(FText::FromString(Queue.LightNameRules[RuleIndex].NamePrefix))
-				.HintText(LOCTEXT("LightNameRulePrefixHint", "名字包含"))
-				.ToolTipText(LOCTEXT("LightNameRulePrefixTip", "灯的 ActorLabel 或对象名含有这段文字（不区分大小写）就命中，不需要在开头。"))
-				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
-				.OnTextCommitted_Lambda([this, RuleIndex](const FText& Text, ETextCommit::Type)
-				{
-					FCGSmallQueue* Selected = GetSelectedQueue();
-					if (Selected && Selected->LightNameRules.IsValidIndex(RuleIndex))
-					{
-						const FString Keyword = Text.ToString().TrimStartAndEnd();
-						if (Selected->LightNameRules[RuleIndex].NamePrefix != Keyword)
-						{
-							Selected->LightNameRules[RuleIndex].NamePrefix = Keyword;
-							RefreshAfterLightNameRuleChanged();
-						}
-					}
-				})
-			]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10.0f, 0.0f, 0.0f, 0.0f)
-			[
-				SNew(STextBlock)
-				.Text(LOCTEXT("LightNameRuleLayerLabel", "归入"))
-				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-				.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
-			]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.0f, 0.0f, 0.0f, 0.0f)
-			[
-				SNew(SBox)
-				.WidthOverride(160.0f)
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 				[
-					SNew(SComboBox<TSharedPtr<FString>>)
-					.ComboBoxStyle(&FCGUIStyle::Get().GetWidgetStyle<FComboBoxStyle>(FName(TEXT("CG.Combo"))))
-					.ContentPadding(FMargin(10.0f, 5.0f))
-					.OptionsSource(LayerOptions.Get())
-					.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item)
-					{
-						return SNew(STextBlock)
-							.Text(FText::FromString(Item.IsValid() ? *Item : FString()))
-							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"));
-					})
-					.OnSelectionChanged_Lambda([this, RuleIndex, LayerOptions](TSharedPtr<FString> Item, ESelectInfo::Type)
-					{
-						if (!Item.IsValid())
-						{
-							return;
-						}
-						FCGSmallQueue* Selected = GetSelectedQueue();
-						if (Selected && Selected->LightNameRules.IsValidIndex(RuleIndex) && Selected->LightNameRules[RuleIndex].LayerName != *Item)
-						{
-							Selected->LightNameRules[RuleIndex].LayerName = *Item;
-							RefreshAfterLightNameRuleChanged();
-						}
-					})
-					[
-						SNew(STextBlock)
-						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
-						.Text_Lambda([this, RuleIndex]()
-						{
-							const FCGSmallQueue* Selected = GetSelectedQueue();
-							if (Selected && Selected->LightNameRules.IsValidIndex(RuleIndex) && !Selected->LightNameRules[RuleIndex].LayerName.IsEmpty())
-							{
-								return FText::FromString(Selected->LightNameRules[RuleIndex].LayerName);
-							}
-							return LOCTEXT("LightNameRulePickLayer", "选择灯光层");
-						})
-					]
+					SNew(STextBlock)
+					.Text(LOCTEXT("LightNameRulePrefixLabel", "名字包含"))
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+					.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
 				]
-			]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(2.0f, 0.0f, 0.0f, 0.0f)
-			[
-				MakeLightingQuietButton(
-					LOCTEXT("LightNameRuleRemove", "删除"),
-					LOCTEXT("LightNameRuleRemoveTip", "删除这条归类规则并立即重扫灯光层。"),
-					FCGUIStyle::ColorDanger(),
-					FOnClicked::CreateLambda([this, RuleIndex]()
+				+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center).Padding(6.0f, 0.0f, 0.0f, 0.0f)
+				[
+					SNew(SEditableTextBox)
+					.Style(&FCGUIStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>(FName(TEXT("CG.Input.Text"))))
+					.Text(FText::FromString(Queue.LightNameRules[RuleIndex].NamePrefix))
+					.HintText(LOCTEXT("LightNameRulePrefixHint", "名字包含"))
+					.ToolTipText(LOCTEXT("LightNameRulePrefixTip", "灯的 ActorLabel 或对象名含有这段文字（不区分大小写）就命中，不需要在开头。"))
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+					.OnTextCommitted_Lambda([this, RuleIndex](const FText& Text, ETextCommit::Type)
 					{
 						FCGSmallQueue* Selected = GetSelectedQueue();
 						if (Selected && Selected->LightNameRules.IsValidIndex(RuleIndex))
 						{
-							Selected->LightNameRules.RemoveAt(RuleIndex);
-							RefreshAfterLightNameRuleChanged();
+							const FString Keyword = Text.ToString().TrimStartAndEnd();
+							if (Selected->LightNameRules[RuleIndex].NamePrefix != Keyword)
+							{
+								Selected->LightNameRules[RuleIndex].NamePrefix = Keyword;
+								RefreshAfterLightNameRuleChanged();
+							}
 						}
-						return FReply::Handled();
-					}))
+					})
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10.0f, 0.0f, 0.0f, 0.0f)
+				[
+					SNew(STextBlock)
+					.Text(LOCTEXT("LightNameRuleLayerLabel", "归入"))
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+					.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.0f, 0.0f, 0.0f, 0.0f)
+				[
+					SNew(SBox)
+					.WidthOverride(120.0f)
+					[
+						SNew(SComboBox<TSharedPtr<FString>>)
+						.ComboBoxStyle(&FCGUIStyle::Get().GetWidgetStyle<FComboBoxStyle>(FName(TEXT("CG.Combo"))))
+						.ContentPadding(FMargin(10.0f, 5.0f))
+						.OptionsSource(LayerOptions.Get())
+						.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item)
+						{
+							return SNew(STextBlock)
+								.Text(FText::FromString(Item.IsValid() ? *Item : FString()))
+								.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"));
+						})
+						.OnSelectionChanged_Lambda([this, RuleIndex, LayerOptions](TSharedPtr<FString> Item, ESelectInfo::Type)
+						{
+							if (!Item.IsValid())
+							{
+								return;
+							}
+							FCGSmallQueue* Selected = GetSelectedQueue();
+							if (Selected && Selected->LightNameRules.IsValidIndex(RuleIndex) && Selected->LightNameRules[RuleIndex].LayerName != *Item)
+							{
+								Selected->LightNameRules[RuleIndex].LayerName = *Item;
+								RefreshAfterLightNameRuleChanged();
+							}
+						})
+						[
+							SNew(STextBlock)
+							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+							.Text_Lambda([this, RuleIndex]()
+							{
+								const FCGSmallQueue* Selected = GetSelectedQueue();
+								if (Selected && Selected->LightNameRules.IsValidIndex(RuleIndex) && !Selected->LightNameRules[RuleIndex].LayerName.IsEmpty())
+								{
+									return FText::FromString(Selected->LightNameRules[RuleIndex].LayerName);
+								}
+								return LOCTEXT("LightNameRulePickLayer", "选择灯光层");
+							})
+						]
+					]
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(2.0f, 0.0f, 0.0f, 0.0f)
+				[
+					MakeLightingQuietButton(
+						LOCTEXT("LightNameRuleRemove", "删除"),
+						LOCTEXT("LightNameRuleRemoveTip", "删除这条归类规则并立即重扫灯光层。"),
+						FCGUIStyle::ColorDanger(),
+						FOnClicked::CreateLambda([this, RuleIndex]()
+						{
+							FCGSmallQueue* Selected = GetSelectedQueue();
+							if (Selected && Selected->LightNameRules.IsValidIndex(RuleIndex))
+							{
+								Selected->LightNameRules.RemoveAt(RuleIndex);
+								RefreshAfterLightNameRuleChanged();
+							}
+							return FReply::Handled();
+						}))
+				]
+			]
+			+ SHorizontalBox::Slot().FillWidth(0.5f)
+			[
+				SNew(SSpacer)
 			]
 		];
 	}
@@ -1588,7 +1597,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 			// 子卡标题比一级分区（CG.Font.Section，14 粗体）小一档，避免看起来和「文件夹开关」平级。
 			SNew(STextBlock)
 			.Text(LOCTEXT("LightNameRuleAreaTitle", "名字归类（灯光层）"))
-			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
 			.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
 		]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
@@ -1604,7 +1613,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 		[
 			SNew(SButton)
 			.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
-			.ContentPadding(FMargin(8.0f, 2.0f))
+			.ContentPadding(FMargin(5.0f, 0.0f))
 			.ToolTipText(LOCTEXT("LightNameRuleAddTip", "新增一条规则：名字包含规则文字的灯 → 目标灯光层。目标层从现有灯光层里选。"))
 			.OnClicked_Lambda([this]()
 			{
@@ -1629,7 +1638,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 			[
 				SNew(STextBlock)
 				.Text(LOCTEXT("LightNameRuleAdd", "+ 添加规则"))
-				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+				.Font(MakeCJKFont(9))
 				.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
 			]
 		];
