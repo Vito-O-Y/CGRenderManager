@@ -71,32 +71,9 @@ TSharedRef<SWidget> SCGMainWindow::MakeRenderSettingsPage()
 		+ SVerticalBox::Slot()
 		.AutoHeight()
 		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Top)
-			[
-				MakePageHeader(
-					LOCTEXT("SettingsTitle", "渲染参数"),
-					LOCTEXT("SettingsDesc", "管理渲染配置模板与全局输出规则；每个 MRQ Job 可独立选择配置。"))
-			]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(12.0f, 2.0f, 0.0f, 0.0f)
-			[
-				SNew(SButton)
-				.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
-				.OnClicked_Lambda([this]()
-				{
-					LoadSettings();
-					SyncOutputObjectFromSettings();
-					SyncTemplatesObjectFromSettings();
-					RebuildRenderSettings();
-					return FReply::Handled();
-				})
-				[
-					SNew(STextBlock)
-					.Text(LOCTEXT("ReloadSettingsButton", "重新加载设置"))
-					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
-					.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
-				]
-			]
+			MakePageHeader(
+				LOCTEXT("SettingsTitle", "渲染参数"),
+				LOCTEXT("SettingsDesc", "管理渲染配置模板与全局输出规则；每个 MRQ Job 可独立选择配置。"))
 		]
 		+ SVerticalBox::Slot()
 		.FillHeight(1.0f)

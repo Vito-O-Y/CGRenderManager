@@ -51,24 +51,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotsPage()
 							.ColorAndOpacity(FLinearColor::White)
 						]
 					]
-					+ SHorizontalBox::Slot().FillWidth(1.0f).HAlign(HAlign_Right).VAlign(VAlign_Center)
-					[
-						SNew(SButton)
-						.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
-						.OnClicked_Lambda([this]()
-						{
-							LoadShots();
-							RebuildShotList();
-							return FReply::Handled();
-						})
-						[
-							SNew(STextBlock)
-							.Text(LOCTEXT("ReloadShotsButton", "重新加载"))
-							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
-							.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
-						]
-					]
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
+					+ SHorizontalBox::Slot().FillWidth(1.0f).HAlign(HAlign_Right).VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
 					[
 						SNew(SButton)
 						.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Primary"))))

@@ -105,3 +105,10 @@
 - 原因：`+ 新增镜头` 用子 `STextBlock` 且显式 `ColorAndOpacity(FLinearColor::White)`；六个按钮用 `.Text(...)` + `CG.ButtonText`（克隆引擎 `ButtonText`，`ColorAndOpacity = FSlateColor::UseForeground()`，跟随环境前景色而非纯白）。
 - 修复（`CGUIStyle.cpp`）：`ButtonTextStyle.SetColorAndOpacity(FSlateColor(FLinearColor::White));`。8 个 `.Text()` + `CG.ButtonText` 的按钮统一纯白；字号、尺寸与底色状态不变。
 - 编译成功（UBA 2.31 s / 总 4.26 s）；打包 2.1.24（Version 234）。
+
+## 2.1.25（记录 #87）— 侧边栏底部统一「重新加载」
+
+- 用户需求（m13345）：1、在导航栏底部增加一个“重新加载”按钮；2、删除导航栏的文字“工作区 / WORKSPACE”；3、删除镜头管理 / 渲染参数 / 灯光拆解内的重新加载按钮。
+- `SCGMainWindow.cpp`：删除 `WorkspaceLabel` 槽；在 `SSpacer` 与底部版本卡之间插入「重新加载」按钮（`CG.Button.Secondary` + `CG.ButtonText`，`.HAlign(HAlign_Center)`，槽 Padding(4,0,4,0) → 宽 200）；点击 Lambda 依次执行三个页面原先的重新加载逻辑：`LoadShots()/RebuildShotList()`、`LoadSettings()/SyncOutputObjectFromSettings()/SyncTemplatesObjectFromSettings()/RebuildRenderSettings()`、`LoadLighting()/RebuildLightingShotList()/RebuildLightingQueueList()`。
+- 删掉三页内的入口：`SCGShotsPage.cpp` 移除「重新加载」槽并把「+ 新增镜头」槽改为 `FillWidth(1.0f).HAlign(HAlign_Right)`；`SCGSettingsPage.cpp`、`SCGLightingPage.cpp` 页头由 `SHorizontalBox`（页头 + 重新加载）简化为单槽 `MakePageHeader(...)`。
+- 编译 7 action / 34.61 s 成功；打包 2.1.25（Version 235）。

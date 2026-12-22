@@ -197,16 +197,6 @@ TSharedRef<SWidget> SCGMainWindow::MakeSidebar()
 					]
 				]
 
-				+ SVerticalBox::Slot()
-				.AutoHeight()
-				.Padding(8.0f, 0.0f, 0.0f, 9.0f)
-				[
-					SNew(STextBlock)
-					.Text(LOCTEXT("WorkspaceLabel", "工作区  /  WORKSPACE"))
-					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-					.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
-				]
-
 				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 3.0f)
 				[
 					MakeNavigationButton(LOCTEXT("NavShots", "镜头管理"), EPage::Shots)
@@ -231,6 +221,32 @@ TSharedRef<SWidget> SCGMainWindow::MakeSidebar()
 				+ SVerticalBox::Slot().FillHeight(1.0f)
 				[
 					SNew(SSpacer)
+				]
+
+				// 侧边栏底部统一「重新加载」：重新读取三块数据（镜头 / 渲染设置 / 灯光拆解）并刷新界面。
+				+ SVerticalBox::Slot()
+				.AutoHeight()
+				.Padding(4.0f, 0.0f, 4.0f, 0.0f)
+				[
+					SNew(SButton)
+					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
+					.TextStyle(&FCGUIStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("CG.ButtonText"))))
+					.HAlign(HAlign_Center)
+					.Text(LOCTEXT("SidebarReload", "重新加载"))
+					.ToolTipText(LOCTEXT("SidebarReloadTip", "重新读取镜头数据、渲染设置与灯光拆解数据并刷新界面"))
+					.OnClicked_Lambda([this]()
+					{
+						LoadShots();
+						RebuildShotList();
+						LoadSettings();
+						SyncOutputObjectFromSettings();
+						SyncTemplatesObjectFromSettings();
+						RebuildRenderSettings();
+						LoadLighting();
+						RebuildLightingShotList();
+						RebuildLightingQueueList();
+						return FReply::Handled();
+					})
 				]
 
 				+ SVerticalBox::Slot()
