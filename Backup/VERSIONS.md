@@ -3,7 +3,14 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
-## 2026-12-22 记录 #93 — 接管 2.2.4（Dark Studio 2.2）源码；输出设置拆为两张主卡片（2.2.5）
+## 2026-12-22 记录 #94 — 按用户要求退回 2.2.4 的全局输出设置单卡结构（2.2.4）
+
+- 用户指示（m13943）：#93 的两张主卡片改动以 2.2.4 代码为准，退回到一张「全局输出设置」大卡包着 5 张子卡。
+- 回退：用 `C:\Users\ywj129\Downloads\CGRenderManager` 的 2.2.4 原件恢复 `CGRenderManager.uplugin`（2.2.4 / Version 246 / FriendlyName `CG Render Manager UI 2.2.4`）、`README_UI2_FINAL.md`、`Source/CGRenderManager/Private/OutputSettings/CGOutputSettingsCustomization.cpp` 三个文件；删除新增的 `Docs/UI2.2.5_OUTPUT_CARDS.md`。当前源码目录与 2.2.4 原包逐文件哈希全部一致（除 `Backup/VERSIONS.md` 记录）。
+- 重编译：恢复后的文件 mtime 被 UBT 判为未变化（Target is up to date），touch 后强制重编 4 action，UBA 3.26 s，总 4.11 s，Result: Succeeded。DLL 1,960,448 B（2026-12-22 20:15:43）SHA256 `86269543CD18931EB8482F62EDC3866A088773D684CBDAB6F24347AA21A97BCB`。
+- 打包：`-NoBump` 保持 2.2.4；zip 898,901 B（2026-12-22 20:15:52）SHA256 `F1FDA2BAA93507FF7F6BBBF62FF71C3985176F974CCCB7B864DD2C9CEBDAC97F`，79 项；包内 uplugin 2.2.4 / Version 246 / Installed=true，DLL 与本地一致。未实机点验。
+
+## 2026-12-22 记录 #93 — 接管 2.2.4（Dark Studio 2.2）源码；输出设置拆为两张主卡片（2.2.5）（已被 #94 撤回）
 
 - 用户需求（m13780）：读取 `C:\Users\ywj129\Downloads\CGRenderManager` 的 2.2.4 版本源码覆盖进现源码，着重读取新 UI 设计部分，接力制作新 UI。
 - 覆盖：`robocopy C:\Users\ywj129\Downloads\CGRenderManager` → 插件目录（/E，exit 3），带来 15 个修改文件 + 4 个新文档（`Docs/UI2.2_RELEASE.md`、`Docs/UI2.2.2_SHOTS_RENDER_SETTINGS.md`、`Docs/UI2.2.2_HOTFIX01_COMPILE.md`、`Docs/UI2_PHASE8_CONSISTENCY_PASS.md`）；uplugin 为 2.2.4 / Version 246。

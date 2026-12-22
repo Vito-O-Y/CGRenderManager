@@ -584,53 +584,33 @@ TSharedRef<SWidget> FCGOutputSettingsCustomization::MakeWidget(UCGOutputSettings
 			];
 	};
 
-	// 主卡片：CG.Card + 分区标题 + 若干 CG.SubCard 行（Dark Studio 三级层级）。
-	auto MakeMainCard = [](const FText& Title, TSharedRef<SWidget> Rows) -> TSharedRef<SWidget>
-	{
-		return SNew(SBorder)
-			.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
-			.Padding(FMargin(14.0f, 12.0f))
-			[
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)
-				[
-					SNew(STextBlock)
-					.Text(Title)
-					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
-					.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
-				]
-				+ SVerticalBox::Slot().AutoHeight()
-				[
-					Rows
-				]
-			];
-	};
 
-	// 输出目标：输出目录 / 输出格式 / 输出尺寸。
-	TSharedRef<SWidget> OutputTargetRows = SNew(SVerticalBox)
+	TSharedRef<SWidget> OutputRows = SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, RowGap)
 		[ MakeSubCard(MakeLabeledRow(NSLOCTEXT("CGOutputSettings", "OutputPathLabelNew", "输出目录"), OutputPathRow, false)) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, RowGap)
 		[ MakeSubCard(MakeLabeledRow(NSLOCTEXT("CGOutputSettings", "OutputFormatLabelNew", "输出格式"), OutputFormatRow, false)) ]
-		+ SVerticalBox::Slot().AutoHeight()
-		[ MakeSubCard(MakeLabeledRow(NSLOCTEXT("CGOutputSettings", "OutputSizeLabelNew", "输出尺寸"), OutputSizeRow, false)) ];
-
-	// 命名规则与目录结构：文件名组合 / 文件夹层级。
-	TSharedRef<SWidget> NamingRows = SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, RowGap)
+		[ MakeSubCard(MakeLabeledRow(NSLOCTEXT("CGOutputSettings", "OutputSizeLabelNew", "输出尺寸"), OutputSizeRow, false)) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, RowGap)
 		[ MakeSubCard(MakeLabeledRow(NSLOCTEXT("CGOutputSettings", "FileNameLabelNew", "文件名组合"), FileNameColumn, true)) ]
 		+ SVerticalBox::Slot().AutoHeight()
 		[ MakeSubCard(MakeLabeledRow(NSLOCTEXT("CGOutputSettings", "FileNameLayerLabelNew", "文件夹层级"), FileNameLayerColumn, true)) ];
 
-	// UI 2.2.2 约定：全局输出设置拆成「输出目标」与「命名规则与目录结构」两张主卡片。
-	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)
+	return SNew(SBorder)
+		.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
+		.Padding(FMargin(14.0f, 12.0f))
 		[
-			MakeMainCard(NSLOCTEXT("CGOutputSettings", "OutputTargetTitle", "输出目标"), OutputTargetRows)
-		]
-		+ SVerticalBox::Slot().AutoHeight()
-		[
-			MakeMainCard(NSLOCTEXT("CGOutputSettings", "NamingStructureTitle", "命名规则与目录结构"), NamingRows)
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)
+			[
+				SNew(STextBlock)
+				.Text(NSLOCTEXT("CGOutputSettings", "GlobalOutputTitle", "全局输出设置"))
+				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
+				.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+			]
+			+ SVerticalBox::Slot().AutoHeight()
+			[ OutputRows ]
 		];
 }
 
