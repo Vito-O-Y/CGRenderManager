@@ -3,6 +3,18 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-22 记录 #82 — 小队列行高固定为 36px（2.1.20）
+
+- 用户需求（m13033）：把行高压到指定数值 36px（此前为 AutoHeight，约 42–43px）。
+- 改动（`Source/CGRenderManager/Private/SCGLightingPage.cpp` → `RebuildLightingQueueList`）：
+  - `LightingQueueList->AddSlot().AutoHeight().Padding(0, 2)` 不变（上下各 2px）；在 `SCGQueueDropArea` 外包 `SNew(SBox).HeightOverride(32.0f)` → 每行总高 = 4 + 32 = **36px**。
+  - 行卡内部上下 Padding 4×2 → 内容区 24px；名称输入框增加 `.Padding(FMargin(9.0f, 2.0f))`（原为 `CG.Input.Text` 的 9,6，Body 12pt 行高约 19 → 19+4=23 ≤ 24）。
+  - 「复制」「删除」按钮 ContentPadding (10,4) → (10,3)（约 15.6+6=21.6px，保证在 24px 内）；序号按钮 (8,3)、勾选框 18px、模板下拉、预设 `SComboButton` 均已在 24px 内并 `VAlign_Center`。
+  - 行内其余控件、拖动排序 / 序号 / 启用勾选 / 模板下拉 / 预设按钮 / 复制 / 删除逻辑均不变；`LightingData.json`、扫描/提交不变。
+- `README.md` 第 63 行与 `Docs/UI2_PHASE6_LIGHTING_DETAIL.md` 追加 2.1.20 小节。
+- 编译：`Test_ProjectsEditor Win64 Development`，4 action，12.90 s，Result: Succeeded。DLL 1,924,608 B（2026-12-22 11:58:16）SHA256 `CFD3B2B5427F5DC629AB8228047F772542393E2DE7C8EC1A66B198686F6C03E7`。
+- 打包：`CGRenderManager_Precompiled_5.6.1.zip` 873,481 B（2026-12-22 11:58:33），SHA256 `E0416DA1C8BE1CF83E29E661CFCAE7EB7164BC26B4FDA4F98FD0EDC56ECD373D`，75 项，自动升版 2.1.19 → **2.1.20**（Version 230）；包内 DLL 与本地一致；包内 uplugin `Installed=true` / `EngineVersion=5.6.0-43139311+++UE5+Release-5.6`，本地 uplugin `Installed=false`。未实机点验（按 100% DPI 的 Slate 字体度量推算，不随字体度量漂移，因为高度已显式固定；若 DPI 缩放 >100% 则按全局 UI 比例放大）。
+
 ## 2026-12-22 记录 #81 — 名字归类子卡标题/添加规则按钮/规则行宽度微调（2.1.19）
 
 - 用户反馈（m12921）：① 「名字归类（灯光层）」子卡标题字号改为 10 常规；② 「+ 添加规则」按钮缩小；③ 每条规则行长度缩减一半。

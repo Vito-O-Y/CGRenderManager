@@ -410,12 +410,16 @@ void SCGMainWindow::RebuildLightingQueueList()
 		const FCGSmallQueue& Queue = (*Queues)[Index];
 		LightingQueueList->AddSlot().AutoHeight().Padding(0, 2)
 		[
-			SNew(SCGQueueDropArea)
-			.RowIndex(Index)
-			.IsSelected(Index == LightingQueueIndex)
-			.OnDropped(FOnCGQueueDropped::CreateLambda([this](int32 FromIndex, int32 InsertIndex) { MoveLightingQueue(FromIndex, InsertIndex); }))
+			// 行高固定 36px：槽位上下各 2px + 行卡 32px（卡内上下 Padding 4×2 → 内容区 24px）。
+			SNew(SBox)
+			.HeightOverride(32.0f)
 			[
-				SNew(SHorizontalBox)
+				SNew(SCGQueueDropArea)
+				.RowIndex(Index)
+				.IsSelected(Index == LightingQueueIndex)
+				.OnDropped(FOnCGQueueDropped::CreateLambda([this](int32 FromIndex, int32 InsertIndex) { MoveLightingQueue(FromIndex, InsertIndex); }))
+				[
+					SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 2, 0).VAlign(VAlign_Center)
 				[ SNew(SCGQueueDragHandle).SourceIndex(Index)
 					[
@@ -438,6 +442,7 @@ void SCGMainWindow::RebuildLightingQueueList()
 					.OnCheckStateChanged_Lambda([this, ShotNumber, Index](ECheckBoxState State) { TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber); if (Q && Q->IsValidIndex(Index)) { (*Q)[Index].bEnabled = (State == ECheckBoxState::Checked); SaveLighting(); } }) ]
 				+ SHorizontalBox::Slot().FillWidth(0.6f).Padding(0, 0, 4, 0)
 				[ SNew(SEditableTextBox).Style(&FCGUIStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>(FName(TEXT("CG.Input.Text")))).Text(FText::FromString(Queue.QueueName)).HintText(LOCTEXT("QueueNameHint", "小队列名称"))
+					.Padding(FMargin(9.0f, 2.0f))
 					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
 					.OnTextCommitted_Lambda([this, ShotNumber, Index](const FText& Text, ETextCommit::Type) { TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber); if (Q && Q->IsValidIndex(Index)) { (*Q)[Index].QueueName = Text.ToString().TrimStartAndEnd(); SaveLighting(); RebuildLightingQueueList(); } }) ]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)
@@ -489,17 +494,18 @@ void SCGMainWindow::RebuildLightingQueueList()
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)
 				[ SNew(SButton)
 					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
-					.ContentPadding(FMargin(10.0f, 4.0f))
+					.ContentPadding(FMargin(10.0f, 3.0f))
 					.ToolTipText(LOCTEXT("CopyQueueTip", "复制当前小队列的全部设置，紧跟在它后面生成一条新的小队列。"))
 					.OnClicked_Lambda([this, Index]() { return OnCopyLightingQueueClicked(Index); })
 					[ SNew(STextBlock).Text(LOCTEXT("CopyQueue", "复制")).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small")).ColorAndOpacity(FCGUIStyle::ColorTextSecondary()) ] ]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 				[ SNew(SButton)
 					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
-					.ContentPadding(FMargin(10.0f, 4.0f))
+					.ContentPadding(FMargin(10.0f, 3.0f))
 					.ToolTipText(LOCTEXT("DeleteQueueTip", "删除这个小队列（连同它的隔离设置）。"))
 					.OnClicked_Lambda([this, Index]() { LightingQueueIndex = Index; return OnRemoveLightingQueueClicked(); })
 					[ SNew(STextBlock).Text(LOCTEXT("DeleteQueue", "删除")).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small")).ColorAndOpacity(FCGUIStyle::ColorDanger()) ] ]
+				]
 			]
 		];
 	}

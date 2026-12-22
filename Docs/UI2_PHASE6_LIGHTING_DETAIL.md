@@ -65,3 +65,14 @@
   - 规则行外层 `SHorizontalBox`：左半 `FillWidth(0.5f)` 放整条规则（名字包含标签 + 输入框 + 归入标签 + `CG.Combo` + 红字「删除」），右半 `FillWidth(0.5f)` 放 `SSpacer` → 规则行占可用宽度一半；`CG.Combo` 宽 160 → 120。
 - 不改：数据字段、扫描 / 提交 / 隔离逻辑。
 - 编译成功；打包 2.1.19（Version 229）。
+
+
+## 2.1.20（记录 #82）— 小队列行高固定为 36px
+
+- 用户需求（m13033）：把小队列列表每行高度压到指定数值 36px。
+- 改动（`SCGLightingPage.cpp` 的 `RebuildLightingQueueList`）：
+  - 行槽位保持 `Padding(0, 2)`（上下各 2px）；在 `SCGQueueDropArea` 外包一层 `SBox` 并设 `HeightOverride(32.0f)` → 每行总高 = 4 + 32 = **36px**。
+  - 行卡内上下 Padding 4×2 → 内容区 24px；为让最高控件（名称输入框）塞进 24px：`SEditableTextBox` 增加 `.Padding(FMargin(9.0f, 2.0f))`（原先取 `CG.Input.Text` 的 9,6）。
+  - 「复制」「删除」按钮 ContentPadding (10,4) → (10,3)，其余控件（序号按钮 / 勾选框 / 模板下拉 / 预设 ComboButton）本身更矮，VAlign_Center 居中。
+- 不改：列表拖动排序、选择、启用、预设与复制/删除逻辑，数据与提交逻辑。
+- 编译成功；打包 2.1.20（Version 230）。
