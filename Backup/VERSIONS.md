@@ -3,6 +3,15 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-22 记录 #83 — 修复固定行高后小队列行内按钮被裁切（按钮覆盖样式 NormalPadding）（2.1.21）
+
+- 用户反馈（m13066 截图 / m13067）：2.1.20 行高固定 36px 后，小队列行里的序号按钮和「复制」「删除」按钮文字只剩一小截（被裁切）。
+- 根因：`SButton` 实际内边距 = `ContentPadding` **+** 样式 `NormalPadding`（`SButton.cpp`：`ContentPaddingAttribute.Get() + NormalPaddingAttribute.Get()`）。`CG.Button.Secondary` 的 NormalPadding = (12,7) → 上下再加 14px；序号按钮（ContentPadding (8,3) + Small 10pt 约 15.6）≈ 35.6px，复制/删除（(10,3) + 15.6）≈ 35.6px，远超行卡内 24px 内容区，被外层 `SBox.HeightOverride(32)` 裁掉。
+- 修复（`Source/CGRenderManager/Private/SCGLightingPage.cpp` → `RebuildLightingQueueList`）：序号、复制、删除三个 `SButton` 都加 `.NormalPaddingOverride(FMargin(0.0f))` 与 `.PressedPaddingOverride(FMargin(0.0f))`（UE 5.6 SButton 支持），把样式 NormalPadding/PressedPadding 覆盖为 0；按钮高度 = ContentPadding + 文字行高 ≈ 21.6px。行高仍 = 槽位 4 + 行卡 32 = **36px**；输入框 `Padding(9,2)`、行卡 `Padding(4)` 等 2.1.20 的其它调整不变。其它页面按钮不受影响（只改小队列行的三个按钮）。
+- `Docs/UI2_PHASE6_LIGHTING_DETAIL.md` 追加 2.1.21 小节；README 不动。
+- 编译：`Test_ProjectsEditor Win64 Development`，4 action，14.94 s，Result: Succeeded。DLL 1,925,120 B（2026-12-22 12:51:17）SHA256 `3847D72E8B0BB17456755F9EDD0A4B5B34D7166534CFAEDDD2763EFA0C55C70B`。
+- 打包：`CGRenderManager_Precompiled_5.6.1.zip` 874,334 B（2026-12-22 12:51:25）SHA256 `E7D0429E214D05151A36712D4475927F7CF79F3470BEC80AE621D84CA1999578`，75 项，自动升版 2.1.20 → **2.1.21**（Version 231）；包内 DLL 与本地一致；包内 uplugin `Installed=true` / EngineVersion 5.6.0-43139311+++UE5+Release-5.6。未实机点验（待用户截图确认）。
+
 ## 2026-12-22 记录 #82 — 小队列行高固定为 36px（2.1.20）
 
 - 用户需求（m13033）：把行高压到指定数值 36px（此前为 AutoHeight，约 42–43px）。

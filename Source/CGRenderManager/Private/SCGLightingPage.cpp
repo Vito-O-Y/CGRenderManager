@@ -432,6 +432,10 @@ void SCGMainWindow::RebuildLightingQueueList()
 				[ SNew(SButton)
 					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
 					.ContentPadding(FMargin(8.0f, 3.0f))
+					// SButton 的实际内边距 = ContentPadding + 样式 NormalPadding（CG.Button.Secondary 上下各 7px）。
+					// 36px 行高里内容区只有 24px，必须把样式的 NormalPadding / PressedPadding 覆盖成 0，否则按钮文字会被行卡裁掉。
+					.NormalPaddingOverride(FMargin(0.0f))
+					.PressedPaddingOverride(FMargin(0.0f))
 					.ToolTipText(LOCTEXT("QueueSelectTip", "设为当前编辑的小队列。"))
 					.OnClicked_Lambda([this, Index]() { SelectLightingQueue(Index); return FReply::Handled(); })
 					[ SNew(STextBlock).Text(FText::AsNumber(Index + 1)).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small")).ColorAndOpacity(FCGUIStyle::ColorTextSecondary()) ] ]
@@ -495,6 +499,8 @@ void SCGMainWindow::RebuildLightingQueueList()
 				[ SNew(SButton)
 					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
 					.ContentPadding(FMargin(10.0f, 3.0f))
+					.NormalPaddingOverride(FMargin(0.0f))
+					.PressedPaddingOverride(FMargin(0.0f))
 					.ToolTipText(LOCTEXT("CopyQueueTip", "复制当前小队列的全部设置，紧跟在它后面生成一条新的小队列。"))
 					.OnClicked_Lambda([this, Index]() { return OnCopyLightingQueueClicked(Index); })
 					[ SNew(STextBlock).Text(LOCTEXT("CopyQueue", "复制")).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small")).ColorAndOpacity(FCGUIStyle::ColorTextSecondary()) ] ]
@@ -502,6 +508,8 @@ void SCGMainWindow::RebuildLightingQueueList()
 				[ SNew(SButton)
 					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
 					.ContentPadding(FMargin(10.0f, 3.0f))
+					.NormalPaddingOverride(FMargin(0.0f))
+					.PressedPaddingOverride(FMargin(0.0f))
 					.ToolTipText(LOCTEXT("DeleteQueueTip", "删除这个小队列（连同它的隔离设置）。"))
 					.OnClicked_Lambda([this, Index]() { LightingQueueIndex = Index; return OnRemoveLightingQueueClicked(); })
 					[ SNew(STextBlock).Text(LOCTEXT("DeleteQueue", "删除")).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small")).ColorAndOpacity(FCGUIStyle::ColorDanger()) ] ]

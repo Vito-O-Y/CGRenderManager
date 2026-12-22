@@ -76,3 +76,11 @@
   - 「复制」「删除」按钮 ContentPadding (10,4) → (10,3)，其余控件（序号按钮 / 勾选框 / 模板下拉 / 预设 ComboButton）本身更矮，VAlign_Center 居中。
 - 不改：列表拖动排序、选择、启用、预设与复制/删除逻辑，数据与提交逻辑。
 - 编译成功；打包 2.1.20（Version 230）。
+
+
+## 2.1.21（记录 #83）— 修复固定 36px 行高后小队列行内按钮被裁切
+
+- 用户反馈（m13066 / m13067）：行高固定 36px 后，小队列行内的序号按钮、「复制」「删除」按钮文字被裁掉。
+- 根因：`SButton` 的实际内边距 = `ContentPadding` + 样式 `NormalPadding`（`SButton.cpp` 中 `ContentPaddingAttribute.Get() + NormalPaddingAttribute.Get()`）；`CG.Button.Secondary` 的 NormalPadding 是 (12,7)，上下额外加 14px。序号按钮总高 ≈ 15.6 + 6 + 14 ≈ 35.6px，复制/删除 ≈ 15.6 + 6 + 14 ≈ 35.6px，都远超 36px 行卡内 24px 的内容区，被外层 `SBox.HeightOverride(32)` 裁切。
+- 修复（`SCGLightingPage.cpp` → `RebuildLightingQueueList`）：序号、复制、删除三个 `SButton` 增加 `.NormalPaddingOverride(FMargin(0.0f))` 与 `.PressedPaddingOverride(FMargin(0.0f))`，把样式自带的上下内边距覆盖为 0；按钮高度回到 `ContentPadding` + 文字行高（约 21.6px）。行高仍为 36px（槽位 4 + 行卡 32）；输入框 `Padding(9,2)` 等此前调整不变。
+- 编译成功（4 action，14.94 s）；打包 2.1.21（Version 231）。
