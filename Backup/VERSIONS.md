@@ -3,6 +3,16 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-22 记录 #96 — 修复 24px 名称预设按钮箭头裁切（新增 CG.Button.ComboArrow）+ 模板下拉字号 Tiny → Body（2.2.6）
+
+- 用户反馈（m14083）：1) 收窄到 24px 后预设按钮箭头显示不完整；2) 模板下拉内文字太小。
+- 原因：`SComboButton` 默认 `ComboButton` 样式 ButtonStyle 的 `NormalPadding` 为 (8,1,8,1)，加 `.ContentPadding(2,0)` 与 16px 箭头（`FComboButtonStyle` 默认 DownArrowPadding 2），自然宽度约 36px；外层 `SBox.WidthOverride(24.0f)` 把箭头裁掉。
+- `CGUIStyle.cpp`：新增 `CG.Button.ComboArrow` FButtonStyle（Panel 底 / Border 描边 / 4px 圆角 / Accent 悬停与按下 / TextPrimary 前景，`NormalPadding` 与 `PressedPadding` 均为 0）。`SCGLightingPage.cpp`：名称预设 `SComboButton` 增加 `.ButtonStyle(CG.Button.ComboArrow)`，保持 `ContentPadding(2,0)` → 总宽 = 2 +（2+16+2）+ 2 = 24px，16px 箭头完整显示。
+- `SCGLightingPage.cpp`：模板 `SComboBox<TSharedPtr<FString>>` 的 `OnGenerateWidget_Lambda` 与选中值显示 STextBlock 的字体 `CG.Font.Tiny` → `CG.Font.Body`（8 → 11）。
+- 文档：`Docs/UI2_PHASE6_LIGHTING_DETAIL.md` 追加 2.2.6 小节；`README_UI2_FINAL.md` 追加 UI 2.2.6 小节；uplugin `FriendlyName` → `CG Render Manager UI 2.2.6`。
+- 编译：`Test_ProjectsEditor Win64 Development`，6 action，UBA 14.35 s，总 16.63 s，Result: Succeeded。DLL 1,958,400 B（2026-12-22 20:32:15）SHA256 `E1CDA1E898265B03DC6C3A31EFF48C6FFFD5AED817D2B1EC1FBB0D2276C06941`。
+- 打包：自动升版 2.2.6（Version 226）后 `-NoBump` 重打同步 FriendlyName：zip 898,805 B（2026-12-22 20:32:34）SHA256 `EE5B9E599A0721FD81DE994EABC048DE7E876F2EE26396AFA6022158732455C8`，79 项；包内 uplugin 2.2.6 / Version 226 / Installed=true；DLL 与本地一致。未实机点验，未动 U100，未推送。
+
 ## 2026-12-22 记录 #95 — 灯光拆解页细节调整：镜头列表 140px / Shot 按钮 26px、小队列输入框 26px / 预设 24px、角色可见性去表头 + 清除按钮 Secondary（2.2.5）
 
 - 用户需求（m13974）：1) 镜头列表 Shot 按钮高度 26px、字体 Tiny → Body；2) 镜头列表宽度 140px；3) 小队列名称输入框高 26px、名称预设下拉按钮宽 24px；4) 角色可见性删除「角色/可见/仅阴影/完全隐藏/坚持」表头文字；5) 角色可见性「清除」按钮改 Secondary 样式。

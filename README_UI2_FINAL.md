@@ -12,3 +12,7 @@ See `Docs/UI2_PHASE8_CONSISTENCY_PASS.md` for the exact scope and validation bou
 ## UI 2.2.5
 
 灯光拆解页细节调整：镜头列表列宽 140px、Shot 按钮高 26px（Body 字号）；小队列名称输入框高 26px、名称预设下拉按钮宽 24px；角色可见性移除列表表头，「清除」按钮改为 Secondary 样式。详见 `Docs/UI2_PHASE6_LIGHTING_DETAIL.md` 的 2.2.5 小节。
+
+## UI 2.2.6
+
+修复 24px 名称预设下拉按钮箭头被裁切的问题（新增 `CG.Button.ComboArrow` 零内边距按钮样式），模板下拉列表项与选中值字号由 Tiny 恢复为 Body。

@@ -177,6 +177,21 @@ void FCGUIStyle::Initialize()
         .SetPressedPadding(FMargin(10.0f, 7.0f, 10.0f, 5.0f));
     Style->Set("CG.Combo", ComboBoxStyle);
 
+    // 小队列行的名称预设下拉（只有箭头、无文字）：与 CG.Combo 同一外壳外观，但零内边距，
+    // 让 24px 宽的外框刚好容纳 16px 箭头（默认 ComboButton 的 NormalPadding 8+8 会把箭头裁掉）。
+    FButtonStyle ComboArrowButton = FButtonStyle()
+        .SetNormal(FSlateRoundedBoxBrush(CGUIColors::Panel, 4.0f, CGUIColors::Border, 1.0f))
+        .SetHovered(FSlateRoundedBoxBrush(CGUIColors::CardHover, 4.0f, CGUIColors::Accent, 1.0f))
+        .SetPressed(FSlateRoundedBoxBrush(CGUIColors::CardHover, 4.0f, CGUIColors::Accent, 1.0f))
+        .SetDisabled(FSlateRoundedBoxBrush(CGUIColors::Panel, 4.0f))
+        .SetNormalForeground(FSlateColor(CGUIColors::TextPrimary))
+        .SetHoveredForeground(FSlateColor(CGUIColors::TextPrimary))
+        .SetPressedForeground(FSlateColor(CGUIColors::TextPrimary))
+        .SetDisabledForeground(FSlateColor(CGUIColors::TextMuted))
+        .SetNormalPadding(FMargin(0.0f))
+        .SetPressedPadding(FMargin(0.0f));
+    Style->Set("CG.Button.ComboArrow", ComboArrowButton);
+
     // 复选框：保留 Starship 的勾选图标，底框与前景色换成 CG 主题色。
     FCheckBoxStyle CheckBoxStyle = FAppStyle::Get().GetWidgetStyle<FCheckBoxStyle>(FName(TEXT("Checkbox")));
     // 注意：SCheckBox 里背景是用 SImage 画刷子画的，SImage 的期望尺寸取自 Brush.ImageSize；

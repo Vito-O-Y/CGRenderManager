@@ -678,6 +678,7 @@ void SCGMainWindow::RebuildLightingQueueList()
 				[ SNew(SBox).WidthOverride(24.0f)
 					[
 						SNew(SComboButton)
+						.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.ComboArrow"))))
 						.HasDownArrow(true)
 						.ContentPadding(FMargin(2.0f, 0.0f))
 						.OnGetMenuContent_Lambda([this, ShotNumber, Index]()
@@ -703,7 +704,7 @@ void SCGMainWindow::RebuildLightingQueueList()
 				+ SHorizontalBox::Slot().FillWidth(0.4f).Padding(0, 0, 4, 0)
 				[ SNew(SComboBox<TSharedPtr<FString>>)
 					.OptionsSource(&TemplateOptions)
-					.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Tiny")).Text(FText::FromString(Item.IsValid() ? *Item : FString())); })
+					.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body")).Text(FText::FromString(Item.IsValid() ? *Item : FString())); })
 					.OnSelectionChanged_Lambda([this, ShotNumber, Index](TSharedPtr<FString> Item, ESelectInfo::Type)
 					{
 						TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber);
@@ -722,7 +723,7 @@ void SCGMainWindow::RebuildLightingQueueList()
 							}
 						}
 					})
-					[ SNew(STextBlock).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Tiny")).Text_Lambda([this, ShotNumber, Index]() { const TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber); const ECGQueueTemplate T = (Q && Q->IsValidIndex(Index)) ? (*Q)[Index].Template : ECGQueueTemplate::Lumen; return FText::FromString(T == ECGQueueTemplate::PathTracing ? TEXT("路径追踪") : T == ECGQueueTemplate::AOV ? TEXT("AOV") : T == ECGQueueTemplate::ID ? TEXT("ID") : TEXT("Lumen")); }) ] ]
+					[ SNew(STextBlock).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body")).Text_Lambda([this, ShotNumber, Index]() { const TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber); const ECGQueueTemplate T = (Q && Q->IsValidIndex(Index)) ? (*Q)[Index].Template : ECGQueueTemplate::Lumen; return FText::FromString(T == ECGQueueTemplate::PathTracing ? TEXT("路径追踪") : T == ECGQueueTemplate::AOV ? TEXT("AOV") : T == ECGQueueTemplate::ID ? TEXT("ID") : TEXT("Lumen")); }) ] ]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)
 				[ SNew(SButton)
 					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))

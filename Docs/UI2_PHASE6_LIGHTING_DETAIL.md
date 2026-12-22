@@ -145,3 +145,11 @@
 - 角色可见性（`SCGLightingScanAndDetail.cpp::RebuildLightingActorRows`）：删除「角色 / 可见 / 仅阴影 / 完全隐藏 / 坚持」列头行（`ActorColumnName` / `VisVisible` 等表头 STextBlock 移除；`ActorStateColumnWidths` 仍用于每个角色的四态按钮列宽）。
 - 角色可见性「清除」按钮：`MakeLightingQuietButton`（`CG.Button.Quiet`）→ `SButton` + `CG.Button.Secondary`，`ContentPadding(10, 4)`，`CG.Font.Small` + `ColorTextPrimary()`，位于搜索框右侧。
 - 未改动数据结构、`LightingData.json`、提交流程与 MRQ 行为。编译 5 action / 14.18 s Succeeded；打包自动升版 2.2.4 → **2.2.5**（Version 225），FriendlyName 同步为 `CG Render Manager UI 2.2.5`。
+
+## 2.2.6（记录 #96）— 24px 预设按钮箭头裁切修复 + 模板下拉字号
+
+- 用户反馈（m14083）：1) 收窄到 24px 后名称预设按钮箭头显示不完整；2) 模板下拉内文字太小。
+- 原因：`SComboButton` 默认 `ComboButton` 样式的 ButtonStyle `NormalPadding` 为 (8,1,8,1)，加上内容边距 (2,0) 与 16px 箭头 / 左右各 2px 箭头边距，自然宽度约 36px；外层 `SBox.WidthOverride(24.0f)` 把箭头裁掉。
+- 修复：`CGUIStyle.cpp` 新增 `CG.Button.ComboArrow`（与 `CG.Combo` 相同的 Panel 底 / Border 描边 / 4px 圆角 / Accent 悬停外壳，但 `NormalPadding` 与 `PressedPadding` 均为 0）；`SCGLightingPage.cpp` 的名称预设 `SComboButton` 使用 `.ButtonStyle(CG.Button.ComboArrow)` 并保持 `ContentPadding(2,0)`，总宽 = 2 +（2 + 16 + 2）+ 2 = 24px，16px 箭头完整显示。
+- 模板下拉：`SComboBox<TSharedPtr<FString>>` 的 `OnGenerateWidget_Lambda` 与显示文本 STextBlock 字体 `CG.Font.Tiny` → `CG.Font.Body`（8 → 11），下拉列表项与当前选中值同步放大。
+- 编译 6 action，UBA 14.35 s，总 16.63 s，Result: Succeeded。DLL 1,958,400 B（2026-12-22 20:32:15）SHA256 `E1CDA1E898265B03DC6C3A31EFF48C6FFFD5AED817D2B1EC1FBB0D2276C06941`。打包：自动升版 2.2.5 → **2.2.6**（Version 226），FriendlyName `CG Render Manager UI 2.2.6`；`-NoBump` 重打后 zip 898,805 B（2026-12-22 20:32:34）SHA256 `EE5B9E599A0721FD81DE994EABC048DE7E876F2EE26396AFA6022158732455C8`，79 项，DLL 与本地一致。
