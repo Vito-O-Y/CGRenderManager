@@ -273,7 +273,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 						+ SHorizontalBox::Slot().AutoWidth()
 						[
 							SNew(SButton).TextStyle(&FCGUIStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("CG.ButtonText"))))
-							.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Secondary"))
+							.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Primary"))
 							.Text(LOCTEXT("ScanLighting", "扫描关卡/定序器"))
 							.OnClicked(this, &SCGMainWindow::OnScanLightingClicked)
 						]

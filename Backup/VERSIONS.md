@@ -3,6 +3,13 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-22 记录 #85 — 六个主操作按钮统一为 CG.Button.Primary（2.1.23）
+
+- 用户需求（m13257）：灯光改名页「扫描场景灯光」「一键改名」、灯光拆解页「扫描关卡/定序器」、提交渲染页「提交队列」「重试失败」「打开 MRQ 队列」六个按钮全部改成 `CG.Button.Primary`，大小保持当前的（不传 ContentPadding，沿用样式 NormalPadding (12,7) + SButton 默认 ContentPadding (4,2)）。
+- 核对现状：`一键改名`（`SCGLightRenamePage.cpp`）、`提交队列`、`打开 MRQ 队列`（`SCGSubmitPage.cpp`）已经是 `CG.Button.Primary`，未改；把仍是 Secondary 的三个改为 Primary：`SCGLightRenamePage.cpp` 的 `ScanLightsButton`、`SCGLightingPage.cpp` 的 `ScanLighting`、`SCGSubmitPage.cpp` 的 `RetryFailed`（`CG.Button.Secondary` 与 `CG.Button.Primary` 的 NormalPadding / PressedPadding 数值相同，所以尺寸不变）。
+- 编译：`Test_ProjectsEditor Win64 Development`，6 action，UBA 12.91 s，总 14.86 s，Result: Succeeded。DLL 1,931,264 B（2026-12-22 13:06:59）SHA256 `18BE6C27C761A760A2FE121448E4E0129A35841C25A4E14962BA2F345464FE77`。
+- 打包：`CGRenderManager_Precompiled_5.6.1.zip` 878,448 B（2026-12-22 13:07:08）SHA256 `97D337B4BAD82DFBAF59B8FB5D75A3FCDBB559F18D751C8B7DECE58AF62CD9EF`，75 项，自动升版 2.1.22 → **2.1.23**（Version 233）；包内 DLL 与本地一致；uplugin `Installed=true` / EngineVersion 5.6.0-43139311+++UE5+Release-5.6。未实机点验。
+
 ## 2026-12-22 记录 #84 — 全局字号与圆角各缩小一档（2.1.22）
 
 - 用户需求（m13092）：整个插件所有字体缩小 1 个字号；所有圆角（卡片 / 按钮 / 状态标签）缩小 1 px。

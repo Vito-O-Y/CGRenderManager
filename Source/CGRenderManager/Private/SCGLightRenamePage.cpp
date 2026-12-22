@@ -67,7 +67,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightRenamePage()
 								+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 								[
 									SNew(SButton).TextStyle(&FCGUIStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("CG.ButtonText"))))
-									.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Secondary"))
+									.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Primary"))
 									.Text(LOCTEXT("ScanLightsButton", "扫描场景灯光"))
 									.OnClicked(this, &SCGMainWindow::OnScanLightsClicked)
 								]

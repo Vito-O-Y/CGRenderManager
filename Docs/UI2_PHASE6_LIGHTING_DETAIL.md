@@ -92,3 +92,9 @@
 - 圆角（`CGUIStyle.cpp`，41 处 `FSlateRoundedBoxBrush` 各 -1）：Nav 6→5；Card / Card.Hover / Panel 7→6；SubCard 6→5；SubCard.Inset 5→4；Badge.* 5→4；HelpBadge 9→8；ActorRow 6→5；按钮 Primary / Secondary / Nav 6→5、Quiet 5→4、State 5→4；Input / Combo 5→4、CheckBox 3→2。
 - 引擎默认部件（`IDetailsView` 属性行等）的字体不受插件样式表控制，未变。
 - 编译：10 action / 17.90 s，Result: Succeeded。打包 2.1.22（Version 232）。
+
+## 2.1.23（记录 #85）— 六个主操作按钮统一为 CG.Button.Primary
+
+- 用户需求（m13257）：灯光改名页「扫描场景灯光」「一键改名」、灯光拆解页「扫描关卡/定序器」、提交渲染页「提交队列」「重试失败」「打开 MRQ 队列」六个按钮全部用 `CG.Button.Primary`，大小保持现状。
+- 现状：`一键改名`、`提交队列`、`打开 MRQ 队列` 已是 Primary；仅把 `扫描场景灯光`（`SCGLightRenamePage.cpp`）、`扫描关卡/定序器`（`SCGLightingPage.cpp`）、`重试失败`（`SCGSubmitPage.cpp`）由 Secondary 改为 Primary。两套样式的 NormalPadding (12,7) / PressedPadding (12,8,12,6) 相同且均未传 ContentPadding，尺寸不变。
+- 编译 6 action / 14.86 s 成功；打包 2.1.23（Version 233）。

@@ -56,7 +56,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeSubmitPage()
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6, 0, 0, 0)
 					[
 						SNew(SButton).TextStyle(&FCGUIStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("CG.ButtonText"))))
-						.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Secondary"))
+						.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Primary"))
 						.Text(LOCTEXT("RetryFailed", "重试失败"))
 						.ToolTipText(LOCTEXT("RetryFailedTip", "只保留失败的 Job 重新渲染；渲染进行中不可用"))
 						.IsEnabled_Lambda([this]() { return !IsRenderInProgress(); })
