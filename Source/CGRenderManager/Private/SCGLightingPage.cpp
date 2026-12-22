@@ -111,7 +111,7 @@ public:
 			+ SOverlay::Slot().VAlign(VAlign_Top)
 			[
 				SAssignNew(TopIndicator, SBox)
-				.HeightOverride(3.0f)
+				.HeightOverride(5.0f)
 				.Visibility(EVisibility::Collapsed)
 				[
 					SNew(SBorder)
@@ -123,7 +123,7 @@ public:
 			+ SOverlay::Slot().VAlign(VAlign_Bottom)
 			[
 				SAssignNew(BottomIndicator, SBox)
-				.HeightOverride(3.0f)
+				.HeightOverride(5.0f)
 				.Visibility(EVisibility::Collapsed)
 				[
 					SNew(SBorder)

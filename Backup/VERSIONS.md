@@ -3,6 +3,14 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-22 记录 #92 — 小队列拖动插入标记线 3px → 5px（2.1.30）
+
+- 用户需求（m13711）：「插入位置画一条 3px 蓝色标记线，改为 5px」。
+- 实现（`Source/CGRenderManager/Private/SCGLightingPage.cpp`）：`SCGQueueDropArea` 的上/下插入线 `SBox` 高度 `HeightOverride(3.0f)` → `HeightOverride(5.0f)`（上边线 `TopIndicator`、下边线 `BottomIndicator` 两处）；颜色 brush `CG.DropIndicator` 与插入位置计算不变。
+- 文档：`Docs/UI2_PHASE6_LIGHTING_DETAIL.md` 的 2.1.29 小节描述同步为 5px（历史记录 #91 保留 3px 原貌）。
+- 编译：`Test_ProjectsEditor Win64 Development`，4 action，UBA 13.79 s，总 16.42 s，Result: Succeeded。DLL 1,955,840 B（2026-12-22 14:08:10）SHA256 `82E8FABBDD2C40AC80F63978FFB097E7FB0CF852B33D28EDE6B99E5DEA70EADF`。
+- 打包：`CGRenderManager_Precompiled_5.6.1.zip` 890,492 B（2026-12-22 14:08:13）SHA256 `04505D3A3BFC5E7A5ED7E5CDF76374256F4849834563BA7F3BE98A4497C3053C`，75 项，自动升版 2.1.29 → **2.1.30**（Version 240）；包内 DLL 与本地一致；uplugin `Installed=true` / EngineVersion 5.6.0-43139311+++UE5+Release-5.6。未实机点验。
+
 ## 2026-12-22 记录 #91 — 小队列拖动反馈优化（方案 1）（2.1.29）
 
 - 用户需求（m13578）：「先做 方案 1」= 只做小队列拖动柄的轻量反馈，不改排序语义与数据；拖拽中不再整行蓝底。

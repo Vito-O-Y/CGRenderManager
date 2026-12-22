@@ -133,7 +133,7 @@
 - `SCGLightingPage.cpp`：
   - `SCGQueueDragHandle` 改为自绘三态手柄：悬停 / 按下改背景与字色（Muted → Primary → White）；`OnCursorQuery` 返回 `GrabHand`（按下时 `GrabHandClosed`）；`OnDragDetected` 给拖拽操作设 `SetCursorOverride(GrabHandClosed)`。
   - `FCGQueueDragDropOp` 携带序号 / 队列名 / 模板名，`GetDefaultDecorator` 改为迷你预览卡（Accent 序号徽标 + 队列名 + 模板名，`CG.DragPreview` 卡片）；拖起时源行 `SetRenderOpacity(0.45)`，在 `OnDrop`（含拖到空白处 / Esc 取消）中恢复为 1.0，`DimSourceRow` / `RestoreSourceRow` 定义在 `SCGQueueDropArea` 之后。
-  - `SCGQueueDropArea` 改为 `SOverlay`：行卡（原选中高亮保留）+ 顶部 / 底部 3px `CG.DropIndicator` 插入线（`HitTestInvisible`）+ `CG.DropTarget` 轻微高亮层。新增 `OnDragOver` 持续计算插入位置（同一条目内从上半区移到下半区也能刷新），上半区显示上边线、下半区显示下边线，`OnDrop` 复用同一 `ComputeDropPlace` 结果。去掉原来的整行蓝色底。
+- `SCGQueueDropArea` 改为 `SOverlay`：行卡（原选中高亮保留）+ 顶部 / 底部 5px `CG.DropIndicator` 插入线（原 3px，记录 #92 调大；`HitTestInvisible`）+ `CG.DropTarget` 轻微高亮层。新增 `OnDragOver` 持续计算插入位置（同一条目内从上半区移到下半区也能刷新），上半区显示上边线、下半区显示下边线，`OnDrop` 复用同一 `ComputeDropPlace` 结果。去掉原来的整行蓝色底。
   - 行内手柄槽外包 `SBox(18×24)`，构造后 `SetDropArea` 回填所在行；`#include "Input/CursorReply.h"`、`"Widgets/SOverlay.h"`。
 - 排序结果、`LightingData.json` 写入与提交生成 Job 的顺序全部不变；README 第 63 行说明同步。
 - 编译：5 action，UBA 13.10 s，总 15.10 s，Result: Succeeded。打包 2.1.29（Version 239）。
