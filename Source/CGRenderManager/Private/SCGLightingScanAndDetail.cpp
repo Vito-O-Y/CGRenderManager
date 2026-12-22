@@ -902,13 +902,13 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingArea(const FText& Title, TSharedR
 		[ Body ];
 }
 
-TSharedRef<SWidget> SCGMainWindow::MakeLightingExpandable(TSharedRef<SWidget> HeaderContent, TSharedRef<SWidget> Body, const FString& StateKey)
+TSharedRef<SWidget> SCGMainWindow::MakeLightingExpandable(TSharedRef<SWidget> HeaderContent, TSharedRef<SWidget> Body, const FString& StateKey, bool bDefaultExpanded)
 {
 	// Dark Studio 风格的折叠分区：深色圆角卡片 + 自绘标题行（可带计数徽标 / 行内按钮），
 	// 只借用引擎的展开箭头与折叠动画，展开状态仍按分区 key 保存在 CGUIState。
 	return SNew(SExpandableArea)
 		.Style(&FAppStyle::Get().GetWidgetStyle<FExpandableAreaStyle>(FName(TEXT("ExpandableArea"))))
-		.InitiallyCollapsed(!CGUIState::IsLightingAreaExpanded(StateKey))
+		.InitiallyCollapsed(!CGUIState::IsLightingAreaExpanded(StateKey, bDefaultExpanded))
 		.OnAreaExpansionChanged_Lambda([StateKey](bool bExpanded) { CGUIState::SetLightingAreaExpanded(StateKey, bExpanded); })
 		.AreaTitleFont(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
 		.HeaderPadding(FMargin(8.0f, 5.0f))
@@ -931,22 +931,6 @@ namespace
 			.ColorAndOpacity(FCGUIStyle::ColorTextPrimary());
 	}
 
-	/** 小号描边按钮（行内操作）：Secondary 样式 + 小号文字，文字色由调用方指定。 */
-	TSharedRef<SWidget> MakeLightingSmallButton(const FText& Label, const FText& Tip, const FLinearColor& TextColor, FOnClicked OnClicked)
-	{
-		return SNew(SButton)
-			.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
-			.ContentPadding(FMargin(10.0f, 4.0f))
-			.ToolTipText(Tip)
-			.OnClicked(OnClicked)
-			[
-				SNew(STextBlock)
-				.Text(Label)
-				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-				.ColorAndOpacity(TextColor)
-			];
-	}
-
 	/** 计数 / 标签胶囊（动态文本）。 */
 	TSharedRef<SWidget> MakeLightingCountBadge(TAttribute<FText> Text)
 	{
@@ -960,6 +944,61 @@ namespace
 				.ColorAndOpacity(FLinearColor::White)
 			];
 	}
+
+	/** 无底框的小号文字按钮（「清除」「删除」这类行内次要操作）：hover 时才出现淡淡的底色。 */
+	TSharedRef<SWidget> MakeLightingQuietButton(const FText& Label, const FText& Tip, const FLinearColor& TextColor, FOnClicked OnClicked)
+	{
+		return SNew(SButton)
+			.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Quiet"))))
+			.ContentPadding(FMargin(8.0f, 4.0f))
+			.ToolTipText(Tip)
+			.OnClicked(OnClicked)
+			[
+				SNew(STextBlock)
+				.Text(Label)
+				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+				.ColorAndOpacity(TextColor)
+			];
+	}
+
+	/** 圆形「?」提示徽标：把原来占正文行的说明收进悬停提示，鼠标悬停时显示原说明文字。 */
+	TSharedRef<SWidget> MakeLightingHelpIcon(const FText& Tip)
+	{
+		return SNew(SBox)
+			.WidthOverride(18.0f)
+			.HeightOverride(18.0f)
+			.ToolTipText(Tip)
+			[
+				SNew(SBorder)
+				.BorderImage(FCGUIStyle::Get().GetBrush("CG.HelpBadge"))
+				.HAlign(HAlign_Center)
+				.VAlign(VAlign_Center)
+				.Padding(FMargin(0.0f))
+				[
+					SNew(STextBlock)
+					.Text(LOCTEXT("LightingHelpBadge", "?"))
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+					.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+				]
+			];
+	}
+
+	/** 行首字段标签：固定 92px 宽，让「名字包含 / 归入 / 搜索 / 批量」下面的控件左边缘对齐。 */
+	TSharedRef<SWidget> MakeLightingFieldLabel(const FText& Label)
+	{
+		return SNew(SBox)
+			.WidthOverride(92.0f)
+			.VAlign(VAlign_Center)
+			[
+				SNew(STextBlock)
+				.Text(Label)
+				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+				.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+			];
+	}
+
+	/** 角色可见性表头与数据行共用的四态列宽：可见 / 仅阴影 / 完全隐藏 / 坚持。 */
+	const float ActorStateColumnWidths[4] = { 58.0f, 68.0f, 78.0f, 54.0f };
 }
 
 TSharedRef<SWidget> SCGMainWindow::MakeLightingToggleRow(const FString& Label, bool* Value)
@@ -1045,13 +1084,8 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingActorArea(const FCGLightingDetail
 	ActorAreaBody->AddSlot().AutoHeight().Padding(2.0f, 4.0f, 2.0f, 6.0f)
 	[
 		SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 8.0f, 0.0f)
-		[
-			SNew(STextBlock)
-			.Text(LOCTEXT("ActorSearchLabel", "搜索"))
-			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
-			.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
-		]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(2.0f, 0.0f, 0.0f, 0.0f)
+		[ MakeLightingFieldLabel(LOCTEXT("ActorSearchLabel", "搜索")) ]
 		+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
 		[
 			SAssignNew(LightingActorSearchBox, SEditableTextBox)
@@ -1065,9 +1099,9 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingActorArea(const FCGLightingDetail
 				RebuildLightingActorRows();
 			})
 		]
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(4.0f, 0.0f, 0.0f, 0.0f)
 		[
-			MakeLightingSmallButton(
+			MakeLightingQuietButton(
 				LOCTEXT("ActorSearchClear", "清除"),
 				LOCTEXT("ActorSearchClearTip", "清空搜索框内容，恢复显示全部角色。"),
 				FCGUIStyle::ColorTextSecondary(),
@@ -1120,7 +1154,8 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingActorArea(const FCGLightingDetail
 				return FText::FromString(FString::Printf(TEXT("显示 %d / 共 %d"), VisibleCount, ActorsPtr ? ActorsPtr->Num() : 0));
 			})))
 		];
-	return MakeLightingExpandable(ActorAreaHeader, ActorAreaBody, ActorAreaKey);
+	// 角色列表通常最长：默认折叠（已经手动展开过的，仍按 CGUIState 记忆的展开状态显示）。
+	return MakeLightingExpandable(ActorAreaHeader, ActorAreaBody, ActorAreaKey, false);
 }
 
 void SCGMainWindow::RebuildLightingActorRows()
@@ -1170,6 +1205,8 @@ void SCGMainWindow::RebuildLightingActorRows()
 	LightingActorRowsBox->AddSlot().AutoHeight().Padding(2.0f, 2.0f, 2.0f, 4.0f)
 	[
 		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+		[ MakeLightingFieldLabel(LOCTEXT("ActorBulkLabel", "批量")) ]
 		+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)
 		[ MakeBulkButton(LOCTEXT("AllVisible", "全部可见"), LOCTEXT("AllVisibleTip", "把当前列表（含搜索结果）里的角色全部设为可见；若已全部为可见则按钮高亮。"), ECGActorVisibility::Visible) ]
 		+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)
@@ -1180,27 +1217,69 @@ void SCGMainWindow::RebuildLightingActorRows()
 		[ MakeBulkButton(LOCTEXT("AllHoldout", "全部坚持"), LOCTEXT("AllHoldoutTip", "把当前列表（含搜索结果）里的角色全部设为坚持（Holdout）；若已全部为坚持则按钮高亮。"), ECGActorVisibility::Holdout) ]
 	];
 
+	// 列头：与每个角色行里的四个状态按钮同列宽对齐。
+	LightingActorRowsBox->AddSlot().AutoHeight().Padding(2.0f, 2.0f, 2.0f, 4.0f)
+	[
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center).Padding(12.0f, 0.0f, 0.0f, 0.0f)
+		[
+			SNew(STextBlock)
+			.Text(LOCTEXT("ActorColumnName", "角色"))
+			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+			.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
+		]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+		[
+			SNew(SBox).WidthOverride(ActorStateColumnWidths[0]).HAlign(HAlign_Center).VAlign(VAlign_Center)
+			[ SNew(STextBlock).Text(LOCTEXT("VisVisible", "可见")).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small")).ColorAndOpacity(FCGUIStyle::ColorTextMuted()) ]
+		]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+		[
+			SNew(SBox).WidthOverride(ActorStateColumnWidths[1]).HAlign(HAlign_Center).VAlign(VAlign_Center)
+			[ SNew(STextBlock).Text(LOCTEXT("VisShadow", "仅阴影")).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small")).ColorAndOpacity(FCGUIStyle::ColorTextMuted()) ]
+		]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+		[
+			SNew(SBox).WidthOverride(ActorStateColumnWidths[2]).HAlign(HAlign_Center).VAlign(VAlign_Center)
+			[ SNew(STextBlock).Text(LOCTEXT("VisHidden", "完全隐藏")).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small")).ColorAndOpacity(FCGUIStyle::ColorTextMuted()) ]
+		]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+		[
+			SNew(SBox).WidthOverride(ActorStateColumnWidths[3]).HAlign(HAlign_Center).VAlign(VAlign_Center)
+			[ SNew(STextBlock).Text(LOCTEXT("VisHoldout", "坚持")).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small")).ColorAndOpacity(FCGUIStyle::ColorTextMuted()) ]
+		]
+		+ SHorizontalBox::Slot().AutoWidth()
+		[ SNew(SSpacer).Size(FVector2D(12.0f, 1.0f)) ]
+	];
+
 	for (const int32 Index : VisibleIndices)
 	{
 		const FCGActorState& Actor = Actors[Index];
-		LightingActorRowsBox->AddSlot().AutoHeight().Padding(2.0f, 1.0f)
+		LightingActorRowsBox->AddSlot().AutoHeight().Padding(2.0f, 2.5f)
 		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+			SNew(SBorder)
+			.BorderImage(FCGUIStyle::Get().GetBrush("CG.ActorRow"))
+			.Padding(FMargin(10.0f, 4.0f))
 			[
-				SNew(STextBlock)
-				.Text(FText::FromString(Actor.ActorName))
-				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
-				.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+				[
+					SNew(STextBlock)
+					.Text(FText::FromString(Actor.ActorName))
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+					.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[ SNew(SBox).WidthOverride(ActorStateColumnWidths[0]) [ MakeActorStateButton(Index, ECGActorVisibility::Visible, LOCTEXT("VisVisible", "可见"), FText::GetEmpty()) ] ]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[ SNew(SBox).WidthOverride(ActorStateColumnWidths[1]) [ MakeActorStateButton(Index, ECGActorVisibility::ShadowOnly, LOCTEXT("VisShadow", "仅阴影"), FText::GetEmpty()) ] ]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[ SNew(SBox).WidthOverride(ActorStateColumnWidths[2]) [ MakeActorStateButton(Index, ECGActorVisibility::Hidden, LOCTEXT("VisHidden", "完全隐藏"), FText::GetEmpty()) ] ]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[ SNew(SBox).WidthOverride(ActorStateColumnWidths[3]) [ MakeActorStateButton(Index, ECGActorVisibility::Holdout, LOCTEXT("VisHoldout", "坚持"), LOCTEXT("VisHoldoutTip", "对应组件细节面板 Rendering → 坚持（Holdout）：本体透明，保留阴影、反射、间接光。")) ] ]
+				+ SHorizontalBox::Slot().AutoWidth()
+				[ SNew(SSpacer).Size(FVector2D(4.0f, 1.0f)) ]
 			]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(2, 0)
-			[ MakeActorStateButton(Index, ECGActorVisibility::Visible, LOCTEXT("VisVisible", "可见"), FText::GetEmpty()) ]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(2, 0)
-			[ MakeActorStateButton(Index, ECGActorVisibility::ShadowOnly, LOCTEXT("VisShadow", "仅阴影"), FText::GetEmpty()) ]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(2, 0)
-			[ MakeActorStateButton(Index, ECGActorVisibility::Hidden, LOCTEXT("VisHidden", "完全隐藏"), FText::GetEmpty()) ]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(2, 0)
-			[ MakeActorStateButton(Index, ECGActorVisibility::Holdout, LOCTEXT("VisHoldout", "坚持"), LOCTEXT("VisHoldoutTip", "对应组件细节面板 Rendering → 坚持（Holdout）：本体透明，保留阴影、反射、间接光。")) ]
 		];
 	}
 }
@@ -1226,17 +1305,17 @@ void SCGMainWindow::ApplyBulkActorVisibility(const TArray<int32>& Indices, ECGAc
 
 TSharedRef<SWidget> SCGMainWindow::MakeActorStateButton(int32 ActorIndex, ECGActorVisibility State, const FText& Label, const FText& Tip)
 {
-	// 选中态与未选中态用两套样式：选中是实色状态色，未选中是中性描边按钮（深色底上文字才看得清）。
+	// 选中态与未选中态用两套样式：选中是实色状态色，未选中是无底框的安静按钮（只有灰字，像文字列）。
 	// SButton 的 ButtonStyle 是创建期参数（不能绑定成动态属性），而每次切换状态后 RebuildLightingActorRows
 	// 都会整体重建这一组按钮，所以这里按当前状态算出静态样式即可随点击更新。
 	const bool bActive = LightingActorRowsActors
 		&& LightingActorRowsActors->IsValidIndex(ActorIndex)
 		&& (*LightingActorRowsActors)[ActorIndex].Visibility == State;
-	const FName StyleName = bActive ? GetActorStateButtonStyleName(State) : FName(TEXT("CG.Button.Secondary"));
+	const FName StyleName = bActive ? GetActorStateButtonStyleName(State) : FName(TEXT("CG.Button.Quiet"));
 	const FLinearColor TextColor = bActive ? FCGUIStyle::ColorTextPrimary() : FCGUIStyle::ColorTextSecondary();
 	return SNew(SButton)
 		.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(StyleName))
-		.ContentPadding(FMargin(10.0f, 4.0f))
+		.ContentPadding(FMargin(2.0f, 3.0f))
 		.ToolTipText(Tip)
 		.OnClicked_Lambda([this, ActorIndex, State]()
 		{
@@ -1251,22 +1330,17 @@ TSharedRef<SWidget> SCGMainWindow::MakeActorStateButton(int32 ActorIndex, ECGAct
 		];
 }
 
-TSharedRef<SWidget> SCGMainWindow::MakeLightingFolderArea(const FCGLightingDetailView& View)
+TSharedRef<SWidget> SCGMainWindow::MakeLightingFolderArea(const FCGLightingDetailView& View, FCGSmallQueue& Queue)
 {
 	TArray<FCGLightFolderState>* FoldersPtr = View.Folders;
 	TSharedRef<SVerticalBox> FolderBody = SNew(SVerticalBox);
-	FolderBody->AddSlot().AutoHeight().Padding(2.0f, 4.0f, 2.0f, 4.0f)
-	[
-		SNew(STextBlock)
-		.Text(View.bAOV
-			? LOCTEXT("FolderHintAOV", "AOV 模板单独配置，不扫描 _Light 子文件夹；每勾选一个层就渲染一个独立 Job。")
-			: (View.bID
-				? LOCTEXT("FolderHintID", "ID 模板单独配置，不扫描 _Light 子文件夹；每勾选一个层就渲染一个独立 Job。")
-				: LOCTEXT("FolderHint", "1、只检测 _Light 结尾的大文件夹（大文件夹下必须拥有子文件夹）。\n2、子文件夹不限命名；子文件夹下没有 Actor 时不显示，也不参与渲染。\n3、Color层（启用后默认渲染 _Light 下全部子文件夹）\n4、EmissiveAll层（启用后保留全部自发光通道，渲染时去掉 _Light 下全部子文件夹）")))
-		.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-		.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
-		.AutoWrapText(true)
-	];
+	// 原来的说明文字（普通模板 4 行 / AOV、ID 各 1 行）收进标题旁的「?」悬停提示，正文不再占用行。
+	const FText FolderHintText = View.bAOV
+		? LOCTEXT("FolderHintAOV", "AOV 模板单独配置，不扫描 _Light 子文件夹；每勾选一个层就渲染一个独立 Job。")
+		: (View.bID
+			? LOCTEXT("FolderHintID", "ID 模板单独配置，不扫描 _Light 子文件夹；每勾选一个层就渲染一个独立 Job。")
+			: LOCTEXT("FolderHint", "1、只检测 _Light 结尾的大文件夹（大文件夹下必须拥有子文件夹）。\n2、子文件夹不限命名；子文件夹下没有 Actor 时不显示，也不参与渲染。\n3、Color层（启用后默认渲染 _Light 下全部子文件夹）\n4、EmissiveAll层（启用后保留全部自发光通道，渲染时去掉 _Light 下全部子文件夹）"));
+
 	for (int32 Index = 0; Index < FoldersPtr->Num(); ++Index)
 	{
 		FCGLightFolderState& Folder = (*FoldersPtr)[Index];
@@ -1313,6 +1387,16 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingFolderArea(const FCGLightingDetai
 		}
 	}
 
+	// 名字归类属于文件夹层开关的子区：同一个卡片内、独立外框、独立折叠（Lighting.NameRules），
+	// 折叠外层文件夹块时随之隐藏；AOV / ID 模板没有名字归类。
+	if (!View.bAOV && !View.bID)
+	{
+		FolderBody->AddSlot().AutoHeight().Padding(0.0f, 8.0f, 0.0f, 0.0f)
+		[
+			MakeLightingNameRuleArea(Queue)
+		];
+	}
+
 	const FText FolderAreaTitle = View.bAOV
 		? LOCTEXT("FolderAreaAOV", "文件夹开关（AOV）")
 		: (View.bID ? LOCTEXT("FolderAreaID", "文件夹开关（ID）") : LOCTEXT("FolderArea", "文件夹开关（灯光层）"));
@@ -1341,7 +1425,9 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingFolderArea(const FCGLightingDetai
 				}
 				return FText::FromString(FString::Printf(TEXT("已开 %d / %d"), EnabledCount, VisibleCount));
 			})))
-		];
+		]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.0f, 0.0f, 0.0f, 0.0f)
+		[ MakeLightingHelpIcon(FolderHintText) ];
 	return MakeLightingExpandable(FolderAreaHeader, FolderBody, FolderAreaKey);
 }
 
@@ -1360,18 +1446,10 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 	}
 
 	TSharedRef<SVerticalBox> RuleBody = SNew(SVerticalBox);
-	RuleBody->AddSlot().AutoHeight().Padding(2.0f, 4.0f, 2.0f, 2.0f)
-	[
-		SNew(STextBlock)
-		.Text(LOCTEXT("LightNameRuleHint", "1、名字中含有“规则”的灯光（点光/聚光/面光/平行光/天光）算进灯光层\n2、同一个灯可以被归入多个灯光层"))
-		.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-		.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
-		.AutoWrapText(true)
-	];
 
 	if (RuleCount == 0)
 	{
-		RuleBody->AddSlot().AutoHeight().Padding(2.0f, 4.0f)
+		RuleBody->AddSlot().AutoHeight().Padding(2.0f, 4.0f, 2.0f, 2.0f)
 		[
 			SNew(STextBlock)
 			.Text(LOCTEXT("LightNameRuleEmpty", "还没有归类规则。"))
@@ -1382,10 +1460,15 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 
 	for (int32 RuleIndex = 0; RuleIndex < RuleCount; ++RuleIndex)
 	{
-		RuleBody->AddSlot().AutoHeight().Padding(2.0f, 3.0f)
+		// 每条规则两行：第一行「名字包含」+ 输入框；第二行「归入」+ 下拉 + 右侧红字「删除」。
+		TSharedRef<SVerticalBox> RuleRows = SNew(SVerticalBox);
+
+		RuleRows->AddSlot().AutoHeight()
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(0.42f).VAlign(VAlign_Center).Padding(0.0f, 0.0f, 4.0f, 0.0f)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[ MakeLightingFieldLabel(LOCTEXT("LightNameRulePrefixLabel", "名字包含")) ]
+			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
 			[
 				SNew(SEditableTextBox)
 				.Style(&FCGUIStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>(FName(TEXT("CG.Input.Text"))))
@@ -1407,53 +1490,60 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 					}
 				})
 			]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 4.0f, 0.0f)
-			[
-				SNew(STextBlock)
-				.Text(LOCTEXT("LightNameRuleArrow", "归入"))
-				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-				.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
-			]
-			+ SHorizontalBox::Slot().FillWidth(0.43f).VAlign(VAlign_Center).Padding(0.0f, 0.0f, 4.0f, 0.0f)
-			[
-				SNew(SComboBox<TSharedPtr<FString>>)
-				.OptionsSource(LayerOptions.Get())
-				.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item)
-				{
-					return SNew(STextBlock)
-						.Text(FText::FromString(Item.IsValid() ? *Item : FString()))
-						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"));
-				})
-				.OnSelectionChanged_Lambda([this, RuleIndex, LayerOptions](TSharedPtr<FString> Item, ESelectInfo::Type)
-				{
-					if (!Item.IsValid())
-					{
-						return;
-					}
-					FCGSmallQueue* Selected = GetSelectedQueue();
-					if (Selected && Selected->LightNameRules.IsValidIndex(RuleIndex) && Selected->LightNameRules[RuleIndex].LayerName != *Item)
-					{
-						Selected->LightNameRules[RuleIndex].LayerName = *Item;
-						RefreshAfterLightNameRuleChanged();
-					}
-				})
-				[
-					SNew(STextBlock)
-					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
-					.Text_Lambda([this, RuleIndex]()
-					{
-						const FCGSmallQueue* Selected = GetSelectedQueue();
-						if (Selected && Selected->LightNameRules.IsValidIndex(RuleIndex) && !Selected->LightNameRules[RuleIndex].LayerName.IsEmpty())
-						{
-							return FText::FromString(Selected->LightNameRules[RuleIndex].LayerName);
-						}
-						return LOCTEXT("LightNameRulePickLayer", "选择灯光层");
-					})
-				]
-			]
+		];
+
+		RuleRows->AddSlot().AutoHeight().Padding(0.0f, 6.0f, 0.0f, 0.0f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[ MakeLightingFieldLabel(LOCTEXT("LightNameRuleLayerLabel", "归入")) ]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 			[
-				MakeLightingSmallButton(
+				SNew(SBox)
+				.WidthOverride(220.0f)
+				[
+					SNew(SComboBox<TSharedPtr<FString>>)
+					.ComboBoxStyle(&FCGUIStyle::Get().GetWidgetStyle<FComboBoxStyle>(FName(TEXT("CG.Combo"))))
+					.ContentPadding(FMargin(10.0f, 5.0f))
+					.OptionsSource(LayerOptions.Get())
+					.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item)
+					{
+						return SNew(STextBlock)
+							.Text(FText::FromString(Item.IsValid() ? *Item : FString()))
+							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"));
+					})
+					.OnSelectionChanged_Lambda([this, RuleIndex, LayerOptions](TSharedPtr<FString> Item, ESelectInfo::Type)
+					{
+						if (!Item.IsValid())
+						{
+							return;
+						}
+						FCGSmallQueue* Selected = GetSelectedQueue();
+						if (Selected && Selected->LightNameRules.IsValidIndex(RuleIndex) && Selected->LightNameRules[RuleIndex].LayerName != *Item)
+						{
+							Selected->LightNameRules[RuleIndex].LayerName = *Item;
+							RefreshAfterLightNameRuleChanged();
+						}
+					})
+					[
+						SNew(STextBlock)
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+						.Text_Lambda([this, RuleIndex]()
+						{
+							const FCGSmallQueue* Selected = GetSelectedQueue();
+							if (Selected && Selected->LightNameRules.IsValidIndex(RuleIndex) && !Selected->LightNameRules[RuleIndex].LayerName.IsEmpty())
+							{
+								return FText::FromString(Selected->LightNameRules[RuleIndex].LayerName);
+							}
+							return LOCTEXT("LightNameRulePickLayer", "选择灯光层");
+						})
+					]
+				]
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.0f)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				MakeLightingQuietButton(
 					LOCTEXT("LightNameRuleRemove", "删除"),
 					LOCTEXT("LightNameRuleRemoveTip", "删除这条归类规则并立即重扫灯光层。"),
 					FCGUIStyle::ColorDanger(),
@@ -1469,9 +1559,14 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 					}))
 			]
 		];
+
+		RuleBody->AddSlot().AutoHeight().Padding(2.0f, RuleIndex == 0 ? 5.0f : 10.0f, 2.0f, 2.0f)
+		[
+			RuleRows
+		];
 	}
 
-	// 标题行：分区名 + 「N 条」计数徽标 + 「添加规则」按钮（紧跟标题，大小与角色行按钮一致）。
+	// 标题行：分区名 + 「N 条」计数徽标 + 「?」提示徽标（原来两行说明收进悬停）+ 右侧「+ 添加规则」按钮。
 	TSharedRef<SWidget> NameRuleHeader = SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 		[ MakeLightingSectionTitle(LOCTEXT("LightNameRuleAreaTitle", "名字归类（灯光层）")) ]
@@ -1479,7 +1574,12 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 		[
 			MakeLightingCountBadge(FText::FromString(FString::Printf(TEXT("%d 条"), RuleCount)))
 		]
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.0f, 0.0f, 0.0f, 0.0f)
+		[
+			MakeLightingHelpIcon(LOCTEXT("LightNameRuleHint", "1、名字中含有“规则”的灯光（点光/聚光/面光/平行光/天光）算进灯光层\n2、同一个灯可以被归入多个灯光层"))
+		]
+		+ SHorizontalBox::Slot().FillWidth(1.0f)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 		[
 			SNew(SButton)
 			.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
@@ -1507,14 +1607,13 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 			})
 			[
 				SNew(STextBlock)
-				.Text(LOCTEXT("LightNameRuleAdd", "添加规则"))
+				.Text(LOCTEXT("LightNameRuleAdd", "+ 添加规则"))
 				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
 				.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
 			]
 		];
 	return MakeLightingExpandable(NameRuleHeader, RuleBody, TEXT("Lighting.NameRules"));
 }
-
 void SCGMainWindow::RefreshAfterLightNameRuleChanged()
 {
 	FCGSmallQueue* Queue = GetSelectedQueue();
@@ -1539,11 +1638,24 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingSublevelArea(const FCGLightingDet
 {
 	TArray<FCGSublevelState>* SublevelsPtr = View.Sublevels;
 	TSharedRef<SVerticalBox> SublevelBody = SNew(SVerticalBox);
-	for (int32 Index = 0; Index < SublevelsPtr->Num(); ++Index)
+	// 关卡多时用自动换行的多列排布（内边距给列间留 26px），不再一行一个子关卡。
+	TSharedRef<SWrapBox> SublevelWrap = SNew(SWrapBox)
+		.UseAllottedSize(true)
+		.InnerSlotPadding(FVector2D(26.0f, 1.0f));
+	if (SublevelsPtr)
 	{
-		SublevelBody->AddSlot().AutoHeight()
-		[ MakeLightingToggleRow((*SublevelsPtr)[Index].SublevelName, &(*SublevelsPtr)[Index].bEnabled) ];
+		for (int32 Index = 0; Index < SublevelsPtr->Num(); ++Index)
+		{
+			SublevelWrap->AddSlot()
+			[
+				MakeLightingToggleRow((*SublevelsPtr)[Index].SublevelName, &(*SublevelsPtr)[Index].bEnabled)
+			];
+		}
 	}
+	SublevelBody->AddSlot().AutoHeight().Padding(2.0f, 0.0f, 2.0f, 0.0f)
+	[
+		SublevelWrap
+	];
 
 	const FText SublevelAreaTitle = View.bAOV
 		? LOCTEXT("SublevelAreaAOV", "关卡开关（AOV）")
@@ -1603,27 +1715,21 @@ void SCGMainWindow::RebuildLightingDetail()
 
 	const FCGLightingDetailView View = ResolveLightingDetailView(*Queue);
 
+	// 三段整宽纵向：关卡开关 → 文件夹开关（灯光层，含名字归类子区） → 角色可见性（默认折叠）。
 	LightingDetailRoot->AddSlot().AutoHeight().Padding(0, 0, 0, 8)
 	[
-		MakeLightingActorArea(View)
+		MakeLightingSublevelArea(View)
+	];
+
+	LightingDetailRoot->AddSlot().AutoHeight().Padding(0, 0, 0, 8)
+	[
+		MakeLightingFolderArea(View, *Queue)
 	];
 
 	LightingDetailRoot->AddSlot().AutoHeight()
 	[
-		SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().FillWidth(0.65f).Padding(0, 0, 4, 0)
-		[ MakeLightingFolderArea(View) ]
-		+ SHorizontalBox::Slot().FillWidth(0.35f).Padding(4, 0, 0, 0)
-		[ MakeLightingSublevelArea(View) ]
+		MakeLightingActorArea(View)
 	];
-
-	if (!View.bAOV && !View.bID)
-	{
-		LightingDetailRoot->AddSlot().AutoHeight().Padding(0, 8, 0, 0)
-		[
-			MakeLightingNameRuleArea(*Queue)
-		];
-	}
 }
 
 

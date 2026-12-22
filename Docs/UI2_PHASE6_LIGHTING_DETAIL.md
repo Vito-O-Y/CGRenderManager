@@ -31,3 +31,17 @@
 
 - 需求（用户 m11821）：计数胶囊底色与文字色太接近，文字改白，其他页面同步。
 - 实现：`SCGLightingScanAndDetail.cpp` 匿名命名空间的 `MakeLightingCountBadge`（所有灯光拆解页计数胶囊的唯一工厂：「显示 N / 共 M」「已开 N / M」「N 条」「已开 N / M」子关卡）文字色 `FCGUIStyle::ColorInfo()` → `FLinearColor::White`；底色仍为 `CG.Badge.Info`。
+
+
+## 2.1.17（记录 #79）— 详情区四块重排为三段整宽（Dark Studio 设计稿落地）
+
+- 用户确认后的设计稿：`D:\Plugin_Develop\Worck\ui_mockups\lighting_final.png`。详情区取消「角色可见性整宽 → 文件夹 0.65 | 关卡 0.35 并排 → 名字归类独立折叠块」，改为纵向三段：**关卡开关 → 文件夹开关（灯光层，含名字归类子区）→ 角色可见性**。
+- `CGUIStyle.cpp`：新增 `CG.HelpBadge`（圆形「?」描边徽标）、`CG.ActorRow`（角色行圆角卡）；新增 `CG.Combo`（引擎 ComboBox 派生，按钮外壳换成 CG 输入框外观）。
+- `SCGLightingScanAndDetail.cpp`：
+  - 关卡开关：`SWrapBox`（`UseAllottedSize(true)`、列间 26px、行间 1px）自动换行多列。
+  - 文件夹开关：说明文字（普通模板 4 行 / AOV、ID 各 1 行）收进标题旁「?」的悬停提示；勾选行保持原竖排与 Color 子文件夹折叠区；卡内末尾嵌套 `MakeLightingNameRuleArea` 子卡（`CG.SubCard` 外框、独立折叠 `Lighting.NameRules`、默认展开、外层折叠时隐藏）。
+  - 名字归类：标题行 = 标题 + 「N 条」徽标 + 「?」提示（原两行说明进悬停）+ 右侧「+ 添加规则」；每条规则两行：「名字包含」标签（92px）+ 输入框；「归入」标签 + `CG.Combo` 下拉（220px）+ 右侧红字 Quiet「删除」。规则间距 10px。
+  - 角色可见性：`MakeLightingExpandable(..., false)` 默认折叠（`CGUIState` 已存状态优先）；搜索行 = 92px「搜索」标签 + 输入框 + Quiet「清除」；批量行前加 92px「批量」标签；新增列头（角色 / 可见 / 仅阴影 / 完全隐藏 / 坚持）与每角色 `CG.ActorRow` 行卡；四态按钮固定列宽 58/68/78/54px，选中=状态实色，未选中=`CG.Button.Quiet` 灰字、ContentPadding(2,3)。
+  - `MakeLightingExpandable` 增加 `bDefaultExpanded`；`MakeLightingFolderArea` 增加 `FCGSmallQueue&` 参数并负责挂名字归类；`RebuildLightingDetail` 按新顺序组装。移除不再使用的 `MakeLightingSmallButton`。
+- 不改：`LightingData.json` 字段、扫描 / 提交 / 隔离逻辑、Job 生成、MRQ 执行。
+- 编译成功；打包 2.1.17（Version 227），zip 868,277 B SHA256 `B96398F398D64770C865B30EDC20F825219F792DCC4D2B7D63A012AFF6318E76`。未实机点验。

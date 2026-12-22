@@ -111,7 +111,7 @@ private:
 	void RebuildLightingDetail();
 	TSharedRef<SWidget> MakeLightingArea(const FText& Title, TSharedRef<SWidget> Body, const FString& StateKey);
 	/** Dark Studio 风格的折叠分区：标题行由调用方提供（可带计数徽标 / 按钮），展开状态沿用 CGUIState。 */
-	TSharedRef<SWidget> MakeLightingExpandable(TSharedRef<SWidget> HeaderContent, TSharedRef<SWidget> Body, const FString& StateKey);
+	TSharedRef<SWidget> MakeLightingExpandable(TSharedRef<SWidget> HeaderContent, TSharedRef<SWidget> Body, const FString& StateKey, bool bDefaultExpanded = true);
 	TSharedRef<SWidget> MakeLightingToggleRow(const FString& Label, bool* Value);
 	TSharedRef<SWidget> MakeLightingActorArea(const FCGLightingDetailView& View);
 	/** 重建「角色可见性」的批量按钮行与角色行（按搜索词过滤），搜索框本身不重建，保持输入焦点。 */
@@ -120,7 +120,7 @@ private:
 	void ApplyBulkActorVisibility(const TArray<int32>& Indices, ECGActorVisibility State);
 	/** 角色行上的单状态按钮（可见/仅阴影/完全隐藏/坚持），四个状态共用同一套高亮与点击逻辑。 */
 	TSharedRef<SWidget> MakeActorStateButton(int32 ActorIndex, ECGActorVisibility State, const FText& Label, const FText& Tip);
-	TSharedRef<SWidget> MakeLightingFolderArea(const FCGLightingDetailView& View);
+	TSharedRef<SWidget> MakeLightingFolderArea(const FCGLightingDetailView& View, FCGSmallQueue& Queue);
 	TSharedRef<SWidget> MakeLightingSublevelArea(const FCGLightingDetailView& View);
 	/** 按名字归类灯光的规则编辑区（规则文字 → 目标灯光层）。 */
 	TSharedRef<SWidget> MakeLightingNameRuleArea(FCGSmallQueue& Queue);

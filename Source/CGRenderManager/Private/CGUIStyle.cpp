@@ -62,6 +62,9 @@ void FCGUIStyle::Initialize()
     SetBrush("CG.Badge.Warning", new FSlateRoundedBoxBrush(FLinearColor(0.28f, 0.20f, 0.10f, 1.0f), 5.0f));
     SetBrush("CG.Badge.Danger", new FSlateRoundedBoxBrush(FLinearColor(0.29f, 0.13f, 0.15f, 1.0f), 5.0f));
     SetBrush("CG.Badge.Info", new FSlateRoundedBoxBrush(FLinearColor(0.10f, 0.20f, 0.32f, 1.0f), 5.0f));
+    // 灯光拆解详情区：圆形「?」提示徽标（仅描边）与角色行卡片。
+    SetBrush("CG.HelpBadge", new FSlateRoundedBoxBrush(FLinearColor(0.0f, 0.0f, 0.0f, 0.0f), 9.0f, FLinearColor(FColor(74, 85, 102)), 1.0f));
+    SetBrush("CG.ActorRow", new FSlateRoundedBoxBrush(FLinearColor(FColor(30, 37, 49)), 6.0f, CGUIColors::Border, 1.0f));
 
     const FSlateRoundedBoxBrush PrimaryNormal(CGUIColors::Accent, 6.0f);
     const FSlateRoundedBoxBrush PrimaryHover(CGUIColors::AccentHover, 6.0f);
@@ -138,6 +141,21 @@ void FCGUIStyle::Initialize()
     InputStyle.BackgroundColor = FSlateColor(FLinearColor::White);
     InputStyle.Padding = FMargin(9.0f, 6.0f);
     Style->Set("CG.Input.Text", InputStyle);
+
+    // 下拉框：沿用引擎 ComboBox 的展开箭头与弹出菜单，按钮外壳换成 CG 输入框外观。
+    FComboBoxStyle ComboBoxStyle = FAppStyle::Get().GetWidgetStyle<FComboBoxStyle>(FName(TEXT("ComboBox")));
+    ComboBoxStyle.ComboButtonStyle.ButtonStyle = FButtonStyle()
+        .SetNormal(FSlateRoundedBoxBrush(CGUIColors::Panel, 5.0f, CGUIColors::Border, 1.0f))
+        .SetHovered(FSlateRoundedBoxBrush(CGUIColors::CardHover, 5.0f, CGUIColors::Accent, 1.0f))
+        .SetPressed(FSlateRoundedBoxBrush(CGUIColors::CardHover, 5.0f, CGUIColors::Accent, 1.0f))
+        .SetDisabled(FSlateRoundedBoxBrush(CGUIColors::Panel, 5.0f))
+        .SetNormalForeground(FSlateColor(CGUIColors::TextPrimary))
+        .SetHoveredForeground(FSlateColor(CGUIColors::TextPrimary))
+        .SetPressedForeground(FSlateColor(CGUIColors::TextPrimary))
+        .SetDisabledForeground(FSlateColor(CGUIColors::TextMuted))
+        .SetNormalPadding(FMargin(10.0f, 6.0f))
+        .SetPressedPadding(FMargin(10.0f, 7.0f, 10.0f, 5.0f));
+    Style->Set("CG.Combo", ComboBoxStyle);
 
     // 复选框：保留 Starship 的勾选图标，底框与前景色换成 CG 主题色。
     FCheckBoxStyle CheckBoxStyle = FAppStyle::Get().GetWidgetStyle<FCheckBoxStyle>(FName(TEXT("Checkbox")));
