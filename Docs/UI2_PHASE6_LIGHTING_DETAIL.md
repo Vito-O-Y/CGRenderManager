@@ -45,3 +45,12 @@
   - `MakeLightingExpandable` 增加 `bDefaultExpanded`；`MakeLightingFolderArea` 增加 `FCGSmallQueue&` 参数并负责挂名字归类；`RebuildLightingDetail` 按新顺序组装。移除不再使用的 `MakeLightingSmallButton`。
 - 不改：`LightingData.json` 字段、扫描 / 提交 / 隔离逻辑、Job 生成、MRQ 执行。
 - 编译成功；打包 2.1.17（Version 227），zip 868,277 B SHA256 `B96398F398D64770C865B30EDC20F825219F792DCC4D2B7D63A012AFF6318E76`。未实机点验。
+
+
+## 2.1.18（记录 #80）— 名字归类子卡收小并加大缩进，规则改一行
+
+- 用户反馈（m12830）：2.1.17 的名字归类（灯光层）子卡「太大了，缩进不够，和上层文件夹开关卡平行了」，且「每条规则改为一行」。
+- 嵌套子卡样式：`MakeLightingFolderArea` 里名字归类的槽位 `Padding(0, 8, 0, 0)` → `Padding(26, 8, 0, 0)`（比 Color 层「选择灯光子文件夹」的 20px 缩进还多 6px）；新增 `MakeLightingNestedExpandable` 紧凑折叠区（`HeaderPadding(5,2)`、`Padding(6,0,6,4)`、标题字体 `CG.Font.Body` 12 号、`CG.SubCard.Inset` 更深底色 `CGUIColors::Panel`、圆角 5）；新增画刷 `CG.SubCard.Inset`。
+- 子卡标题行：`名字归类（灯光层）` 改 Body 字号（一级分区仍是 Section 14 粗体）＋「N 条」徽标 + 「?」提示 + 右侧「+ 添加规则」（按钮 ContentPadding (10,4) → (8,2)）。
+- 规则行：由两行（名字包含 / 归入）合并为**一行** —— `名字包含`（Small 灰字标签）+ 自适应宽输入框 + `归入`（Small 灰字标签）+ `CG.Combo` 下拉（宽 220 → 160）+ 右侧红字 Quiet「删除」；规则槽 `Padding(2, 首条 4 / 其余 6, 2, 0)`。
+- 数据字段、扫描 / 提交逻辑不变。

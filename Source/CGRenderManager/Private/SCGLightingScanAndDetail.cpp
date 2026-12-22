@@ -983,7 +983,7 @@ namespace
 			];
 	}
 
-	/** 行首字段标签：固定 92px 宽，让「名字包含 / 归入 / 搜索 / 批量」下面的控件左边缘对齐。 */
+	/** 行首字段标签：固定 92px 宽，让「搜索 / 批量」后面的控件左边缘对齐。 */
 	TSharedRef<SWidget> MakeLightingFieldLabel(const FText& Label)
 	{
 		return SNew(SBox)
@@ -995,6 +995,23 @@ namespace
 				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
 				.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
 			];
+	}
+
+	/** 嵌套子卡（名字归类）的折叠区：比一级分区小一档（更小内边距、Body 字号标题、内嵌深色底）。 */
+	TSharedRef<SWidget> MakeLightingNestedExpandable(TSharedRef<SWidget> HeaderContent, TSharedRef<SWidget> Body, const FString& StateKey, bool bDefaultExpanded)
+	{
+		return SNew(SExpandableArea)
+			.Style(&FAppStyle::Get().GetWidgetStyle<FExpandableAreaStyle>(FName(TEXT("ExpandableArea"))))
+			.InitiallyCollapsed(!CGUIState::IsLightingAreaExpanded(StateKey, bDefaultExpanded))
+			.OnAreaExpansionChanged_Lambda([StateKey](bool bExpanded) { CGUIState::SetLightingAreaExpanded(StateKey, bExpanded); })
+			.AreaTitleFont(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+			.HeaderPadding(FMargin(5.0f, 2.0f))
+			.Padding(FMargin(6.0f, 0.0f, 6.0f, 4.0f))
+			.BorderImage(FCGUIStyle::Get().GetBrush("CG.SubCard.Inset"))
+			.HeaderContent()
+			[ HeaderContent ]
+			.BodyContent()
+			[ Body ];
 	}
 
 	/** 角色可见性表头与数据行共用的四态列宽：可见 / 仅阴影 / 完全隐藏 / 坚持。 */
@@ -1389,9 +1406,10 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingFolderArea(const FCGLightingDetai
 
 	// 名字归类属于文件夹层开关的子区：同一个卡片内、独立外框、独立折叠（Lighting.NameRules），
 	// 折叠外层文件夹块时随之隐藏；AOV / ID 模板没有名字归类。
+	// 左缩进 26px（比 Color 的「选择灯光子文件夹」缩进还多 6px），让它明确是文件夹层下方的嵌套子卡，而不是与上层平行的分区。
 	if (!View.bAOV && !View.bID)
 	{
-		FolderBody->AddSlot().AutoHeight().Padding(0.0f, 8.0f, 0.0f, 0.0f)
+		FolderBody->AddSlot().AutoHeight().Padding(26.0f, 8.0f, 0.0f, 0.0f)
 		[
 			MakeLightingNameRuleArea(Queue)
 		];
@@ -1449,7 +1467,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 
 	if (RuleCount == 0)
 	{
-		RuleBody->AddSlot().AutoHeight().Padding(2.0f, 4.0f, 2.0f, 2.0f)
+		RuleBody->AddSlot().AutoHeight().Padding(2.0f, 3.0f, 2.0f, 1.0f)
 		[
 			SNew(STextBlock)
 			.Text(LOCTEXT("LightNameRuleEmpty", "还没有归类规则。"))
@@ -1460,15 +1478,18 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 
 	for (int32 RuleIndex = 0; RuleIndex < RuleCount; ++RuleIndex)
 	{
-		// 每条规则两行：第一行「名字包含」+ 输入框；第二行「归入」+ 下拉 + 右侧红字「删除」。
-		TSharedRef<SVerticalBox> RuleRows = SNew(SVerticalBox);
-
-		RuleRows->AddSlot().AutoHeight()
+		// 每条规则一行：名字包含 [输入框] 归入 [下拉] 删除（红字，靠右）。
+		RuleBody->AddSlot().AutoHeight().Padding(2.0f, RuleIndex == 0 ? 4.0f : 6.0f, 2.0f, 0.0f)
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-			[ MakeLightingFieldLabel(LOCTEXT("LightNameRulePrefixLabel", "名字包含")) ]
-			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+			[
+				SNew(STextBlock)
+				.Text(LOCTEXT("LightNameRulePrefixLabel", "名字包含"))
+				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+				.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center).Padding(6.0f, 0.0f, 0.0f, 0.0f)
 			[
 				SNew(SEditableTextBox)
 				.Style(&FCGUIStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>(FName(TEXT("CG.Input.Text"))))
@@ -1490,17 +1511,17 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 					}
 				})
 			]
-		];
-
-		RuleRows->AddSlot().AutoHeight().Padding(0.0f, 6.0f, 0.0f, 0.0f)
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-			[ MakeLightingFieldLabel(LOCTEXT("LightNameRuleLayerLabel", "归入")) ]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10.0f, 0.0f, 0.0f, 0.0f)
+			[
+				SNew(STextBlock)
+				.Text(LOCTEXT("LightNameRuleLayerLabel", "归入"))
+				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+				.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.0f, 0.0f, 0.0f, 0.0f)
 			[
 				SNew(SBox)
-				.WidthOverride(220.0f)
+				.WidthOverride(160.0f)
 				[
 					SNew(SComboBox<TSharedPtr<FString>>)
 					.ComboBoxStyle(&FCGUIStyle::Get().GetWidgetStyle<FComboBoxStyle>(FName(TEXT("CG.Combo"))))
@@ -1540,8 +1561,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 					]
 				]
 			]
-			+ SHorizontalBox::Slot().FillWidth(1.0f)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(2.0f, 0.0f, 0.0f, 0.0f)
 			[
 				MakeLightingQuietButton(
 					LOCTEXT("LightNameRuleRemove", "删除"),
@@ -1559,17 +1579,18 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 					}))
 			]
 		];
-
-		RuleBody->AddSlot().AutoHeight().Padding(2.0f, RuleIndex == 0 ? 5.0f : 10.0f, 2.0f, 2.0f)
-		[
-			RuleRows
-		];
 	}
 
 	// 标题行：分区名 + 「N 条」计数徽标 + 「?」提示徽标（原来两行说明收进悬停）+ 右侧「+ 添加规则」按钮。
 	TSharedRef<SWidget> NameRuleHeader = SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-		[ MakeLightingSectionTitle(LOCTEXT("LightNameRuleAreaTitle", "名字归类（灯光层）")) ]
+		[
+			// 子卡标题比一级分区（CG.Font.Section，14 粗体）小一档，避免看起来和「文件夹开关」平级。
+			SNew(STextBlock)
+			.Text(LOCTEXT("LightNameRuleAreaTitle", "名字归类（灯光层）"))
+			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+			.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+		]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
 		[
 			MakeLightingCountBadge(FText::FromString(FString::Printf(TEXT("%d 条"), RuleCount)))
@@ -1583,7 +1604,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 		[
 			SNew(SButton)
 			.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
-			.ContentPadding(FMargin(10.0f, 4.0f))
+			.ContentPadding(FMargin(8.0f, 2.0f))
 			.ToolTipText(LOCTEXT("LightNameRuleAddTip", "新增一条规则：名字包含规则文字的灯 → 目标灯光层。目标层从现有灯光层里选。"))
 			.OnClicked_Lambda([this]()
 			{
@@ -1612,7 +1633,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 				.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
 			]
 		];
-	return MakeLightingExpandable(NameRuleHeader, RuleBody, TEXT("Lighting.NameRules"));
+	return MakeLightingNestedExpandable(NameRuleHeader, RuleBody, TEXT("Lighting.NameRules"), true);
 }
 void SCGMainWindow::RefreshAfterLightNameRuleChanged()
 {

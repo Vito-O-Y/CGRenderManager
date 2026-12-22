@@ -3,6 +3,21 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-22 记录 #80 — 名字归类子卡收小并加大缩进，规则改为一行（2.1.18）
+
+- 用户反馈（m12830）：①「名字归类（灯光层）」作为文件夹开关卡内的独立外框子卡太大，缩进不够，看起来和上层文件夹开关卡平行；② 每条规则改为一行。
+- 改动：
+  - `CGUIStyle.cpp`：新增画刷 `CG.SubCard.Inset`（底色 `CGUIColors::Panel` 25,29,36，圆角 5，1px Border 描边）——嵌套子卡用更深底色与外层 `CG.SubCard` 区分层级。
+  - `SCGLightingScanAndDetail.cpp`：
+    - 新增匿名命名空间 `MakeLightingNestedExpandable(HeaderContent, Body, StateKey, bDefaultExpanded)`：HeaderPadding(5,2)、Padding(6,0,6,4)、标题字 `CG.Font.Body`、BorderImage `CG.SubCard.Inset`，仍用引擎 `ExpandableArea` 箭头与 `Lighting.NameRules` 记忆键。
+    - 文件夹卡内名字归类槽位 `Padding(0,8,0,0)` → `Padding(26,8,0,0)`（左缩进 26px，比 Color「选择灯光子文件夹」的 20px 还多 6px）。
+    - 名字归类标题「名字归类（灯光层）」由 `CG.Font.Section`（14 粗体）改 `CG.Font.Body`（12）；「+ 添加规则」按钮 ContentPadding (10,4) → (8,2)；空状态 padding 收紧。
+    - 规则从两行合并为一行：「名字包含」（Small 灰字）+ 自适应宽输入框 + 「归入」（Small 灰字）+ `CG.Combo` 下拉（宽 220 → 160）+ 右侧红字 Quiet「删除」；规则槽 `Padding(2, 首条 4 / 其余 6, 2, 0)`。不再使用 `MakeLightingFieldLabel` 于规则行（Actor 区搜索 / 批量仍在用）。
+  - `README.md` 第 86 行描述与 `Docs/UI2_PHASE6_LIGHTING_DETAIL.md` 追加 2.1.18 小节同步。
+- 编译：第一次失败——用户编辑器仍占用 DLL（LNK1104，UnrealEditor.exe PID 24608）；编辑器关闭后重试成功（link 2.73 s，BUILD_EXIT=0）。DLL 1,921,536 B（11:43:47）SHA256 `A41CF08A0FD9853482E2419C24BF96E8D4E8CBF05756C0CF0733E730773B4FDA`。
+- 打包（自动升版 2.1.17 → 2.1.18，Version 228）：`D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，871,814 B（11:43:56），SHA256 `19B8E8A47969233876D600984EE04F184D636E45944F0C2C576A94F290C2A87E`，75 项；zip 内 DLL 与本地一致；zip uplugin VersionName 2.1.18 / Version 228 / Installed=true / EngineVersion 5.6.0-43139311+++UE5+Release-5.6；源 uplugin Installed=false。
+- 数据字段、扫描 / 提交逻辑未改。未实机点验（缩进量以视觉为准，必要时可再调）。未改 U100，未 push GitHub。
+
 ## 2026-12-22 记录 #79 — 灯光拆解详情区按 Dark Studio 重排：关卡 → 文件夹（含名字归类子卡）→ 角色可见性（2.1.17）
 
 - 需求（用户 m12531 / m12637 / m12651）：先出方案再实施。定稿设计稿：`D:\Plugin_Develop\Worck\ui_mockups\lighting_final.png`。四块并为三段整宽纵向：**关卡开关 → 文件夹开关（灯光层，内含名字归类子区）→ 角色可见性**（原「角色可见性整宽 / 文件夹 0.65 与关卡 0.35 并排 / 名字归类独立折叠块」取消）；关卡开关改自动换行多列；原 4 行说明收进标题旁「?」悬停；名字归类并入文件夹开关卡内作独立外框子卡（独立折叠，沿用 `Lighting.NameRules` 记忆键，默认展开，折叠外层时随之隐藏），自带标题行（标题 + 「N 条」徽标 + 「?」提示 + 右侧「+ 添加规则」）；规则行改两行（`名字包含` 标签 92px + 输入框；`归入` 标签 + 下拉 220px + 右侧红字「删除」），规则间距 10px；角色可见性默认折叠（已保存的展开状态仍优先），`搜索` / `批量` 前加 92px 标签，「清除」「删除」改无底框 Quiet 文字按钮；列头（角色 / 可见 / 仅阴影 / 完全隐藏 / 坚持）+ 每角色一张 `CG.ActorRow` 圆角行卡（名字 TextPrimary + 四个固定列宽 58/68/78/54px 的状态按钮：选中=状态实色，未选中=Quiet 灰字）。

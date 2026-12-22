@@ -57,6 +57,8 @@ void FCGUIStyle::Initialize()
     SetBrush("CG.Card.Hover", new FSlateRoundedBoxBrush(CGUIColors::CardHover, 7.0f, CGUIColors::Border, 1.0f));
     SetBrush("CG.Panel", new FSlateRoundedBoxBrush(CGUIColors::Panel, 7.0f));
     SetBrush("CG.SubCard", new FSlateRoundedBoxBrush(CGUIColors::SubCard, 6.0f, CGUIColors::Border, 1.0f));
+    // 嵌套子卡（如文件夹开关卡内的名字归类）：底色比一级 SubCard 更深、圆角更小，用来区分父子层级。
+    SetBrush("CG.SubCard.Inset", new FSlateRoundedBoxBrush(CGUIColors::Panel, 5.0f, CGUIColors::Border, 1.0f));
     SetBrush("CG.Badge.Neutral", new FSlateRoundedBoxBrush(FLinearColor::White, 5.0f));
     SetBrush("CG.Badge.Success", new FSlateRoundedBoxBrush(FLinearColor(0.08f, 0.25f, 0.20f, 1.0f), 5.0f));
     SetBrush("CG.Badge.Warning", new FSlateRoundedBoxBrush(FLinearColor(0.28f, 0.20f, 0.10f, 1.0f), 5.0f));
