@@ -112,3 +112,10 @@
 - `SCGMainWindow.cpp`：删除 `WorkspaceLabel` 槽；在 `SSpacer` 与底部版本卡之间插入「重新加载」按钮（`CG.Button.Secondary` + `CG.ButtonText`，`.HAlign(HAlign_Center)`，槽 Padding(4,0,4,0) → 宽 200）；点击 Lambda 依次执行三个页面原先的重新加载逻辑：`LoadShots()/RebuildShotList()`、`LoadSettings()/SyncOutputObjectFromSettings()/SyncTemplatesObjectFromSettings()/RebuildRenderSettings()`、`LoadLighting()/RebuildLightingShotList()/RebuildLightingQueueList()`。
 - 删掉三页内的入口：`SCGShotsPage.cpp` 移除「重新加载」槽并把「+ 新增镜头」槽改为 `FillWidth(1.0f).HAlign(HAlign_Right)`；`SCGSettingsPage.cpp`、`SCGLightingPage.cpp` 页头由 `SHorizontalBox`（页头 + 重新加载）简化为单槽 `MakePageHeader(...)`。
 - 编译 7 action / 34.61 s 成功；打包 2.1.25（Version 235）。
+
+## 2.1.26（记录 #88）— 修复侧边栏品牌标题被裁切
+
+- 用户反馈（m13438）：侧边栏顶部「渲染分层管理器」超出侧边栏宽度、文字被裁。
+- 原因：236 px 侧边栏 − 左右 Padding 14 − 品牌槽 Padding 4 = 200 px；CG 徽标（≈42 px）+ 右间距 11 px 后标题可用约 153 px；`CG.Font.Brand` Bold 17 的 7 个汉字约 159 px。
+- 修复：`CGUIStyle.cpp` 中 `CG.Font.Brand` 17 → 15（仅侧边栏品牌标题使用）；其余字体不变。
+- 编译 4 action / 5.37 s 成功；打包 2.1.26（Version 236）。

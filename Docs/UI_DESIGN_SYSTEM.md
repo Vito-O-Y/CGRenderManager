@@ -36,7 +36,8 @@
 
 | Token | 字号 | 字重 | 用途 |
 |---|---:|---|---|
-| `CG.Font.Title` | 17 | Bold | 插件品牌标题，保持现有尺寸 |
+| `CG.Font.Brand` | 15 | Bold | 侧边栏品牌标题「渲染分层管理器」（受 236px 侧边栏与 CG 徽标宽度限制） |
+| `CG.Font.Title` | 17 | Bold | 标题（备用） |
 | `CG.Font.PageTitle` | 21 | Bold | 页面标题 |
 | `CG.Font.Section` | 13 | Bold | 卡片标题、分组标题 |
 | `CG.Font.Body` | 11 | Regular | 导航、表单标签、正文 |

@@ -3,6 +3,14 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-22 记录 #88 — 修复侧边栏品牌标题超出宽度被裁切（2.1.26）
+
+- 用户反馈（m13438，附截图）：侧边栏顶部「渲染分层管理器」超出侧边栏宽度，被裁掉一部分文字。
+- 原因：侧边栏 236 px，去掉左右 Padding 14 与品牌槽 Padding 4 后内容宽 200 px；左侧 CG 徽标（Bold 14 + Padding 8,7 ≈ 42 px）加右间距 11 px 后，标题可用约 153 px；`CG.Font.Brand`（Bold 17）的 7 个汉字约 159 px，放不下。
+- 修复（`Source/CGRenderManager/Private/CGUIStyle.cpp`）：`CG.Font.Brand` 17 → **15**（该样式仅被侧边栏品牌标题使用，其他字体不变）；15 号下 7 个汉字约 140 px，不再裁切。`Docs/UI_DESIGN_SYSTEM.md` 字体表新增 `CG.Font.Brand` 行。
+- 编译：`Test_ProjectsEditor Win64 Development`，4 action，UBA 3.50 s，总 5.37 s，Result: Succeeded。DLL 1,921,536 B（2026-12-22 13:27:47）SHA256 `408AA4A1B713820C0E6917DD2C34FAB451DCD79A0FA11FE2489F92C383DCF84A`。
+- 打包：`CGRenderManager_Precompiled_5.6.1.zip` 875,706 B（2026-12-22 13:27:57）SHA256 `D9AD82599F2495EFF326B208368502C71E9D413EBDC7E0DE539A75B3C795B323`，75 项，自动升版 2.1.25 → **2.1.26**（Version 236）；包内 DLL 与本地一致；uplugin `Installed=true` / EngineVersion 5.6.0-43139311+++UE5+Release-5.6。未实机点验。
+
 ## 2026-12-22 记录 #87 — 导航栏底部统一「重新加载」，删除工作区文字与三页内的重新加载按钮（2.1.25）
 
 - 用户需求（m13345）：1、在导航栏底部增加一个“重新加载”按钮；2、删除导航栏的文字“工作区 / WORKSPACE”；3、删除镜头管理 / 渲染参数 / 灯光拆解内的重新加载按钮。
