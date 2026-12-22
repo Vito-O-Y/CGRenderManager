@@ -3,6 +3,7 @@
 #include "CGUIStyle.h"
 #include "Styling/SlateStyle.h"
 #include "Styling/AppStyle.h"
+#include "Styling/CoreStyle.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SSeparator.h"
@@ -260,16 +261,16 @@ void SCGUIStyleGallery::Construct(const FArguments& InArgs)
                                 .OptionsSource(&PreviewComboItems)
                                 .OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) -> TSharedRef<SWidget>
                                 {
-                                    return SNew(STextBlock).Text(Item.IsValid() ? FText::FromString(*Item) : FText::GetEmpty());
+                                    return SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8)).Text(Item.IsValid() ? FText::FromString(*Item) : FText::GetEmpty());
                                 })
-                                [ SNew(STextBlock).Text(FText::FromString(TEXT("Lumen"))) ]
+                                [ SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8)).Text(FText::FromString(TEXT("Lumen"))) ]
                             ]
                         ]
                         + SVerticalBox::Slot().AutoHeight()
                         [
                             SNew(SCheckBox)
                             .IsChecked(ECheckBoxState::Checked)
-                            [ SNew(STextBlock).Text(FText::FromString(TEXT("启用 EXR 输出"))).ColorAndOpacity(FCGUIStyle::ColorTextPrimary()) ]
+                            [ SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8)).Text(FText::FromString(TEXT("启用 EXR 输出"))).ColorAndOpacity(FCGUIStyle::ColorTextPrimary()) ]
                         ]
                     ]
                 ]

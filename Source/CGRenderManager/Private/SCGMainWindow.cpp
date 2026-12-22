@@ -171,7 +171,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeSidebar()
 						[
 							SNew(STextBlock)
 							.Text(FText::FromString(TEXT("CG")))
-							.Font(FCoreStyle::GetDefaultFontStyle("Bold", 15))
+							.Font(FCoreStyle::GetDefaultFontStyle("Bold", 14))
 							.ColorAndOpacity(FLinearColor::White)
 						]
 					]
@@ -447,7 +447,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeNavigationButton(const FText& Label, EPag
 					[
 						SNew(STextBlock)
 						.Text(FText::FromString(TEXT("›")))
-						.Font(FCoreStyle::GetDefaultFontStyle("Regular", 16))
+						.Font(FCoreStyle::GetDefaultFontStyle("Regular", 15))
 						.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
 					]
 					]
@@ -475,7 +475,7 @@ TSharedRef<SWidget> SCGMainWindow::MakePageHeader(const FText& Title, const FTex
 		Header->AddSlot()
 			.AutoHeight()
 			[
-				SNew(STextBlock)
+				SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8))
 				.Text(Description)
 				.ColorAndOpacity(CGRenderManagerStyle::MutedText)
 				.AutoWrapText(true)

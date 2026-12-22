@@ -66,14 +66,14 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightRenamePage()
 								SNew(SHorizontalBox)
 								+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 								[
-									SNew(SButton)
+									SNew(SButton).TextStyle(&FCGUIStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("CG.ButtonText"))))
 									.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Secondary"))
 									.Text(LOCTEXT("ScanLightsButton", "扫描场景灯光"))
 									.OnClicked(this, &SCGMainWindow::OnScanLightsClicked)
 								]
 								+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
 								[
-									SNew(SButton)
+									SNew(SButton).TextStyle(&FCGUIStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("CG.ButtonText"))))
 									.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Primary"))
 									.Text(LOCTEXT("RenameLightsButton", "一键改名"))
 									.OnClicked(this, &SCGMainWindow::OnRenameLightsClicked)
@@ -304,7 +304,7 @@ void SCGMainWindow::RebuildLightRenameList()
 			[
 				SNew(STextBlock)
 				.Text(LOCTEXT("EmptyPlaceholder", "无"))
-				.Font(MakeCJKFont(20))
+				.Font(MakeCJKFont(19))
 				.ColorAndOpacity(CGRenderManagerStyle::MutedText)
 			];
 		}
@@ -318,7 +318,7 @@ void SCGMainWindow::RebuildLightRenameList()
 			[
 				SNew(STextBlock)
 				.Text(LOCTEXT("NoLightFolderFound", "未扫描到_Light文件夹"))
-				.Font(MakeCJKFont(20))
+				.Font(MakeCJKFont(19))
 				.ColorAndOpacity(CGRenderManagerStyle::MutedText)
 			];
 		}
@@ -347,7 +347,7 @@ void SCGMainWindow::RebuildLightRenameList()
 
 	LightRenameListBox->AddSlot().AutoHeight().Padding(0, 0, 0, 6)
 	[
-		SNew(STextBlock)
+		SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8))
 		.Text(FText::FromString(FString::Printf(TEXT("共  %d 个文件夹  /  %d 个 Actor"), SmallFolderCount, Items->Num())))
 		.ColorAndOpacity(CGRenderManagerStyle::MutedText)
 	];
@@ -382,7 +382,7 @@ void SCGMainWindow::RebuildLightRenameList()
 			{
 				SmallBody->AddSlot().AutoHeight().Padding(30.0f, 1.0f)
 				[
-					SNew(STextBlock)
+					SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8))
 					.Text(FText::FromString(Label))
 					.ColorAndOpacity(CGRenderManagerStyle::MutedText)
 				];
@@ -393,7 +393,7 @@ void SCGMainWindow::RebuildLightRenameList()
 				SNew(SExpandableArea)
 				.InitiallyCollapsed(false)
 				.AreaTitle(FText::FromString(SmallFolder))
-				.AreaTitleFont(MakeCJKFont(11))
+				.AreaTitleFont(MakeCJKFont(10))
 				.HeaderPadding(FMargin(4.0f, 1.0f))
 				.Padding(FMargin(2.0f))
 				.BorderImage(FAppStyle::Get().GetBrush("ToolPanel.GroupBorder"))
@@ -407,7 +407,7 @@ void SCGMainWindow::RebuildLightRenameList()
 			SNew(SExpandableArea)
 			.InitiallyCollapsed(false)
 			.AreaTitle(FText::FromString(BigFolder))
-			.AreaTitleFont(MakeCJKFont(13, FName(TEXT("Bold"))))
+			.AreaTitleFont(MakeCJKFont(12, FName(TEXT("Bold"))))
 			.HeaderPadding(FMargin(6.0f, 2.0f))
 			.Padding(FMargin(4.0f))
 			.BorderImage(FAppStyle::Get().GetBrush("ToolPanel.GroupBorder"))

@@ -36,22 +36,22 @@
 
 | Token | 字号 | 字重 | 用途 |
 |---|---:|---|---|
-| `CG.Font.Title` | 18 | Bold | 插件品牌标题，保持现有尺寸 |
-| `CG.Font.PageTitle` | 22 | Bold | 页面标题 |
-| `CG.Font.Section` | 14 | Bold | 卡片标题、分组标题 |
-| `CG.Font.Body` | 12 | Regular | 导航、表单标签、正文 |
-| `CG.Font.Small` | 10 | Regular | 状态、辅助说明、元信息 |
+| `CG.Font.Title` | 17 | Bold | 插件品牌标题，保持现有尺寸 |
+| `CG.Font.PageTitle` | 21 | Bold | 页面标题 |
+| `CG.Font.Section` | 13 | Bold | 卡片标题、分组标题 |
+| `CG.Font.Body` | 11 | Regular | 导航、表单标签、正文 |
+| `CG.Font.Small` | 9 | Regular | 状态、辅助说明、元信息 |
 
 字体继续使用 UE 默认字体族，依赖引擎的 CJK fallback，不打包额外字体，避免中文缺字和字体授权问题。
 
 ## 4. 尺寸与间距
 
 - 左侧导航栏宽度：236 px（保持现有设计）。
-- 导航按钮宽度：200 px；最小高度 42 px；文字 12 px。
+- 导航按钮宽度：200 px；最小高度 42 px；文字 11 px。
 - 页面外边距：建议 24 px；窄面板可降至 16 px。
 - 卡片内边距：16 px；卡片之间 12–16 px。
 - 表单标签列：默认 150 px；长标签允许根据页面调整。
-- 圆角：卡片 7 px、按钮 6 px、状态标签 5 px。
+- 圆角：卡片 6 px、按钮 5 px、状态标签 4 px。
 - 细边框：1 px；避免大面积高亮描边。
 
 ## 5. 交互状态

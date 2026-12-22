@@ -3,6 +3,16 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-22 记录 #84 — 全局字号与圆角各缩小一档（2.1.22）
+
+- 用户需求（m13092）：整个插件所有字体缩小 1 个字号；所有圆角（卡片 / 按钮 / 状态标签）缩小 1 px。
+- 字体（`Source/CGRenderManager/Private/CGUIStyle.cpp`）：`CG.Font.Brand` 18→17、`Title` 18→17、`PageTitle` 22→21、`Section` 14→13、`Body` 12→11、`Small` 10→9；新增 `CG.ButtonText`（引擎 `ButtonText` = Regular 9 → 8），8 个带 `.Text(...)` 的 SButton 挂 `.TextStyle(&FCGUIStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("CG.ButtonText"))))`；`CG.Input.Text` 的 `TextStyle` 字号 9→8；14 个原先未设字体的 STextBlock 显式设 `Regular 8`（原默认 9）。字面量：`SCGMainWindow.cpp` 15→14、16→15；`SCGLightingScanAndDetail.cpp` `MakeCJKFont(12, Bold)`→11、`MakeCJKFont(9)`→8；`SCGLightRenamePage.cpp` `MakeCJKFont(20)`→19（两处）、11→10、13→12。
+- 圆角（`Source/CGRenderManager/Private/CGUIStyle.cpp`，41 处 `FSlateRoundedBoxBrush` 各 -1，0 不变）：Nav 6→5；Card / Card.Hover / Panel 7→6；SubCard 6→5；SubCard.Inset 5→4；Badge.* 5→4；HelpBadge 9→8；ActorRow 6→5；按钮 Primary / Secondary / Nav 6→5、Quiet 5→4、State 5→4；Input / Combo 5→4、CheckBox 3→2。
+- 文档：`Docs/UI_DESIGN_SYSTEM.md` 字体表与圆角 / 导航文字数值同步；`Docs/UI2_PHASE6_LIGHTING_DETAIL.md` 追加 2.1.22 小节。
+- 编译：`Test_ProjectsEditor Win64 Development`，10 action，UBA 14.96 s，总 17.90 s，Result: Succeeded。DLL 1,931,264 B（2026-12-22 12:59:18）SHA256 `1B72B9EF825C94AE5D0FC910FA5B24929D377C6DB55917AFADA6BC29D06F77F8`。
+- 打包：`CGRenderManager_Precompiled_5.6.1.zip` 877,917 B（2026-12-22 13:00:19）SHA256 `4169C0B231934A2B177FA197291E02191B573338AB6AE5D7575C34A89DD51C22`，75 项，自动升版 2.1.21 → **2.1.22**（Version 232）；包内 DLL 与本地一致；uplugin `Installed=true` / EngineVersion 5.6.0-43139311+++UE5+Release-5.6。未实机点验。
+- 说明：UE 自带详情面板（`IDetailsView`，如场景自发光 / AOV / ID 类型属性行）的字体由引擎 PropertyEditor 样式决定，不在插件样式表控制范围内。
+
 ## 2026-12-22 记录 #83 — 修复固定行高后小队列行内按钮被裁切（按钮覆盖样式 NormalPadding）（2.1.21）
 
 - 用户反馈（m13066 截图 / m13067）：2.1.20 行高固定 36px 后，小队列行里的序号按钮和「复制」「删除」按钮文字只剩一小截（被裁切）。

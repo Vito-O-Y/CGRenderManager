@@ -894,7 +894,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingArea(const FText& Title, TSharedR
 		.InitiallyCollapsed(!CGUIState::IsLightingAreaExpanded(StateKey))
 		.OnAreaExpansionChanged_Lambda([StateKey](bool bExpanded) { CGUIState::SetLightingAreaExpanded(StateKey, bExpanded); })
 		.AreaTitle(Title)
-		.AreaTitleFont(MakeCJKFont(12, FName(TEXT("Bold"))))
+		.AreaTitleFont(MakeCJKFont(11, FName(TEXT("Bold"))))
 		.HeaderPadding(FMargin(8.0f, 4.0f))
 		.Padding(FMargin(4.0f))
 		.BorderImage(FAppStyle::Get().GetBrush("ToolPanel.GroupBorder"))
@@ -1638,7 +1638,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingNameRuleArea(FCGSmallQueue& Queue
 			[
 				SNew(STextBlock)
 				.Text(LOCTEXT("LightNameRuleAdd", "+ 添加规则"))
-				.Font(MakeCJKFont(9))
+				.Font(MakeCJKFont(8))
 				.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
 			]
 		];

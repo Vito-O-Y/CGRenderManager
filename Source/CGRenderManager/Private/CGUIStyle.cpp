@@ -52,26 +52,26 @@ void FCGUIStyle::Initialize()
 
     SetBrush("CG.Canvas", new FSlateRoundedBoxBrush(CGUIColors::Canvas, 0.0f));
     SetBrush("CG.Sidebar", new FSlateRoundedBoxBrush(CGUIColors::Sidebar, 0.0f));
-    SetBrush("CG.Nav.Background", new FSlateRoundedBoxBrush(FLinearColor::White, 6.0f));
-    SetBrush("CG.Card", new FSlateRoundedBoxBrush(CGUIColors::Card, 7.0f, CGUIColors::Border, 1.0f));
-    SetBrush("CG.Card.Hover", new FSlateRoundedBoxBrush(CGUIColors::CardHover, 7.0f, CGUIColors::Border, 1.0f));
-    SetBrush("CG.Panel", new FSlateRoundedBoxBrush(CGUIColors::Panel, 7.0f));
-    SetBrush("CG.SubCard", new FSlateRoundedBoxBrush(CGUIColors::SubCard, 6.0f, CGUIColors::Border, 1.0f));
+    SetBrush("CG.Nav.Background", new FSlateRoundedBoxBrush(FLinearColor::White, 5.0f));
+    SetBrush("CG.Card", new FSlateRoundedBoxBrush(CGUIColors::Card, 6.0f, CGUIColors::Border, 1.0f));
+    SetBrush("CG.Card.Hover", new FSlateRoundedBoxBrush(CGUIColors::CardHover, 6.0f, CGUIColors::Border, 1.0f));
+    SetBrush("CG.Panel", new FSlateRoundedBoxBrush(CGUIColors::Panel, 6.0f));
+    SetBrush("CG.SubCard", new FSlateRoundedBoxBrush(CGUIColors::SubCard, 5.0f, CGUIColors::Border, 1.0f));
     // 嵌套子卡（如文件夹开关卡内的名字归类）：底色比一级 SubCard 更深、圆角更小，用来区分父子层级。
-    SetBrush("CG.SubCard.Inset", new FSlateRoundedBoxBrush(CGUIColors::Panel, 5.0f, CGUIColors::Border, 1.0f));
-    SetBrush("CG.Badge.Neutral", new FSlateRoundedBoxBrush(FLinearColor::White, 5.0f));
-    SetBrush("CG.Badge.Success", new FSlateRoundedBoxBrush(FLinearColor(0.08f, 0.25f, 0.20f, 1.0f), 5.0f));
-    SetBrush("CG.Badge.Warning", new FSlateRoundedBoxBrush(FLinearColor(0.28f, 0.20f, 0.10f, 1.0f), 5.0f));
-    SetBrush("CG.Badge.Danger", new FSlateRoundedBoxBrush(FLinearColor(0.29f, 0.13f, 0.15f, 1.0f), 5.0f));
-    SetBrush("CG.Badge.Info", new FSlateRoundedBoxBrush(FLinearColor(0.10f, 0.20f, 0.32f, 1.0f), 5.0f));
+    SetBrush("CG.SubCard.Inset", new FSlateRoundedBoxBrush(CGUIColors::Panel, 4.0f, CGUIColors::Border, 1.0f));
+    SetBrush("CG.Badge.Neutral", new FSlateRoundedBoxBrush(FLinearColor::White, 4.0f));
+    SetBrush("CG.Badge.Success", new FSlateRoundedBoxBrush(FLinearColor(0.08f, 0.25f, 0.20f, 1.0f), 4.0f));
+    SetBrush("CG.Badge.Warning", new FSlateRoundedBoxBrush(FLinearColor(0.28f, 0.20f, 0.10f, 1.0f), 4.0f));
+    SetBrush("CG.Badge.Danger", new FSlateRoundedBoxBrush(FLinearColor(0.29f, 0.13f, 0.15f, 1.0f), 4.0f));
+    SetBrush("CG.Badge.Info", new FSlateRoundedBoxBrush(FLinearColor(0.10f, 0.20f, 0.32f, 1.0f), 4.0f));
     // 灯光拆解详情区：圆形「?」提示徽标（仅描边）与角色行卡片。
-    SetBrush("CG.HelpBadge", new FSlateRoundedBoxBrush(FLinearColor(0.0f, 0.0f, 0.0f, 0.0f), 9.0f, FLinearColor(FColor(74, 85, 102)), 1.0f));
-    SetBrush("CG.ActorRow", new FSlateRoundedBoxBrush(FLinearColor(FColor(30, 37, 49)), 6.0f, CGUIColors::Border, 1.0f));
+    SetBrush("CG.HelpBadge", new FSlateRoundedBoxBrush(FLinearColor(0.0f, 0.0f, 0.0f, 0.0f), 8.0f, FLinearColor(FColor(74, 85, 102)), 1.0f));
+    SetBrush("CG.ActorRow", new FSlateRoundedBoxBrush(FLinearColor(FColor(30, 37, 49)), 5.0f, CGUIColors::Border, 1.0f));
 
-    const FSlateRoundedBoxBrush PrimaryNormal(CGUIColors::Accent, 6.0f);
-    const FSlateRoundedBoxBrush PrimaryHover(CGUIColors::AccentHover, 6.0f);
-    const FSlateRoundedBoxBrush PrimaryPressed(CGUIColors::AccentDown, 6.0f);
-    const FSlateRoundedBoxBrush PrimaryDisabled(CGUIColors::Disabled, 6.0f);
+    const FSlateRoundedBoxBrush PrimaryNormal(CGUIColors::Accent, 5.0f);
+    const FSlateRoundedBoxBrush PrimaryHover(CGUIColors::AccentHover, 5.0f);
+    const FSlateRoundedBoxBrush PrimaryPressed(CGUIColors::AccentDown, 5.0f);
+    const FSlateRoundedBoxBrush PrimaryDisabled(CGUIColors::Disabled, 5.0f);
     FButtonStyle PrimaryButton = FButtonStyle()
         .SetNormal(PrimaryNormal)
         .SetHovered(PrimaryHover)
@@ -81,9 +81,9 @@ void FCGUIStyle::Initialize()
         .SetPressedPadding(FMargin(12.0f, 8.0f, 12.0f, 6.0f));
     Style->Set("CG.Button.Primary", PrimaryButton);
 
-    const FSlateRoundedBoxBrush SecondaryNormal(CGUIColors::Card, 6.0f, CGUIColors::Border, 1.0f);
-    const FSlateRoundedBoxBrush SecondaryHover(CGUIColors::CardHover, 6.0f, CGUIColors::Accent, 1.0f);
-    const FSlateRoundedBoxBrush SecondaryPressed(FLinearColor(0.12f, 0.17f, 0.24f, 1.0f), 6.0f, CGUIColors::Accent, 1.0f);
+    const FSlateRoundedBoxBrush SecondaryNormal(CGUIColors::Card, 5.0f, CGUIColors::Border, 1.0f);
+    const FSlateRoundedBoxBrush SecondaryHover(CGUIColors::CardHover, 5.0f, CGUIColors::Accent, 1.0f);
+    const FSlateRoundedBoxBrush SecondaryPressed(FLinearColor(0.12f, 0.17f, 0.24f, 1.0f), 5.0f, CGUIColors::Accent, 1.0f);
     FButtonStyle SecondaryButton = FButtonStyle()
         .SetNormal(SecondaryNormal)
         .SetHovered(SecondaryHover)
@@ -93,9 +93,9 @@ void FCGUIStyle::Initialize()
         .SetPressedPadding(FMargin(12.0f, 8.0f, 12.0f, 6.0f));
     Style->Set("CG.Button.Secondary", SecondaryButton);
 
-    const FSlateRoundedBoxBrush QuietNormal(FLinearColor(0, 0, 0, 0), 5.0f);
-    const FSlateRoundedBoxBrush QuietHover(FLinearColor(1, 1, 1, 0.055f), 5.0f);
-    const FSlateRoundedBoxBrush QuietPressed(FLinearColor(1, 1, 1, 0.10f), 5.0f);
+    const FSlateRoundedBoxBrush QuietNormal(FLinearColor(0, 0, 0, 0), 4.0f);
+    const FSlateRoundedBoxBrush QuietHover(FLinearColor(1, 1, 1, 0.055f), 4.0f);
+    const FSlateRoundedBoxBrush QuietPressed(FLinearColor(1, 1, 1, 0.10f), 4.0f);
     FButtonStyle QuietButton = FButtonStyle()
         .SetNormal(QuietNormal)
         .SetHovered(QuietHover)
@@ -106,9 +106,9 @@ void FCGUIStyle::Initialize()
     Style->Set("CG.Button.Quiet", QuietButton);
 
     // Navigation buttons use a neutral base; selected state is supplied by the widget attribute.
-    const FSlateRoundedBoxBrush NavNormal(FLinearColor(1.0f, 1.0f, 1.0f, 0.0f), 6.0f);
-    const FSlateRoundedBoxBrush NavHovered(FLinearColor(1.0f, 1.0f, 1.0f, 0.055f), 6.0f);
-    const FSlateRoundedBoxBrush NavPressed(FLinearColor(1.0f, 1.0f, 1.0f, 0.09f), 6.0f);
+    const FSlateRoundedBoxBrush NavNormal(FLinearColor(1.0f, 1.0f, 1.0f, 0.0f), 5.0f);
+    const FSlateRoundedBoxBrush NavHovered(FLinearColor(1.0f, 1.0f, 1.0f, 0.055f), 5.0f);
+    const FSlateRoundedBoxBrush NavPressed(FLinearColor(1.0f, 1.0f, 1.0f, 0.09f), 5.0f);
     FButtonStyle NavButton = FButtonStyle()
         .SetNormal(NavNormal)
         .SetHovered(NavHovered)
@@ -122,10 +122,10 @@ void FCGUIStyle::Initialize()
     const auto MakeStateButton = [](const FLinearColor& NormalColor, const FLinearColor& HoverColor, const FLinearColor& PressedColor, const FLinearColor& OutlineColor)
     {
         return FButtonStyle()
-            .SetNormal(FSlateRoundedBoxBrush(NormalColor, 5.0f, OutlineColor, 1.0f))
-            .SetHovered(FSlateRoundedBoxBrush(HoverColor, 5.0f, OutlineColor, 1.0f))
-            .SetPressed(FSlateRoundedBoxBrush(PressedColor, 5.0f, OutlineColor, 1.0f))
-            .SetDisabled(FSlateRoundedBoxBrush(CGUIColors::Disabled, 5.0f))
+            .SetNormal(FSlateRoundedBoxBrush(NormalColor, 4.0f, OutlineColor, 1.0f))
+            .SetHovered(FSlateRoundedBoxBrush(HoverColor, 4.0f, OutlineColor, 1.0f))
+            .SetPressed(FSlateRoundedBoxBrush(PressedColor, 4.0f, OutlineColor, 1.0f))
+            .SetDisabled(FSlateRoundedBoxBrush(CGUIColors::Disabled, 4.0f))
             .SetNormalPadding(FMargin(10.0f, 4.0f))
             .SetPressedPadding(FMargin(10.0f, 5.0f, 10.0f, 3.0f));
     };
@@ -135,22 +135,24 @@ void FCGUIStyle::Initialize()
     Style->Set("CG.Button.State.Holdout", MakeStateButton(FLinearColor(FColor(34, 58, 92)), FLinearColor(FColor(42, 70, 110)), FLinearColor(FColor(28, 48, 77)), FLinearColor(FColor(84, 124, 178))));
 
     FEditableTextBoxStyle InputStyle = FAppStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>("NormalEditableTextBox");
-    InputStyle.BackgroundImageNormal = FSlateRoundedBoxBrush(CGUIColors::Panel, 5.0f, CGUIColors::Border, 1.0f);
-    InputStyle.BackgroundImageHovered = FSlateRoundedBoxBrush(CGUIColors::CardHover, 5.0f, CGUIColors::Border, 1.0f);
-    InputStyle.BackgroundImageFocused = FSlateRoundedBoxBrush(CGUIColors::Panel, 5.0f, CGUIColors::Accent, 1.0f);
-    InputStyle.BackgroundImageReadOnly = FSlateRoundedBoxBrush(CGUIColors::Panel, 5.0f);
+    InputStyle.BackgroundImageNormal = FSlateRoundedBoxBrush(CGUIColors::Panel, 4.0f, CGUIColors::Border, 1.0f);
+    InputStyle.BackgroundImageHovered = FSlateRoundedBoxBrush(CGUIColors::CardHover, 4.0f, CGUIColors::Border, 1.0f);
+    InputStyle.BackgroundImageFocused = FSlateRoundedBoxBrush(CGUIColors::Panel, 4.0f, CGUIColors::Accent, 1.0f);
+    InputStyle.BackgroundImageReadOnly = FSlateRoundedBoxBrush(CGUIColors::Panel, 4.0f);
     InputStyle.ForegroundColor = FSlateColor(CGUIColors::TextPrimary);
     InputStyle.BackgroundColor = FSlateColor(FLinearColor::White);
     InputStyle.Padding = FMargin(9.0f, 6.0f);
+    // 输入框文字同样缩一号（来自引擎 NormalText，默认 9 -> 8）。
+    InputStyle.TextStyle.SetFontSize(InputStyle.TextStyle.Font.Size - 1.0f);
     Style->Set("CG.Input.Text", InputStyle);
 
     // 下拉框：沿用引擎 ComboBox 的展开箭头与弹出菜单，按钮外壳换成 CG 输入框外观。
     FComboBoxStyle ComboBoxStyle = FAppStyle::Get().GetWidgetStyle<FComboBoxStyle>(FName(TEXT("ComboBox")));
     ComboBoxStyle.ComboButtonStyle.ButtonStyle = FButtonStyle()
-        .SetNormal(FSlateRoundedBoxBrush(CGUIColors::Panel, 5.0f, CGUIColors::Border, 1.0f))
-        .SetHovered(FSlateRoundedBoxBrush(CGUIColors::CardHover, 5.0f, CGUIColors::Accent, 1.0f))
-        .SetPressed(FSlateRoundedBoxBrush(CGUIColors::CardHover, 5.0f, CGUIColors::Accent, 1.0f))
-        .SetDisabled(FSlateRoundedBoxBrush(CGUIColors::Panel, 5.0f))
+        .SetNormal(FSlateRoundedBoxBrush(CGUIColors::Panel, 4.0f, CGUIColors::Border, 1.0f))
+        .SetHovered(FSlateRoundedBoxBrush(CGUIColors::CardHover, 4.0f, CGUIColors::Accent, 1.0f))
+        .SetPressed(FSlateRoundedBoxBrush(CGUIColors::CardHover, 4.0f, CGUIColors::Accent, 1.0f))
+        .SetDisabled(FSlateRoundedBoxBrush(CGUIColors::Panel, 4.0f))
         .SetNormalForeground(FSlateColor(CGUIColors::TextPrimary))
         .SetHoveredForeground(FSlateColor(CGUIColors::TextPrimary))
         .SetPressedForeground(FSlateColor(CGUIColors::TextPrimary))
@@ -164,9 +166,9 @@ void FCGUIStyle::Initialize()
     // 注意：SCheckBox 里背景是用 SImage 画刷子画的，SImage 的期望尺寸取自 Brush.ImageSize；
     // 必须显式给 18x18（与 Starship 默认底框一致），否则 ImageSize 为 0，未勾选时底框会被布局成 0x0 而“消失”。
     const FVector2f CheckBoxImageSize(18.0f, 18.0f);
-    CheckBoxStyle.SetBackgroundImage(FSlateRoundedBoxBrush(CGUIColors::Panel, 3.0f, CGUIColors::Border, 1.0f, CheckBoxImageSize));
-    CheckBoxStyle.SetBackgroundHoveredImage(FSlateRoundedBoxBrush(CGUIColors::Panel, 3.0f, CGUIColors::Accent, 1.0f, CheckBoxImageSize));
-    CheckBoxStyle.SetBackgroundPressedImage(FSlateRoundedBoxBrush(CGUIColors::CardHover, 3.0f, CGUIColors::Accent, 1.0f, CheckBoxImageSize));
+    CheckBoxStyle.SetBackgroundImage(FSlateRoundedBoxBrush(CGUIColors::Panel, 2.0f, CGUIColors::Border, 1.0f, CheckBoxImageSize));
+    CheckBoxStyle.SetBackgroundHoveredImage(FSlateRoundedBoxBrush(CGUIColors::Panel, 2.0f, CGUIColors::Accent, 1.0f, CheckBoxImageSize));
+    CheckBoxStyle.SetBackgroundPressedImage(FSlateRoundedBoxBrush(CGUIColors::CardHover, 2.0f, CGUIColors::Accent, 1.0f, CheckBoxImageSize));
     CheckBoxStyle.SetForegroundColor(FSlateColor(CGUIColors::Accent));
     CheckBoxStyle.SetHoveredForegroundColor(FSlateColor(CGUIColors::AccentHover));
     CheckBoxStyle.SetPressedForegroundColor(FSlateColor(CGUIColors::AccentDown));
@@ -176,12 +178,17 @@ void FCGUIStyle::Initialize()
     CheckBoxStyle.SetPadding(FMargin(4.0f, 4.0f));
     Style->Set("CG.CheckBox", CheckBoxStyle);
 
-    Style->Set("CG.Font.Brand", FCoreStyle::GetDefaultFontStyle("Bold", 18));
-    Style->Set("CG.Font.Title", FCoreStyle::GetDefaultFontStyle("Bold", 18));
-    Style->Set("CG.Font.PageTitle", FCoreStyle::GetDefaultFontStyle("Bold", 22));
-    Style->Set("CG.Font.Section", FCoreStyle::GetDefaultFontStyle("Bold", 14));
-    Style->Set("CG.Font.Body", FCoreStyle::GetDefaultFontStyle("Regular", 12));
-    Style->Set("CG.Font.Small", FCoreStyle::GetDefaultFontStyle("Regular", 10));
+    Style->Set("CG.Font.Brand", FCoreStyle::GetDefaultFontStyle("Bold", 17));
+    Style->Set("CG.Font.Title", FCoreStyle::GetDefaultFontStyle("Bold", 17));
+    Style->Set("CG.Font.PageTitle", FCoreStyle::GetDefaultFontStyle("Bold", 21));
+    Style->Set("CG.Font.Section", FCoreStyle::GetDefaultFontStyle("Bold", 13));
+    Style->Set("CG.Font.Body", FCoreStyle::GetDefaultFontStyle("Regular", 11));
+    Style->Set("CG.Font.Small", FCoreStyle::GetDefaultFontStyle("Regular", 9));
+
+    // 按钮 .Text(...) 的文字默认取引擎 ButtonText（Regular 9）；这里注册缩一号的 8 号样式。
+    FTextBlockStyle ButtonTextStyle = FCoreStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("ButtonText")));
+    ButtonTextStyle.SetFontSize(ButtonTextStyle.Font.Size - 1.0f);
+    Style->Set("CG.ButtonText", ButtonTextStyle);
 
     StyleInstance = Style;
     FSlateStyleRegistry::RegisterSlateStyle(Style.Get());

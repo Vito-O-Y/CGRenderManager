@@ -84,3 +84,11 @@
 - 根因：`SButton` 的实际内边距 = `ContentPadding` + 样式 `NormalPadding`（`SButton.cpp` 中 `ContentPaddingAttribute.Get() + NormalPaddingAttribute.Get()`）；`CG.Button.Secondary` 的 NormalPadding 是 (12,7)，上下额外加 14px。序号按钮总高 ≈ 15.6 + 6 + 14 ≈ 35.6px，复制/删除 ≈ 15.6 + 6 + 14 ≈ 35.6px，都远超 36px 行卡内 24px 的内容区，被外层 `SBox.HeightOverride(32)` 裁切。
 - 修复（`SCGLightingPage.cpp` → `RebuildLightingQueueList`）：序号、复制、删除三个 `SButton` 增加 `.NormalPaddingOverride(FMargin(0.0f))` 与 `.PressedPaddingOverride(FMargin(0.0f))`，把样式自带的上下内边距覆盖为 0；按钮高度回到 `ContentPadding` + 文字行高（约 21.6px）。行高仍为 36px（槽位 4 + 行卡 32）；输入框 `Padding(9,2)` 等此前调整不变。
 - 编译成功（4 action，14.94 s）；打包 2.1.21（Version 231）。
+
+## 2.1.22（记录 #84）— 全局字号、圆角各缩小一档
+
+- 用户需求（m13092）：整个插件所有字体缩小 1 个字号；所有圆角（卡片 / 按钮 / 状态标签）缩小 1 px。
+- 字体层级（`CGUIStyle.cpp`）：`CG.Font.Brand` 18→17、`Title` 18→17、`PageTitle` 22→21、`Section` 14→13、`Body` 12→11、`Small` 10→9。新增 `CG.ButtonText`（引擎 `ButtonText` Regular 9 → 8）并挂到 8 个带 `.Text()` 的 SButton；`CG.Input.Text` 内嵌文字样式 9→8；14 个原先未设字体的 STextBlock 显式设 Regular 8（原引擎默认 9）。其余字面量同步 -1：`SCGMainWindow.cpp` 15→14、16→15；`SCGLightingScanAndDetail.cpp` MakeCJKFont 12→11、9→8；`SCGLightRenamePage.cpp` MakeCJKFont 20→19（×2）、11→10、13→12。
+- 圆角（`CGUIStyle.cpp`，41 处 `FSlateRoundedBoxBrush` 各 -1）：Nav 6→5；Card / Card.Hover / Panel 7→6；SubCard 6→5；SubCard.Inset 5→4；Badge.* 5→4；HelpBadge 9→8；ActorRow 6→5；按钮 Primary / Secondary / Nav 6→5、Quiet 5→4、State 5→4；Input / Combo 5→4、CheckBox 3→2。
+- 引擎默认部件（`IDetailsView` 属性行等）的字体不受插件样式表控制，未变。
+- 编译：10 action / 17.90 s，Result: Succeeded。打包 2.1.22（Version 232）。

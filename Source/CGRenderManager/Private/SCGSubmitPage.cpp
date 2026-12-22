@@ -46,7 +46,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeSubmitPage()
 					]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6, 0, 0, 0)
 					[
-						SNew(SButton)
+						SNew(SButton).TextStyle(&FCGUIStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("CG.ButtonText"))))
 						.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Primary"))
 						.Text(LOCTEXT("SubmitQueue", "提交队列"))
 						.ToolTipText(LOCTEXT("SubmitQueueTip", "清空 MRQ 队列、按勾选项生成 Job 并开始渲染；渲染进行中不可用"))
@@ -55,7 +55,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeSubmitPage()
 					]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6, 0, 0, 0)
 					[
-						SNew(SButton)
+						SNew(SButton).TextStyle(&FCGUIStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("CG.ButtonText"))))
 						.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Secondary"))
 						.Text(LOCTEXT("RetryFailed", "重试失败"))
 						.ToolTipText(LOCTEXT("RetryFailedTip", "只保留失败的 Job 重新渲染；渲染进行中不可用"))
@@ -64,7 +64,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeSubmitPage()
 					]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6, 0, 0, 0)
 					[
-						SNew(SButton)
+						SNew(SButton).TextStyle(&FCGUIStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("CG.ButtonText"))))
 						.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Primary"))
 						.Text(LOCTEXT("OpenMovieRenderQueue", "打开 MRQ 队列"))
 						.OnClicked(this, &SCGMainWindow::OnOpenMovieRenderQueue)
@@ -211,7 +211,7 @@ void SCGMainWindow::RebuildSubmitList()
 				+ SHorizontalBox::Slot().FillWidth(0.3f)
 				[ SNew(STextBlock).Text(FText::FromString(Shot->ShotNumber)).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section")).ColorAndOpacity(FCGUIStyle::ColorTextPrimary()) ]
 				+ SHorizontalBox::Slot().FillWidth(0.25f)
-				[ SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("%d 个小队列"), TemplateCount))).ColorAndOpacity(FCGUIStyle::ColorTextSecondary()) ]
+				[ SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8)).Text(FText::FromString(FString::Printf(TEXT("%d 个小队列"), TemplateCount))).ColorAndOpacity(FCGUIStyle::ColorTextSecondary()) ]
 				+ SHorizontalBox::Slot().FillWidth(0.45f).VAlign(VAlign_Center)
 				[
 					SNew(SBox).HAlign(HAlign_Left).VAlign(VAlign_Center)
@@ -227,7 +227,7 @@ void SCGMainWindow::RebuildSubmitList()
 							return FReply::Handled();
 						})
 						[
-							SNew(STextBlock)
+							SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8))
 							.Text(FText::FromString(ShotDir))
 							.ColorAndOpacity(FSlateColor(FCGUIStyle::ColorAccent()))
 						]
@@ -254,7 +254,7 @@ void SCGMainWindow::RebuildSubmitList()
 				[
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().FillWidth(0.3f).VAlign(VAlign_Center)
-					[ SNew(STextBlock).Text(FText::FromString(Row.LayerName)).ColorAndOpacity(FCGUIStyle::ColorTextPrimary()) ]
+					[ SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8)).Text(FText::FromString(Row.LayerName)).ColorAndOpacity(FCGUIStyle::ColorTextPrimary()) ]
 					+ SHorizontalBox::Slot().FillWidth(0.25f).VAlign(VAlign_Center)
 					[ SAssignNew(StatusText, STextBlock).Text(FText::FromString(Row.Status)).ColorAndOpacity(FSlateColor(Row.Color)) ]
 				]

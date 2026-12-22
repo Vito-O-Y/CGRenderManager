@@ -30,7 +30,7 @@ public:
 			.BorderImage(FAppStyle::Get().GetBrush("ToolPanel.GroupBorder"))
 			.Padding(FMargin(8.0f, 3.0f))
 			[
-				SNew(STextBlock).Text(LOCTEXT("QueueDragPreview", "移动小队列"))
+				SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8)).Text(LOCTEXT("QueueDragPreview", "移动小队列"))
 			];
 	}
 };
@@ -183,7 +183,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)
 			[
-				SNew(SButton)
+				SNew(SButton).TextStyle(&FCGUIStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("CG.ButtonText"))))
 				.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Secondary"))
 				.Text(LOCTEXT("ReloadLighting", "重新加载"))
 				.OnClicked_Lambda([this]() { LoadLighting(); RebuildLightingShotList(); RebuildLightingQueueList(); return FReply::Handled(); })
@@ -237,7 +237,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 						]
 						+ SHorizontalBox::Slot().AutoWidth()
 						[
-							SNew(SButton)
+							SNew(SButton).TextStyle(&FCGUIStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("CG.ButtonText"))))
 							.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Primary"))
 							.Text(LOCTEXT("AddVariant", "+ 添加小队列"))
 							.OnClicked(this, &SCGMainWindow::OnAddLightingQueueClicked)
@@ -272,7 +272,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 						]
 						+ SHorizontalBox::Slot().AutoWidth()
 						[
-							SNew(SButton)
+							SNew(SButton).TextStyle(&FCGUIStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("CG.ButtonText"))))
 							.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Secondary"))
 							.Text(LOCTEXT("ScanLighting", "扫描关卡/定序器"))
 							.OnClicked(this, &SCGMainWindow::OnScanLightingClicked)
@@ -362,7 +362,7 @@ void SCGMainWindow::RebuildLightingShotList()
 					return FReply::Handled();
 				})
 				[
-					SNew(STextBlock).Text(FText::FromString(ShotNumber))
+					SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8)).Text(FText::FromString(ShotNumber))
 				]
 			]
 		];
@@ -423,7 +423,7 @@ void SCGMainWindow::RebuildLightingQueueList()
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 2, 0).VAlign(VAlign_Center)
 				[ SNew(SCGQueueDragHandle).SourceIndex(Index)
 					[
-						SNew(STextBlock)
+						SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8))
 						.Text(LOCTEXT("QueueDragHandle", "≡"))
 						.ToolTipText(LOCTEXT("QueueDragHandleTip", "按住拖动调整小队列顺序：拖到目标行的上半区插到它前面，下半区插到它后面。"))
 						.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
@@ -475,7 +475,7 @@ void SCGMainWindow::RebuildLightingQueueList()
 				+ SHorizontalBox::Slot().FillWidth(0.4f).Padding(0, 0, 4, 0)
 				[ SNew(SComboBox<TSharedPtr<FString>>)
 					.OptionsSource(&TemplateOptions)
-					.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Text(FText::FromString(Item.IsValid() ? *Item : FString())); })
+					.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8)).Text(FText::FromString(Item.IsValid() ? *Item : FString())); })
 					.OnSelectionChanged_Lambda([this, ShotNumber, Index](TSharedPtr<FString> Item, ESelectInfo::Type)
 					{
 						TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber);
@@ -494,7 +494,7 @@ void SCGMainWindow::RebuildLightingQueueList()
 							}
 						}
 					})
-					[ SNew(STextBlock).Text_Lambda([this, ShotNumber, Index]() { const TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber); const ECGQueueTemplate T = (Q && Q->IsValidIndex(Index)) ? (*Q)[Index].Template : ECGQueueTemplate::Lumen; return FText::FromString(T == ECGQueueTemplate::PathTracing ? TEXT("路径追踪") : T == ECGQueueTemplate::AOV ? TEXT("AOV") : T == ECGQueueTemplate::ID ? TEXT("ID") : TEXT("Lumen")); }) ] ]
+					[ SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8)).Text_Lambda([this, ShotNumber, Index]() { const TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber); const ECGQueueTemplate T = (Q && Q->IsValidIndex(Index)) ? (*Q)[Index].Template : ECGQueueTemplate::Lumen; return FText::FromString(T == ECGQueueTemplate::PathTracing ? TEXT("路径追踪") : T == ECGQueueTemplate::AOV ? TEXT("AOV") : T == ECGQueueTemplate::ID ? TEXT("ID") : TEXT("Lumen")); }) ] ]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)
 				[ SNew(SButton)
 					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
