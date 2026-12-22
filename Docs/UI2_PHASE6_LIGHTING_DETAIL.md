@@ -125,3 +125,15 @@
 - 用户需求（m13471）：删除底部版本卡里的「基于 Unreal Engine Movie Render Queue」一行。
 - `SCGMainWindow.cpp::MakeSidebar` 移除该 `FooterCaption` 槽，只保留 `CG RENDER MANAGER · V%s` 版本号。
 - 编译 4 action / 7.66 s 成功；打包 2.1.27（Version 237）。
+
+## 2.1.29（记录 #91）— 小队列拖动反馈优化（方案 1）
+
+- 用户需求（m13578，选择方案 1）：只做小队列拖动柄的轻量反馈，不改排序语义与数据。拖拽中不再整行蓝底。
+- `CGUIStyle.cpp` 新增 brush：`CG.DragHandle`（透明）/ `CG.DragHandle.Hover`（CardHover 底 + Border 描边）/ `CG.DragHandle.Pressed`（AccentDown 底 + Accent 描边）/ `CG.DragPreview`（Card 底 + Accent 描边）/ `CG.DragPreview.Badge`（Accent 底）/ `CG.DropIndicator`（Accent，圆角 1.5）/ `CG.DropTarget`（Accent 0.12 半透明底 + 0.85 描边）。
+- `SCGLightingPage.cpp`：
+  - `SCGQueueDragHandle` 改为自绘三态手柄：悬停 / 按下改背景与字色（Muted → Primary → White）；`OnCursorQuery` 返回 `GrabHand`（按下时 `GrabHandClosed`）；`OnDragDetected` 给拖拽操作设 `SetCursorOverride(GrabHandClosed)`。
+  - `FCGQueueDragDropOp` 携带序号 / 队列名 / 模板名，`GetDefaultDecorator` 改为迷你预览卡（Accent 序号徽标 + 队列名 + 模板名，`CG.DragPreview` 卡片）；拖起时源行 `SetRenderOpacity(0.45)`，在 `OnDrop`（含拖到空白处 / Esc 取消）中恢复为 1.0，`DimSourceRow` / `RestoreSourceRow` 定义在 `SCGQueueDropArea` 之后。
+  - `SCGQueueDropArea` 改为 `SOverlay`：行卡（原选中高亮保留）+ 顶部 / 底部 3px `CG.DropIndicator` 插入线（`HitTestInvisible`）+ `CG.DropTarget` 轻微高亮层。新增 `OnDragOver` 持续计算插入位置（同一条目内从上半区移到下半区也能刷新），上半区显示上边线、下半区显示下边线，`OnDrop` 复用同一 `ComputeDropPlace` 结果。去掉原来的整行蓝色底。
+  - 行内手柄槽外包 `SBox(18×24)`，构造后 `SetDropArea` 回填所在行；`#include "Input/CursorReply.h"`、`"Widgets/SOverlay.h"`。
+- 排序结果、`LightingData.json` 写入与提交生成 Job 的顺序全部不变；README 第 63 行说明同步。
+- 编译：5 action，UBA 13.10 s，总 15.10 s，Result: Succeeded。打包 2.1.29（Version 239）。

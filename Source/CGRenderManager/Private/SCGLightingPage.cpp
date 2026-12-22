@@ -4,7 +4,9 @@
 
 #include "Framework/Application/SlateApplication.h"
 #include "Input/DragAndDrop.h"
+#include "Input/CursorReply.h"
 #include "InputCoreTypes.h"
+#include "Widgets/SOverlay.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "GeometryCacheComponent.h"
@@ -13,9 +15,12 @@
 #define LOCTEXT_NAMESPACE "SCGMainWindow"
 
 // ---- 小队列拖动排序 ----
-// 拖动只在本页生效：按下拖动手柄开始拖，拖到目标行的上半区插到它前面、下半区插到它后面。
+// 拖动只在本页生效：按住手柄拖起，拖到目标行的上半区插到它前面、下半区插到它后面。
+// 反馈：手柄悬停/按下变色 + 抓取光标、源行变暗、迷你预览卡跟随光标、目标行上下沿显示插入线并轻微高亮。
 
 DECLARE_DELEGATE_TwoParams(FOnCGQueueDropped, int32 /*FromIndex*/, int32 /*InsertIndex*/);
+
+class SCGQueueDropArea;
 
 class FCGQueueDragDropOp : public FDragDropOperation
 {
@@ -23,21 +28,60 @@ public:
 	DRAG_DROP_OPERATOR_TYPE(FCGQueueDragDropOp, FDragDropOperation)
 
 	int32 SourceIndex = INDEX_NONE;
+	int32 DisplayNumber = 0;
+	FString QueueName;
+	FString TemplateName;
+	TWeakPtr<SCGQueueDropArea> SourceArea;
 
 	virtual TSharedPtr<SWidget> GetDefaultDecorator() const override
 	{
 		return SNew(SBorder)
-			.BorderImage(FAppStyle::Get().GetBrush("ToolPanel.GroupBorder"))
-			.Padding(FMargin(8.0f, 3.0f))
+			.BorderImage(FCGUIStyle::Get().GetBrush("CG.DragPreview"))
+			.BorderBackgroundColor(FLinearColor::White)
+			.Padding(FMargin(7.0f, 5.0f))
 			[
-				SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8)).Text(LOCTEXT("QueueDragPreview", "移动小队列"))
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 6.0f, 0.0f)
+				[
+					SNew(SBorder)
+					.BorderImage(FCGUIStyle::Get().GetBrush("CG.DragPreview.Badge"))
+					.BorderBackgroundColor(FLinearColor::White)
+					.Padding(FMargin(5.0f, 1.0f))
+					[
+						SNew(STextBlock)
+						.Font(FCoreStyle::GetDefaultFontStyle("Bold", 8))
+						.Text(FText::AsNumber(DisplayNumber))
+						.ColorAndOpacity(FLinearColor::White)
+					]
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 8.0f, 0.0f)
+				[
+					SNew(STextBlock)
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+					.Text(FText::FromString(QueueName.IsEmpty() ? FString(TEXT("未命名小队列")) : QueueName))
+					.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					SNew(STextBlock)
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+					.Text(FText::FromString(TemplateName))
+					.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+				]
 			];
 	}
+
+	virtual void OnDrop(bool bDropWasHandled, const FPointerEvent& MouseEvent) override;
+
+	void DimSourceRow(const TSharedPtr<SCGQueueDropArea>& Area);
+	void RestoreSourceRow() const;
 };
 
 class SCGQueueDropArea : public SCompoundWidget
 {
 public:
+	enum class EDropPlace : uint8 { None, Above, Below };
+
 	SLATE_BEGIN_ARGS(SCGQueueDropArea) {}
 		SLATE_ARGUMENT(int32, RowIndex)
 		SLATE_ATTRIBUTE(bool, IsSelected)
@@ -53,14 +97,63 @@ public:
 
 		ChildSlot
 		[
-			SAssignNew(RowBorder, SBorder)
-			.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
-			.BorderBackgroundColor(this, &SCGQueueDropArea::GetRowColor)
-			.Padding(FMargin(4.0f))
+			SNew(SOverlay)
+			+ SOverlay::Slot()
 			[
-				InArgs._Content.Widget
+				SAssignNew(RowBorder, SBorder)
+				.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
+				.BorderBackgroundColor(this, &SCGQueueDropArea::GetRowColor)
+				.Padding(FMargin(4.0f))
+				[
+					InArgs._Content.Widget
+				]
+			]
+			+ SOverlay::Slot().VAlign(VAlign_Top)
+			[
+				SAssignNew(TopIndicator, SBox)
+				.HeightOverride(3.0f)
+				.Visibility(EVisibility::Collapsed)
+				[
+					SNew(SBorder)
+					.BorderImage(FCGUIStyle::Get().GetBrush("CG.DropIndicator"))
+					.BorderBackgroundColor(FLinearColor::White)
+					.Padding(FMargin(0.0f))
+				]
+			]
+			+ SOverlay::Slot().VAlign(VAlign_Bottom)
+			[
+				SAssignNew(BottomIndicator, SBox)
+				.HeightOverride(3.0f)
+				.Visibility(EVisibility::Collapsed)
+				[
+					SNew(SBorder)
+					.BorderImage(FCGUIStyle::Get().GetBrush("CG.DropIndicator"))
+					.BorderBackgroundColor(FLinearColor::White)
+					.Padding(FMargin(0.0f))
+				]
+			]
+			+ SOverlay::Slot()
+			[
+				SAssignNew(TargetOverlay, SBorder)
+				.BorderImage(FCGUIStyle::Get().GetBrush("CG.DropTarget"))
+				.BorderBackgroundColor(FLinearColor::White)
+				.Visibility(EVisibility::Collapsed)
+				.Padding(FMargin(0.0f))
 			]
 		];
+	}
+
+	virtual FReply OnDragOver(const FGeometry& MyGeometry, const FDragDropEvent& DragDropEvent) override
+	{
+		const TSharedPtr<FCGQueueDragDropOp> Op = DragDropEvent.GetOperationAs<FCGQueueDragDropOp>();
+		if (!Op.IsValid())
+		{
+			SetDropPlace(EDropPlace::None);
+			return FReply::Unhandled();
+		}
+		// 拖动在同一条目内从上半区移到下半区时不会再触发 OnDragEnter，必须在 OnDragOver 里持续更新插入位置。
+		SetDropPlace(ComputeDropPlace(MyGeometry, DragDropEvent));
+		return FReply::Handled();
 	}
 
 	virtual FReply OnDrop(const FGeometry& MyGeometry, const FDragDropEvent& DragDropEvent) override
@@ -68,14 +161,15 @@ public:
 		const TSharedPtr<FCGQueueDragDropOp> Op = DragDropEvent.GetOperationAs<FCGQueueDragDropOp>();
 		if (!Op.IsValid())
 		{
+			SetDropPlace(EDropPlace::None);
 			return FReply::Unhandled();
 		}
 
-		SetDragOver(false);
+		const EDropPlace Place = ComputeDropPlace(MyGeometry, DragDropEvent);
+		SetDropPlace(EDropPlace::None);
+		Op->RestoreSourceRow();
 
-		const FVector2D LocalPos = MyGeometry.AbsoluteToLocal(DragDropEvent.GetScreenSpacePosition());
-		const bool bInsertAfter = LocalPos.Y > MyGeometry.GetLocalSize().Y * 0.5f;
-		int32 InsertIndex = RowIndex + (bInsertAfter ? 1 : 0);
+		int32 InsertIndex = RowIndex + (Place == EDropPlace::Below ? 1 : 0);
 		if (Op->SourceIndex < InsertIndex)
 		{
 			--InsertIndex;
@@ -90,22 +184,32 @@ public:
 
 	virtual void OnDragEnter(const FGeometry& MyGeometry, const FDragDropEvent& DragDropEvent) override
 	{
-		SetDragOver(DragDropEvent.GetOperationAs<FCGQueueDragDropOp>().IsValid());
+		const TSharedPtr<FCGQueueDragDropOp> Op = DragDropEvent.GetOperationAs<FCGQueueDragDropOp>();
+		SetDropPlace(Op.IsValid() ? ComputeDropPlace(MyGeometry, DragDropEvent) : EDropPlace::None);
 	}
 
 	virtual void OnDragLeave(const FDragDropEvent& DragDropEvent) override
 	{
-		SetDragOver(false);
+		SetDropPlace(EDropPlace::None);
 	}
 
 private:
-	void SetDragOver(bool bNew)
+	EDropPlace ComputeDropPlace(const FGeometry& MyGeometry, const FDragDropEvent& DragDropEvent) const
 	{
-		if (bDragOver == bNew)
+		const FVector2D LocalPos = MyGeometry.AbsoluteToLocal(DragDropEvent.GetScreenSpacePosition());
+		return LocalPos.Y > MyGeometry.GetLocalSize().Y * 0.5f ? EDropPlace::Below : EDropPlace::Above;
+	}
+
+	void SetDropPlace(EDropPlace NewPlace)
+	{
+		if (DropPlace == NewPlace)
 		{
 			return;
 		}
-		bDragOver = bNew;
+		DropPlace = NewPlace;
+		TopIndicator->SetVisibility(NewPlace == EDropPlace::Above ? EVisibility::HitTestInvisible : EVisibility::Collapsed);
+		BottomIndicator->SetVisibility(NewPlace == EDropPlace::Below ? EVisibility::HitTestInvisible : EVisibility::Collapsed);
+		TargetOverlay->SetVisibility(NewPlace == EDropPlace::None ? EVisibility::Collapsed : EVisibility::HitTestInvisible);
 		if (RowBorder.IsValid())
 		{
 			RowBorder->Invalidate(EInvalidateWidgetReason::Paint);
@@ -114,10 +218,6 @@ private:
 
 	FSlateColor GetRowColor() const
 	{
-		if (bDragOver)
-		{
-			return FSlateColor(FLinearColor(0.20f, 0.44f, 0.70f, 1.0f));
-		}
 		return FSlateColor(IsSelected.Get(false) ? FLinearColor(0.10f, 0.22f, 0.34f, 1.0f) : FLinearColor(0.0f, 0.0f, 0.0f, 0.0f));
 	}
 
@@ -125,24 +225,89 @@ private:
 	TAttribute<bool> IsSelected;
 	FOnCGQueueDropped OnDropped;
 	TSharedPtr<SBorder> RowBorder;
-	bool bDragOver = false;
+	TSharedPtr<SBox> TopIndicator;
+	TSharedPtr<SBox> BottomIndicator;
+	TSharedPtr<SBorder> TargetOverlay;
+	EDropPlace DropPlace = EDropPlace::None;
 };
+
+void FCGQueueDragDropOp::DimSourceRow(const TSharedPtr<SCGQueueDropArea>& Area)
+{
+	SourceArea = Area;
+	if (Area.IsValid())
+	{
+		Area->SetRenderOpacity(0.45f);
+	}
+}
+
+void FCGQueueDragDropOp::RestoreSourceRow() const
+{
+	const TSharedPtr<SCGQueueDropArea> Area = SourceArea.Pin();
+	if (Area.IsValid())
+	{
+		Area->SetRenderOpacity(1.0f);
+	}
+}
+
+void FCGQueueDragDropOp::OnDrop(bool bDropWasHandled, const FPointerEvent& MouseEvent)
+{
+	// 拖到空白处、拖出窗口或被 Esc 取消时 Slate 也会回调这里，确保源行透明度一定恢复。
+	RestoreSourceRow();
+	FDragDropOperation::OnDrop(bDropWasHandled, MouseEvent);
+}
 
 class SCGQueueDragHandle : public SCompoundWidget
 {
 public:
 	SLATE_BEGIN_ARGS(SCGQueueDragHandle) {}
 		SLATE_ARGUMENT(int32, SourceIndex)
-		SLATE_DEFAULT_SLOT(FArguments, Content)
+		SLATE_ARGUMENT(int32, DisplayNumber)
+		SLATE_ARGUMENT(FString, QueueName)
+		SLATE_ARGUMENT(FString, TemplateName)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs)
 	{
 		SourceIndex = InArgs._SourceIndex;
+		DisplayNumber = InArgs._DisplayNumber;
+		QueueName = InArgs._QueueName;
+		TemplateName = InArgs._TemplateName;
+
 		ChildSlot
 		[
-			InArgs._Content.Widget
+			SAssignNew(HandleBorder, SBorder)
+			.BorderImage(this, &SCGQueueDragHandle::GetHandleBrush)
+			.BorderBackgroundColor(FLinearColor::White)
+			.Padding(FMargin(3.0f, 2.0f))
+			[
+				SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Center)
+				[
+					SNew(STextBlock)
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+					.Text(LOCTEXT("QueueDragHandle", "≡"))
+					.ToolTipText(LOCTEXT("QueueDragHandleTip", "按住拖动调整小队列顺序：拖到目标行的上半区插到它前面，下半区插到它后面。"))
+					.ColorAndOpacity(this, &SCGQueueDragHandle::GetGlyphColor)
+				]
+			]
 		];
+	}
+
+	void SetDropArea(const TSharedPtr<SCGQueueDropArea>& InArea)
+	{
+		DropArea = InArea;
+	}
+
+	virtual void OnMouseEnter(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override
+	{
+		bHovered = true;
+		Invalidate(EInvalidateWidgetReason::Paint);
+	}
+
+	virtual void OnMouseLeave(const FPointerEvent& MouseEvent) override
+	{
+		bHovered = false;
+		bPressed = false;
+		Invalidate(EInvalidateWidgetReason::Paint);
 	}
 
 	virtual FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override
@@ -151,22 +316,81 @@ public:
 		{
 			return FReply::Unhandled();
 		}
+		bPressed = true;
+		Invalidate(EInvalidateWidgetReason::Paint);
 		return FReply::Handled().DetectDrag(SharedThis(this), EKeys::LeftMouseButton);
 	}
 
-	virtual FReply OnDragDetected(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override
+	virtual FReply OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override
 	{
-		if (MouseEvent.IsMouseButtonDown(EKeys::LeftMouseButton))
+		if (bPressed)
 		{
-			const TSharedRef<FCGQueueDragDropOp> Op = MakeShared<FCGQueueDragDropOp>();
-			Op->SourceIndex = SourceIndex;
-			return FReply::Handled().BeginDragDrop(Op);
+			bPressed = false;
+			Invalidate(EInvalidateWidgetReason::Paint);
 		}
 		return FReply::Unhandled();
 	}
 
+	virtual FCursorReply OnCursorQuery(const FGeometry& MyGeometry, const FPointerEvent& CursorEvent) const override
+	{
+		return FCursorReply::Cursor(bPressed ? EMouseCursor::GrabHandClosed : EMouseCursor::GrabHand);
+	}
+
+	virtual FReply OnDragDetected(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override
+	{
+		if (!MouseEvent.IsMouseButtonDown(EKeys::LeftMouseButton))
+		{
+			return FReply::Unhandled();
+		}
+
+		const TSharedRef<FCGQueueDragDropOp> Op = MakeShared<FCGQueueDragDropOp>();
+		Op->SourceIndex = SourceIndex;
+		Op->DisplayNumber = DisplayNumber;
+		Op->QueueName = QueueName;
+		Op->TemplateName = TemplateName;
+		Op->DimSourceRow(DropArea.Pin());
+		Op->SetCursorOverride(TOptional<EMouseCursor::Type>(EMouseCursor::GrabHandClosed));
+
+		bPressed = false;
+		Invalidate(EInvalidateWidgetReason::Paint);
+		return FReply::Handled().BeginDragDrop(Op);
+	}
+
 private:
+	const FSlateBrush* GetHandleBrush() const
+	{
+		if (bPressed)
+		{
+			return FCGUIStyle::Get().GetBrush("CG.DragHandle.Pressed");
+		}
+		if (bHovered)
+		{
+			return FCGUIStyle::Get().GetBrush("CG.DragHandle.Hover");
+		}
+		return FCGUIStyle::Get().GetBrush("CG.DragHandle");
+	}
+
+	FSlateColor GetGlyphColor() const
+	{
+		if (bPressed)
+		{
+			return FSlateColor(FLinearColor::White);
+		}
+		if (bHovered)
+		{
+			return FSlateColor(FCGUIStyle::ColorTextPrimary());
+		}
+		return FSlateColor(FCGUIStyle::ColorTextMuted());
+	}
+
 	int32 SourceIndex = 0;
+	int32 DisplayNumber = 0;
+	FString QueueName;
+	FString TemplateName;
+	TSharedPtr<SBorder> HandleBorder;
+	TWeakPtr<SCGQueueDropArea> DropArea;
+	bool bHovered = false;
+	bool bPressed = false;
 };
 
 TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
@@ -397,26 +621,31 @@ void SCGMainWindow::RebuildLightingQueueList()
 	for (int32 Index = 0; Index < Queues->Num(); ++Index)
 	{
 		const FCGSmallQueue& Queue = (*Queues)[Index];
+		const FString TemplateLabel = Queue.Template == ECGQueueTemplate::PathTracing ? FString(TEXT("路径追踪")) : Queue.Template == ECGQueueTemplate::AOV ? FString(TEXT("AOV")) : Queue.Template == ECGQueueTemplate::ID ? FString(TEXT("ID")) : FString(TEXT("Lumen"));
+		TSharedPtr<SCGQueueDragHandle> DragHandle;
+		TSharedPtr<SCGQueueDropArea> DropArea;
 		LightingQueueList->AddSlot().AutoHeight().Padding(0, 2)
 		[
 			// 行高固定 36px：槽位上下各 2px + 行卡 32px（卡内上下 Padding 4×2 → 内容区 24px）。
 			SNew(SBox)
 			.HeightOverride(32.0f)
 			[
-				SNew(SCGQueueDropArea)
+				SAssignNew(DropArea, SCGQueueDropArea)
 				.RowIndex(Index)
 				.IsSelected(Index == LightingQueueIndex)
 				.OnDropped(FOnCGQueueDropped::CreateLambda([this](int32 FromIndex, int32 InsertIndex) { MoveLightingQueue(FromIndex, InsertIndex); }))
 				[
 					SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 2, 0).VAlign(VAlign_Center)
-				[ SNew(SCGQueueDragHandle).SourceIndex(Index)
+				[ SNew(SBox).WidthOverride(18.0f).HeightOverride(24.0f)
 					[
-						SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 8))
-						.Text(LOCTEXT("QueueDragHandle", "≡"))
-						.ToolTipText(LOCTEXT("QueueDragHandleTip", "按住拖动调整小队列顺序：拖到目标行的上半区插到它前面，下半区插到它后面。"))
-						.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
-					] ]
+						SAssignNew(DragHandle, SCGQueueDragHandle)
+						.SourceIndex(Index)
+						.DisplayNumber(Index + 1)
+						.QueueName(Queue.QueueName)
+						.TemplateName(TemplateLabel)
+					]
+				]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0).VAlign(VAlign_Center)
 				[ SNew(SButton)
 					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
@@ -505,6 +734,10 @@ void SCGMainWindow::RebuildLightingQueueList()
 				]
 			]
 		];
+		if (DragHandle.IsValid())
+		{
+			DragHandle->SetDropArea(DropArea);
+		}
 	}
 
 	RebuildLightingDetail();

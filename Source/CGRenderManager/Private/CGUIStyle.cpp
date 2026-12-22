@@ -67,6 +67,16 @@ void FCGUIStyle::Initialize()
     // 灯光拆解详情区：圆形「?」提示徽标（仅描边）与角色行卡片。
     SetBrush("CG.HelpBadge", new FSlateRoundedBoxBrush(FLinearColor(0.0f, 0.0f, 0.0f, 0.0f), 8.0f, FLinearColor(FColor(74, 85, 102)), 1.0f));
     SetBrush("CG.ActorRow", new FSlateRoundedBoxBrush(FLinearColor(FColor(30, 37, 49)), 5.0f, CGUIColors::Border, 1.0f));
+    // 小队列拖动反馈：手柄三态、拖拽预览迷你卡、目标行插入线与轻微高亮。
+    SetBrush("CG.DragHandle", new FSlateRoundedBoxBrush(FLinearColor(0.0f, 0.0f, 0.0f, 0.0f), 4.0f));
+    SetBrush("CG.DragHandle.Hover", new FSlateRoundedBoxBrush(CGUIColors::CardHover, 4.0f, CGUIColors::Border, 1.0f));
+    SetBrush("CG.DragHandle.Pressed", new FSlateRoundedBoxBrush(CGUIColors::AccentDown, 4.0f, CGUIColors::Accent, 1.0f));
+    SetBrush("CG.DragPreview", new FSlateRoundedBoxBrush(CGUIColors::Card, 6.0f, CGUIColors::Accent, 1.0f));
+    SetBrush("CG.DragPreview.Badge", new FSlateRoundedBoxBrush(CGUIColors::Accent, 4.0f));
+    SetBrush("CG.DropIndicator", new FSlateRoundedBoxBrush(CGUIColors::Accent, 1.5f));
+    SetBrush("CG.DropTarget", new FSlateRoundedBoxBrush(
+        FLinearColor(CGUIColors::Accent.R, CGUIColors::Accent.G, CGUIColors::Accent.B, 0.12f), 5.0f,
+        FLinearColor(CGUIColors::Accent.R, CGUIColors::Accent.G, CGUIColors::Accent.B, 0.85f), 1.0f));
 
     const FSlateRoundedBoxBrush PrimaryNormal(CGUIColors::Accent, 5.0f);
     const FSlateRoundedBoxBrush PrimaryHover(CGUIColors::AccentHover, 5.0f);
