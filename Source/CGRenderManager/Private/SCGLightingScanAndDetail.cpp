@@ -1014,7 +1014,7 @@ namespace
 			[ Body ];
 	}
 
-	/** 角色可见性表头与数据行共用的四态列宽：可见 / 仅阴影 / 完全隐藏 / 坚持。 */
+	/** 角色可见性数据行使用的四态列宽：可见 / 仅阴影 / 完全隐藏 / 坚持。 */
 	const float ActorStateColumnWidths[4] = { 58.0f, 68.0f, 78.0f, 54.0f };
 }
 
@@ -1118,20 +1118,26 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingActorArea(const FCGLightingDetail
 		]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(4.0f, 0.0f, 0.0f, 0.0f)
 		[
-			MakeLightingQuietButton(
-				LOCTEXT("ActorSearchClear", "清除"),
-				LOCTEXT("ActorSearchClearTip", "清空搜索框内容，恢复显示全部角色。"),
-				FCGUIStyle::ColorTextSecondary(),
-				FOnClicked::CreateLambda([this]()
+			SNew(SButton)
+			.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
+			.ContentPadding(FMargin(10.0f, 4.0f))
+			.ToolTipText(LOCTEXT("ActorSearchClearTip", "清空搜索框内容，恢复显示全部角色。"))
+			.OnClicked_Lambda([this]()
+			{
+				LightingActorSearch.Reset();
+				if (LightingActorSearchBox.IsValid())
 				{
-					LightingActorSearch.Reset();
-					if (LightingActorSearchBox.IsValid())
-					{
-						LightingActorSearchBox->SetText(FText::GetEmpty());
-					}
-					RebuildLightingActorRows();
-					return FReply::Handled();
-				}))
+					LightingActorSearchBox->SetText(FText::GetEmpty());
+				}
+				RebuildLightingActorRows();
+				return FReply::Handled();
+			})
+			[
+				SNew(STextBlock)
+				.Text(LOCTEXT("ActorSearchClear", "清除"))
+				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+				.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+			]
 		]
 	];
 
@@ -1232,41 +1238,6 @@ void SCGMainWindow::RebuildLightingActorRows()
 		[ MakeBulkButton(LOCTEXT("AllHidden", "全部隐藏"), LOCTEXT("AllHiddenTip", "把当前列表（含搜索结果）里的角色全部设为完全隐藏；若已全部为完全隐藏则按钮高亮。"), ECGActorVisibility::Hidden) ]
 		+ SHorizontalBox::Slot().AutoWidth()
 		[ MakeBulkButton(LOCTEXT("AllHoldout", "全部坚持"), LOCTEXT("AllHoldoutTip", "把当前列表（含搜索结果）里的角色全部设为坚持（Holdout）；若已全部为坚持则按钮高亮。"), ECGActorVisibility::Holdout) ]
-	];
-
-	// 列头：与每个角色行里的四个状态按钮同列宽对齐。
-	LightingActorRowsBox->AddSlot().AutoHeight().Padding(2.0f, 2.0f, 2.0f, 4.0f)
-	[
-		SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center).Padding(12.0f, 0.0f, 0.0f, 0.0f)
-		[
-			SNew(STextBlock)
-			.Text(LOCTEXT("ActorColumnName", "角色"))
-			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-			.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
-		]
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-		[
-			SNew(SBox).WidthOverride(ActorStateColumnWidths[0]).HAlign(HAlign_Center).VAlign(VAlign_Center)
-			[ SNew(STextBlock).Text(LOCTEXT("VisVisible", "可见")).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small")).ColorAndOpacity(FCGUIStyle::ColorTextMuted()) ]
-		]
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-		[
-			SNew(SBox).WidthOverride(ActorStateColumnWidths[1]).HAlign(HAlign_Center).VAlign(VAlign_Center)
-			[ SNew(STextBlock).Text(LOCTEXT("VisShadow", "仅阴影")).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small")).ColorAndOpacity(FCGUIStyle::ColorTextMuted()) ]
-		]
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-		[
-			SNew(SBox).WidthOverride(ActorStateColumnWidths[2]).HAlign(HAlign_Center).VAlign(VAlign_Center)
-			[ SNew(STextBlock).Text(LOCTEXT("VisHidden", "完全隐藏")).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small")).ColorAndOpacity(FCGUIStyle::ColorTextMuted()) ]
-		]
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-		[
-			SNew(SBox).WidthOverride(ActorStateColumnWidths[3]).HAlign(HAlign_Center).VAlign(VAlign_Center)
-			[ SNew(STextBlock).Text(LOCTEXT("VisHoldout", "坚持")).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small")).ColorAndOpacity(FCGUIStyle::ColorTextMuted()) ]
-		]
-		+ SHorizontalBox::Slot().AutoWidth()
-		[ SNew(SSpacer).Size(FVector2D(12.0f, 1.0f)) ]
 	];
 
 	for (const int32 Index : VisibleIndices)

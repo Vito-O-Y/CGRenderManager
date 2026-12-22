@@ -137,3 +137,11 @@
   - 行内手柄槽外包 `SBox(18×24)`，构造后 `SetDropArea` 回填所在行；`#include "Input/CursorReply.h"`、`"Widgets/SOverlay.h"`。
 - 排序结果、`LightingData.json` 写入与提交生成 Job 的顺序全部不变；README 第 63 行说明同步。
 - 编译：5 action，UBA 13.10 s，总 15.10 s，Result: Succeeded。打包 2.1.29（Version 239）。
+
+## 2.2.5（记录 #95）— 镜头列表 / 小队列行 / 角色可见性细节调整
+
+- 镜头列表（`SCGLightingPage.cpp`）：列宽 `SBox.WidthOverride(172.0f)` → `140.0f`；每个镜头的 Shot 按钮外包 `SBox.HeightOverride(26.0f)` 固定 26px 高，按钮文字字体 `CG.Font.Tiny` → `CG.Font.Body`。
+- 小队列行（`SCGLightingPage.cpp::RebuildLightingQueueList`）：名称输入框（`SEditableTextBox`）外包 `SBox.HeightOverride(26.0f)` 限制高度 26px，所在槽 `VAlign_Center`；名称预设下拉按钮（`SComboButton`）外包 `SBox.WidthOverride(24.0f)` 收窄至 24px。模板下拉、复制/删除按钮、拖拽行高 32px 不变。
+- 角色可见性（`SCGLightingScanAndDetail.cpp::RebuildLightingActorRows`）：删除「角色 / 可见 / 仅阴影 / 完全隐藏 / 坚持」列头行（`ActorColumnName` / `VisVisible` 等表头 STextBlock 移除；`ActorStateColumnWidths` 仍用于每个角色的四态按钮列宽）。
+- 角色可见性「清除」按钮：`MakeLightingQuietButton`（`CG.Button.Quiet`）→ `SButton` + `CG.Button.Secondary`，`ContentPadding(10, 4)`，`CG.Font.Small` + `ColorTextPrimary()`，位于搜索框右侧。
+- 未改动数据结构、`LightingData.json`、提交流程与 MRQ 行为。编译 5 action / 14.18 s Succeeded；打包自动升版 2.2.4 → **2.2.5**（Version 225），FriendlyName 同步为 `CG Render Manager UI 2.2.5`。

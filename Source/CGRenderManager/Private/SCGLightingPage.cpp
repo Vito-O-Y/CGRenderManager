@@ -407,7 +407,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingPage()
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)
 			[
-				SNew(SBox).WidthOverride(172.0f)
+				SNew(SBox).WidthOverride(140.0f)
 				[
 					SNew(SBorder)
 					.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
@@ -565,17 +565,20 @@ void SCGMainWindow::RebuildLightingShotList()
 					}
 				})
 			]
-			+ SHorizontalBox::Slot().FillWidth(1.0f)
+			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
 			[
-				SNew(SButton)
-				.ButtonColorAndOpacity(Index == LightingShotIndex ? FCGUIStyle::ColorAccentStrong() : FLinearColor(1.0f, 1.0f, 1.0f, 1.0f))
-				.OnClicked_Lambda([this, Index]()
-				{
-					SelectLightingShot(Index);
-					return FReply::Handled();
-				})
+				SNew(SBox).HeightOverride(26.0f)
 				[
-					SNew(STextBlock).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Tiny")).Text(FText::FromString(ShotNumber))
+					SNew(SButton)
+					.ButtonColorAndOpacity(Index == LightingShotIndex ? FCGUIStyle::ColorAccentStrong() : FLinearColor(1.0f, 1.0f, 1.0f, 1.0f))
+					.OnClicked_Lambda([this, Index]()
+					{
+						SelectLightingShot(Index);
+						return FReply::Handled();
+					})
+					[
+						SNew(STextBlock).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body")).Text(FText::FromString(ShotNumber))
+					]
 				]
 			]
 		];
@@ -662,33 +665,40 @@ void SCGMainWindow::RebuildLightingQueueList()
 					.Style(&FCGUIStyle::Get().GetWidgetStyle<FCheckBoxStyle>(FName(TEXT("CG.CheckBox"))))
 					.IsChecked_Lambda([this, ShotNumber, Index]() { const TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber); return (Q && Q->IsValidIndex(Index) && (*Q)[Index].bEnabled) ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
 					.OnCheckStateChanged_Lambda([this, ShotNumber, Index](ECheckBoxState State) { TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber); if (Q && Q->IsValidIndex(Index)) { (*Q)[Index].bEnabled = (State == ECheckBoxState::Checked); SaveLighting(); } }) ]
-				+ SHorizontalBox::Slot().FillWidth(0.6f).Padding(0, 0, 4, 0)
-				[ SNew(SEditableTextBox).Style(&FCGUIStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>(FName(TEXT("CG.Input.Text")))).Text(FText::FromString(Queue.QueueName)).HintText(LOCTEXT("QueueNameHint", "小队列名称"))
-					.Padding(FMargin(9.0f, 2.0f))
-					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
-					.OnTextCommitted_Lambda([this, ShotNumber, Index](const FText& Text, ETextCommit::Type) { TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber); if (Q && Q->IsValidIndex(Index)) { (*Q)[Index].QueueName = Text.ToString().TrimStartAndEnd(); SaveLighting(); RebuildLightingQueueList(); } }) ]
+				+ SHorizontalBox::Slot().FillWidth(0.6f).VAlign(VAlign_Center).Padding(0, 0, 4, 0)
+				[ SNew(SBox).HeightOverride(26.0f)
+					[
+						SNew(SEditableTextBox).Style(&FCGUIStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>(FName(TEXT("CG.Input.Text")))).Text(FText::FromString(Queue.QueueName)).HintText(LOCTEXT("QueueNameHint", "小队列名称"))
+						.Padding(FMargin(9.0f, 2.0f))
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+						.OnTextCommitted_Lambda([this, ShotNumber, Index](const FText& Text, ETextCommit::Type) { TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber); if (Q && Q->IsValidIndex(Index)) { (*Q)[Index].QueueName = Text.ToString().TrimStartAndEnd(); SaveLighting(); RebuildLightingQueueList(); } })
+					]
+				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)
-				[ SNew(SComboButton)
-					.HasDownArrow(true)
-					.ContentPadding(FMargin(2.0f, 0.0f))
-					.OnGetMenuContent_Lambda([this, ShotNumber, Index]()
-					{
-						FMenuBuilder MenuBuilder(true, nullptr);
-						const TCHAR* Presets[] = { TEXT("Scene"), TEXT("Characters"), TEXT("Prop"), TEXT("Aov_All"), TEXT("FX") };
-						for (const TCHAR* Preset : Presets)
+				[ SNew(SBox).WidthOverride(24.0f)
+					[
+						SNew(SComboButton)
+						.HasDownArrow(true)
+						.ContentPadding(FMargin(2.0f, 0.0f))
+						.OnGetMenuContent_Lambda([this, ShotNumber, Index]()
 						{
-							const FString PresetString(Preset);
-							MenuBuilder.AddMenuEntry(
-								FText::FromString(PresetString),
-								FText::GetEmpty(),
-								FSlateIcon(),
-								FUIAction(FExecuteAction::CreateLambda([this, ShotNumber, Index, PresetString]()
-								{
-									ApplyQueueNamePreset(ShotNumber, Index, PresetString);
-								})));
-						}
-						return MenuBuilder.MakeWidget();
-					})
+							FMenuBuilder MenuBuilder(true, nullptr);
+							const TCHAR* Presets[] = { TEXT("Scene"), TEXT("Characters"), TEXT("Prop"), TEXT("Aov_All"), TEXT("FX") };
+							for (const TCHAR* Preset : Presets)
+							{
+								const FString PresetString(Preset);
+								MenuBuilder.AddMenuEntry(
+									FText::FromString(PresetString),
+									FText::GetEmpty(),
+									FSlateIcon(),
+									FUIAction(FExecuteAction::CreateLambda([this, ShotNumber, Index, PresetString]()
+									{
+										ApplyQueueNamePreset(ShotNumber, Index, PresetString);
+									})));
+							}
+							return MenuBuilder.MakeWidget();
+						})
+					]
 				]
 				+ SHorizontalBox::Slot().FillWidth(0.4f).Padding(0, 0, 4, 0)
 				[ SNew(SComboBox<TSharedPtr<FString>>)

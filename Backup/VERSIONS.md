@@ -3,6 +3,15 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-22 记录 #95 — 灯光拆解页细节调整：镜头列表 140px / Shot 按钮 26px、小队列输入框 26px / 预设 24px、角色可见性去表头 + 清除按钮 Secondary（2.2.5）
+
+- 用户需求（m13974）：1) 镜头列表 Shot 按钮高度 26px、字体 Tiny → Body；2) 镜头列表宽度 140px；3) 小队列名称输入框高 26px、名称预设下拉按钮宽 24px；4) 角色可见性删除「角色/可见/仅阴影/完全隐藏/坚持」表头文字；5) 角色可见性「清除」按钮改 Secondary 样式。
+- `SCGLightingPage.cpp`：镜头列 `SBox.WidthOverride(172.0f)` → `140.0f`；Shot 按钮槽 `VAlign_Center`，按钮外包 `SBox.HeightOverride(26.0f)`，文字 `CG.Font.Tiny` → `CG.Font.Body`。小队列行：名称输入槽 `VAlign_Center`，`SEditableTextBox` 外包 `SBox.HeightOverride(26.0f)`；预设 `SComboButton` 外包 `SBox.WidthOverride(24.0f)`。
+- `SCGLightingScanAndDetail.cpp`：`RebuildLightingActorRows` 删除列头行（「角色」与四态表头 5 个 STextBlock）；角色行四态按钮与 `ActorStateColumnWidths` 不变，注释改为「数据行使用的四态列宽」。搜索框右侧「清除」由 `MakeLightingQuietButton`（`CG.Button.Quiet`）改为 `SButton` + `CG.Button.Secondary`、`ContentPadding(10,4)`、`CG.Font.Small` + `ColorTextPrimary()`，点击逻辑不变。
+- 文档：`Docs/UI2_PHASE6_LIGHTING_DETAIL.md` 追加 2.2.5 小节；`README_UI2_FINAL.md` 追加 UI 2.2.5 小节；uplugin `FriendlyName` 同步为 `CG Render Manager UI 2.2.5`。
+- 编译：`Test_ProjectsEditor Win64 Development`，5 action，UBA 13.29 s，总 14.18 s，Result: Succeeded。DLL 1,957,376 B（2026-12-22 20:20:38）SHA256 `007861AE3046D12B7A5E785D1A52B610600E8D064DC986F515EC7582A107139D`。
+- 打包：自动升版 2.2.4 → **2.2.5**（Version 225）；改 FriendlyName 后 `-NoBump` 重打：zip 898,210 B（2026-12-22 20:21:50）SHA256 `D9AAE04610998300190D6D03AB32412C56DCA242F0AEABEFA8F55169CB34F70F`，79 项；包内 uplugin 2.2.5 / Version 225 / Installed=true / EngineVersion 5.6.0-43139311+++UE5+Release-5.6；DLL 与本地一致。未实机点验，未动 U100，未推送。
+
 ## 2026-12-22 记录 #94 — 按用户要求退回 2.2.4 的全局输出设置单卡结构（2.2.4）
 
 - 用户指示（m13943）：#93 的两张主卡片改动以 2.2.4 代码为准，退回到一张「全局输出设置」大卡包着 5 张子卡。
