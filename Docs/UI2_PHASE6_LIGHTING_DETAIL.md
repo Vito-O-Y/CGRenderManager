@@ -153,3 +153,11 @@
 - 修复：`CGUIStyle.cpp` 新增 `CG.Button.ComboArrow`（与 `CG.Combo` 相同的 Panel 底 / Border 描边 / 4px 圆角 / Accent 悬停外壳，但 `NormalPadding` 与 `PressedPadding` 均为 0）；`SCGLightingPage.cpp` 的名称预设 `SComboButton` 使用 `.ButtonStyle(CG.Button.ComboArrow)` 并保持 `ContentPadding(2,0)`，总宽 = 2 +（2 + 16 + 2）+ 2 = 24px，16px 箭头完整显示。
 - 模板下拉：`SComboBox<TSharedPtr<FString>>` 的 `OnGenerateWidget_Lambda` 与显示文本 STextBlock 字体 `CG.Font.Tiny` → `CG.Font.Body`（8 → 11），下拉列表项与当前选中值同步放大。
 - 编译 6 action，UBA 14.35 s，总 16.63 s，Result: Succeeded。DLL 1,958,400 B（2026-12-22 20:32:15）SHA256 `E1CDA1E898265B03DC6C3A31EFF48C6FFFD5AED817D2B1EC1FBB0D2276C06941`。打包：自动升版 2.2.5 → **2.2.6**（Version 226），FriendlyName `CG Render Manager UI 2.2.6`；`-NoBump` 重打后 zip 898,805 B（2026-12-22 20:32:34）SHA256 `EE5B9E599A0721FD81DE994EABC048DE7E876F2EE26396AFA6022158732455C8`，79 项，DLL 与本地一致。
+
+## 2.2.7（记录 #97）— 镜头列表 Shot 按钮升级
+
+- 用户反馈（m14150）：镜头列表里的 Shot 按钮与现在的 Dark Studio UI 不匹配，要求升级。
+- `CGUIStyle.cpp`：新增 `CG.Button.Shot`（Normal SubCard 底 + Border 描边；Hovered CardHover + Accent 描边；Pressed AccentSoft + Accent 描边；文字 TextSecond → 悬停/按下 TextPrimary；零内边距）与 `CG.Button.Shot.Selected`（Normal AccentSoft 底 + Accent 描边；Hovered AccentStrong + AccentHover；Pressed AccentDown + AccentHover；文字白色）；新增 `CG.ShotIndicator` 竖向强调条画刷（Accent，圆角 1.5）。
+- `SCGLightingPage.cpp::RebuildLightingShotList`：Shot 按钮改用 `FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>` 取上述两套样式（未选中 / 选中），`HAlign_Fill` + `VAlign_Center` + `ContentPadding(10,0)`；按钮内容改为 SHorizontalBox：选中时显示左侧 3×12 强调条，文字 `CG.Font.Body` 并把颜色设为 `FSlateColor::UseForeground()`，随按钮状态自动提亮。
+- 未改数据、存档、提交流程；编译 5 action，UBA 13.61 s，总 15.89 s，Result Succeeded。DLL 1,964,544 B（2026-12-22 20:39:52）SHA256 `A447B4523D45E1CC08881B06AD4100A9CB9683CD153F0386C04B8ED2609F0AC5`。
+- 打包：自动升版 2.2.6 → **2.2.7**（Version 227），FriendlyName `CG Render Manager UI 2.2.7`；`-NoBump` 重打后 zip 902,187 B（2026-12-22 20:40:43）SHA256 `63C56F8AD9597A177CF6A95EA52FDA145B7F8C824043D7D7983095AF5F752E90`，79 项，DLL 与本地一致。

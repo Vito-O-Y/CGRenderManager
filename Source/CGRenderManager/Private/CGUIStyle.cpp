@@ -109,6 +109,37 @@ void FCGUIStyle::Initialize()
         .SetPressedPadding(FMargin(12.0f, 8.0f, 12.0f, 6.0f));
     Style->Set("CG.Button.Secondary", SecondaryButton);
 
+    // 镜头列表的 Shot 按钮：未选中是深色描边小卡，选中是蓝色选中态；悬停 / 按下提亮。
+    // 内边距为 0 —— 26px 高度由外层 SBox 限定，文字交给 VAlign_Center 垂直居中，不随字号撑高。
+    FButtonStyle ShotButton = FButtonStyle()
+        .SetNormal(FSlateRoundedBoxBrush(CGUIColors::SubCard, 5.0f, CGUIColors::Border, 1.0f))
+        .SetHovered(FSlateRoundedBoxBrush(CGUIColors::CardHover, 5.0f, CGUIColors::Accent, 1.0f))
+        .SetPressed(FSlateRoundedBoxBrush(CGUIColors::AccentSoft, 5.0f, CGUIColors::Accent, 1.0f))
+        .SetDisabled(FSlateRoundedBoxBrush(CGUIColors::Panel, 5.0f, CGUIColors::Border, 1.0f))
+        .SetNormalForeground(FSlateColor(CGUIColors::TextSecond))
+        .SetHoveredForeground(FSlateColor(CGUIColors::TextPrimary))
+        .SetPressedForeground(FSlateColor(CGUIColors::TextPrimary))
+        .SetDisabledForeground(FSlateColor(CGUIColors::TextMuted))
+        .SetNormalPadding(FMargin(0.0f))
+        .SetPressedPadding(FMargin(0.0f));
+    Style->Set("CG.Button.Shot", ShotButton);
+
+    FButtonStyle ShotSelectedButton = FButtonStyle()
+        .SetNormal(FSlateRoundedBoxBrush(CGUIColors::AccentSoft, 5.0f, CGUIColors::Accent, 1.0f))
+        .SetHovered(FSlateRoundedBoxBrush(CGUIColors::AccentStrong, 5.0f, CGUIColors::AccentHover, 1.0f))
+        .SetPressed(FSlateRoundedBoxBrush(CGUIColors::AccentDown, 5.0f, CGUIColors::AccentHover, 1.0f))
+        .SetDisabled(FSlateRoundedBoxBrush(CGUIColors::Disabled, 5.0f))
+        .SetNormalForeground(FSlateColor(FLinearColor::White))
+        .SetHoveredForeground(FSlateColor(FLinearColor::White))
+        .SetPressedForeground(FSlateColor(FLinearColor::White))
+        .SetDisabledForeground(FSlateColor(CGUIColors::TextMuted))
+        .SetNormalPadding(FMargin(0.0f))
+        .SetPressedPadding(FMargin(0.0f));
+    Style->Set("CG.Button.Shot.Selected", ShotSelectedButton);
+
+    // 选中 Shot 左侧的竖向强调条（3x12，圆角 1.5 画成胶囊形）。
+    SetBrush("CG.ShotIndicator", new FSlateRoundedBoxBrush(CGUIColors::Accent, 1.5f));
+
     const FSlateRoundedBoxBrush QuietNormal(FLinearColor(0, 0, 0, 0), 4.0f);
     const FSlateRoundedBoxBrush QuietHover(FLinearColor(1, 1, 1, 0.055f), 4.0f);
     const FSlateRoundedBoxBrush QuietPressed(FLinearColor(1, 1, 1, 0.10f), 4.0f);

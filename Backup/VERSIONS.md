@@ -3,6 +3,15 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-22 记录 #97 — 镜头列表 Shot 按钮升级（CG.Button.Shot / CG.Button.Shot.Selected）（2.2.7）
+
+- 用户需求（m14150）：镜头列表内的 Shot 按钮与现在的 UI 不匹配，给这个按钮做个升级。
+- `CGUIStyle.cpp`：新增 `CG.Button.Shot` 与 `CG.Button.Shot.Selected` 两套 FButtonStyle（SubCard 描边 / Selected AccentSoft + Accent 描边，悬停与按下提亮，文字随状态为 TextPrimary / White，零内边距）；新增 `CG.ShotIndicator`（Accent 圆角 1.5 竖条）。
+- `SCGLightingPage.cpp::RebuildLightingShotList`：Shot 按钮改用 `FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>` 取新样式，`HAlign_Fill` + `VAlign_Center` + `ContentPadding(10,0)`；选中时左侧显示 3×12 强调条；文字 `CG.Font.Body` + `UseForeground()`（悬停/按下自动提亮）。
+- 文档：`Docs/UI2_PHASE6_LIGHTING_DETAIL.md` 追加 2.2.7 小节；`README_UI2_FINAL.md` 追加 UI 2.2.7 小节；uplugin `FriendlyName` → `CG Render Manager UI 2.2.7`。
+- 编译：`Test_ProjectsEditor Win64 Development`，5 action，UBA 13.61 s，总 15.89 s，Result: Succeeded。DLL 1,964,544 B（2026-12-22 20:39:52）SHA256 `A447B4523D45E1CC08881B06AD4100A9CB9683CD153F0386C04B8ED2609F0AC5`。
+- 打包：自动升版 2.2.6 → 2.2.7（Version 227），改 FriendlyName 后 `-NoBump` 重打：zip 902,187 B（2026-12-22 20:40:43）SHA256 `63C56F8AD9597A177CF6A95EA52FDA145B7F8C824043D7D7983095AF5F752E90`，79 项；包内 uplugin 2.2.7 / Version 227 / Installed=true / EngineVersion 5.6.0-43139311+++UE5+Release-5.6；DLL 与本地一致。未实机点验，未动 U100，未推送。
+
 ## 2026-12-22 记录 #96 — 修复 24px 名称预设按钮箭头裁切（新增 CG.Button.ComboArrow）+ 模板下拉字号 Tiny → Body（2.2.6）
 
 - 用户反馈（m14083）：1) 收窄到 24px 后预设按钮箭头显示不完整；2) 模板下拉内文字太小。

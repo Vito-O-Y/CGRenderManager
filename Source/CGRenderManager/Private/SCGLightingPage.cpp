@@ -545,6 +545,7 @@ void SCGMainWindow::RebuildLightingShotList()
 		}
 
 		const FString ShotNumber = Shots[Index]->ShotNumber;
+		const bool bSelected = (Index == LightingShotIndex);
 		LightingShotList->AddSlot().AutoHeight().Padding(0, 1)
 		[
 			SNew(SHorizontalBox)
@@ -570,14 +571,36 @@ void SCGMainWindow::RebuildLightingShotList()
 				SNew(SBox).HeightOverride(26.0f)
 				[
 					SNew(SButton)
-					.ButtonColorAndOpacity(Index == LightingShotIndex ? FCGUIStyle::ColorAccentStrong() : FLinearColor(1.0f, 1.0f, 1.0f, 1.0f))
+					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(bSelected ? FName(TEXT("CG.Button.Shot.Selected")) : FName(TEXT("CG.Button.Shot"))))
+					.HAlign(HAlign_Fill)
+					.VAlign(VAlign_Center)
+					.ContentPadding(FMargin(10.0f, 0.0f))
 					.OnClicked_Lambda([this, Index]()
 					{
 						SelectLightingShot(Index);
 						return FReply::Handled();
 					})
 					[
-						SNew(STextBlock).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body")).Text(FText::FromString(ShotNumber))
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 7.0f, 0.0f)
+						[
+							SNew(SBox)
+							.WidthOverride(3.0f)
+							.HeightOverride(12.0f)
+							.Visibility(bSelected ? EVisibility::HitTestInvisible : EVisibility::Collapsed)
+							[
+								SNew(SBorder)
+								.BorderImage(FCGUIStyle::Get().GetBrush("CG.ShotIndicator"))
+								.Padding(FMargin(0.0f))
+							]
+						]
+						+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+						[
+							SNew(STextBlock)
+							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+							.Text(FText::FromString(ShotNumber))
+							.ColorAndOpacity(FSlateColor::UseForeground())
+						]
 					]
 				]
 			]

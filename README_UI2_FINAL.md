@@ -16,3 +16,7 @@ See `Docs/UI2_PHASE8_CONSISTENCY_PASS.md` for the exact scope and validation bou
 ## UI 2.2.6
 
 修复 24px 名称预设下拉按钮箭头被裁切的问题（新增 `CG.Button.ComboArrow` 零内边距按钮样式），模板下拉列表项与选中值字号由 Tiny 恢复为 Body。
+
+## UI 2.2.7
+
+镜头拆解页镜头列表的 Shot 按钮升级为 Dark Studio 风格（`CG.Button.Shot` / `CG.Button.Shot.Selected`：深色描边小卡，选中蓝色 + 左侧竖向强调条，悬停 / 按下提亮）。详见 `Docs/UI2_PHASE6_LIGHTING_DETAIL.md` 的 2.2.7 小节。
