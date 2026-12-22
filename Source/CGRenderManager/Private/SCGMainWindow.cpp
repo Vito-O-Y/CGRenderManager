@@ -265,13 +265,6 @@ TSharedRef<SWidget> SCGMainWindow::MakeSidebar()
 							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
 							.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
 						]
-						+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 4.0f, 0.0f, 0.0f)
-						[
-							SNew(STextBlock)
-							.Text(LOCTEXT("FooterCaption", "基于 Unreal Engine Movie Render Queue"))
-							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-							.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
-						]
 					]
 				]
 			]

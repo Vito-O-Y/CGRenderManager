@@ -119,3 +119,9 @@
 - 原因：236 px 侧边栏 − 左右 Padding 14 − 品牌槽 Padding 4 = 200 px；CG 徽标（≈42 px）+ 右间距 11 px 后标题可用约 153 px；`CG.Font.Brand` Bold 17 的 7 个汉字约 159 px。
 - 修复：`CGUIStyle.cpp` 中 `CG.Font.Brand` 17 → 15（仅侧边栏品牌标题使用）；其余字体不变。
 - 编译 4 action / 5.37 s 成功；打包 2.1.26（Version 236）。
+
+## 2.1.27（记录 #89）— 删除底部版本卡的引擎说明文字
+
+- 用户需求（m13471）：删除底部版本卡里的「基于 Unreal Engine Movie Render Queue」一行。
+- `SCGMainWindow.cpp::MakeSidebar` 移除该 `FooterCaption` 槽，只保留 `CG RENDER MANAGER · V%s` 版本号。
+- 编译 4 action / 7.66 s 成功；打包 2.1.27（Version 237）。
