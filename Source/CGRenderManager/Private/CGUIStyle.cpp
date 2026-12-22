@@ -185,9 +185,11 @@ void FCGUIStyle::Initialize()
     Style->Set("CG.Font.Body", FCoreStyle::GetDefaultFontStyle("Regular", 11));
     Style->Set("CG.Font.Small", FCoreStyle::GetDefaultFontStyle("Regular", 9));
 
-    // 按钮 .Text(...) 的文字默认取引擎 ButtonText（Regular 9）；这里注册缩一号的 8 号样式。
+    // 按钮 .Text(...) 的文字默认取引擎 ButtonText（Regular 9）；这里注册缩一号的 8 号样式，
+    // 并把字色固定为纯白（引擎 ButtonText 是 UseForeground，会跟随环境前景色，和「+ 新增镜头」按钮的纯白不一致）。
     FTextBlockStyle ButtonTextStyle = FCoreStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("ButtonText")));
     ButtonTextStyle.SetFontSize(ButtonTextStyle.Font.Size - 1.0f);
+    ButtonTextStyle.SetColorAndOpacity(FSlateColor(FLinearColor::White));
     Style->Set("CG.ButtonText", ButtonTextStyle);
 
     StyleInstance = Style;

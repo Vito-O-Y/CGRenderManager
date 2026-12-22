@@ -3,6 +3,14 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-22 记录 #86 — 统一 CG.ButtonText 字色为纯白，与「+ 新增镜头」按钮一致（2.1.24）
+
+- 用户反馈（m13284）：六个按钮改成 `CG.Button.Primary` 后文字颜色和镜头管理页的「+ 新增镜头」不一样。
+- 原因：`+ 新增镜头` 按钮是 `SButton` + 子 `STextBlock`，字色显式 `FLinearColor::White`；而六个按钮是 `.Text(...)` + `CG.ButtonText`，该样式克隆引擎 `ButtonText`（= `NormalText`），其 `ColorAndOpacity` 是 `FSlateColor::UseForeground()`，跟随环境前景色（比纯白暗/偏灰），不是纯白。
+- 修复（`Source/CGRenderManager/Private/CGUIStyle.cpp`）：`ButtonTextStyle.SetFontSize(...)` 之后加 `ButtonTextStyle.SetColorAndOpacity(FSlateColor(FLinearColor::White));`。所有 8 个 `.Text(...)` + `CG.ButtonText` 的按钮（六个目标按钮 + 灯光拆解页「重新加载」「+ 添加小队列」）统一为纯白；字号（8 号）、尺寸、悬停/按下底色均不变。
+- 编译：`Test_ProjectsEditor Win64 Development`，Result: Succeeded（UBA 2.31 s，总 4.26 s）。DLL 1,931,264 B（2026-12-22 13:11:50）SHA256 `BEB5FFC9DBF918E0353662AC97F0D264A104BD924CE90F51EB12190F2DBE1894`。
+- 打包：`CGRenderManager_Precompiled_5.6.1.zip` 878,959 B（2026-12-22 13:11:58）SHA256 `B94913D1222653C3417D243FD5A5E6D25EE1D784AA242634FDA7352E8F7F3D2B`，75 项，自动升版 2.1.23 → **2.1.24**（Version 234）；包内 DLL 与本地一致；uplugin `Installed=true` / EngineVersion 5.6.0-43139311+++UE5+Release-5.6。未实机点验。
+
 ## 2026-12-22 记录 #85 — 六个主操作按钮统一为 CG.Button.Primary（2.1.23）
 
 - 用户需求（m13257）：灯光改名页「扫描场景灯光」「一键改名」、灯光拆解页「扫描关卡/定序器」、提交渲染页「提交队列」「重试失败」「打开 MRQ 队列」六个按钮全部改成 `CG.Button.Primary`，大小保持当前的（不传 ContentPadding，沿用样式 NormalPadding (12,7) + SButton 默认 ContentPadding (4,2)）。

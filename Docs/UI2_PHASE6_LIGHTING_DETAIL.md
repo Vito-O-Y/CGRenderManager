@@ -98,3 +98,10 @@
 - 用户需求（m13257）：灯光改名页「扫描场景灯光」「一键改名」、灯光拆解页「扫描关卡/定序器」、提交渲染页「提交队列」「重试失败」「打开 MRQ 队列」六个按钮全部用 `CG.Button.Primary`，大小保持现状。
 - 现状：`一键改名`、`提交队列`、`打开 MRQ 队列` 已是 Primary；仅把 `扫描场景灯光`（`SCGLightRenamePage.cpp`）、`扫描关卡/定序器`（`SCGLightingPage.cpp`）、`重试失败`（`SCGSubmitPage.cpp`）由 Secondary 改为 Primary。两套样式的 NormalPadding (12,7) / PressedPadding (12,8,12,6) 相同且均未传 ContentPadding，尺寸不变。
 - 编译 6 action / 14.86 s 成功；打包 2.1.23（Version 233）。
+
+## 2.1.24（记录 #86）— CG.ButtonText 字色统一为纯白
+
+- 用户反馈（m13284）：六个按钮改为 `CG.Button.Primary` 后字色和镜头管理页「+ 新增镜头」按钮不一致。
+- 原因：`+ 新增镜头` 用子 `STextBlock` 且显式 `ColorAndOpacity(FLinearColor::White)`；六个按钮用 `.Text(...)` + `CG.ButtonText`（克隆引擎 `ButtonText`，`ColorAndOpacity = FSlateColor::UseForeground()`，跟随环境前景色而非纯白）。
+- 修复（`CGUIStyle.cpp`）：`ButtonTextStyle.SetColorAndOpacity(FSlateColor(FLinearColor::White));`。8 个 `.Text()` + `CG.ButtonText` 的按钮统一纯白；字号、尺寸与底色状态不变。
+- 编译成功（UBA 2.31 s / 总 4.26 s）；打包 2.1.24（Version 234）。
