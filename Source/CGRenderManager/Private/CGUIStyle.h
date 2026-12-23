@@ -36,11 +36,8 @@ public:
     static const FLinearColor& ColorWarning();
     static const FLinearColor& ColorDanger();
     static const FLinearColor& ColorInfo();
-    // 浅色前景（用于深色语义胶囊 / 预检提示上的文字与链接）。
     static const FLinearColor& ColorSuccessText();
     static const FLinearColor& ColorDangerText();
-    static const FLinearColor& ColorWarningText();
-    static const FLinearColor& ColorWarningMuted();
     static const FLinearColor& ColorInfoText();
     static const FLinearColor& ColorLink();
 

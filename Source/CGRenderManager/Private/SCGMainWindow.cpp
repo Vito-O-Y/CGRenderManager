@@ -387,7 +387,7 @@ void SCGMainWindow::SetActivePage(EPage NewPage)
 	{
 		PageSwitcher->SetActiveWidgetIndex(static_cast<int32>(ActivePage));
 	}
-	// 进入提交渲染页时重算一次预检与任务清单（其它页面修改过的勾选/命名会即时反映）。
+	// 进入提交渲染页时重算一次任务清单（其它页面修改过的勾选/命名会即时反映）。
 	if (ActivePage == EPage::Submit)
 	{
 		RebuildSubmitList();

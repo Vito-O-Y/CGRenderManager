@@ -213,7 +213,6 @@ private:
 	};
 	TMap<FString, FCGSubmitShotSummaryWidgets> SubmitShotSummaries;
 	TSharedPtr<STextBlock> SubmitCountText;
-	TSharedPtr<SVerticalBox> SubmitPreflightBox;
 	TSharedPtr<SWidget> SubmitRetryScope;
 	TSharedPtr<STextBlock> SubmitRetryFailedText;
 	TSharedPtr<STextBlock> SubmitRetryDoneText;
