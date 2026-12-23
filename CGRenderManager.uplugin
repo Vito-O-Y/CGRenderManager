@@ -1,9 +1,9 @@
-﻿{
+{
 	"FileVersion": 3,
-	"Version": 241,
-	"VersionName": "2.3.11",
-	"FriendlyName": "CG Render Manager UI 2.3.11",
-	"Description": "CG影视渲染分层管理工具 - UE原生Movie Render Queue前置分层管理工具。",
+	"Version": 242,
+	"VersionName": "2.3.12",
+	"FriendlyName": "CG Render Manager 2.3.12",
+	"Description": "CG影视渲染分层管理工具",
 	"Icons":
 	{
 		"Icon128": "Resources/Icon128.png"
@@ -11,7 +11,7 @@
 	"Category": "Rendering",
 	"CreatedBy": "Vito_O",
 	"CanContainContent": false,
-	"IsBetaVersion": true,
+	"IsBetaVersion": false,
 	"IsExperimentalVersion": false,
 	"Installed": false,
 	"Modules": [

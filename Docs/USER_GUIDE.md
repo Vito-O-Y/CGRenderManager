@@ -1,6 +1,6 @@
 # CG Render Manager 使用手册
 
-> 适用版本：**2.3.11**（Dark Studio UI 2.2）
+> 适用版本：**2.3.12**（Dark Studio UI 2.2）
 > 插件版本号唯一来源是 `CGRenderManager.uplugin` 的 `VersionName`，面板自动读取；打包脚本每次打包会把它 +1。
 
 [返回 README](../README.md) · [文档索引](README.md) · [修改记录](CHANGELOG/README.md)
@@ -22,11 +22,12 @@
 
 ## 1. 界面总览
 
-- 品牌区：左侧是插件徽标（`Resources/BrandMark.png`，36×36 的四层圆角光片，白 → 浅蓝 → 亮蓝 → 品牌蓝），右侧是标题「渲染分层管理器」与副标题 `CG RENDER WORKSPACE`。
+- 品牌区：左侧是插件徽标（`Resources/BrandMark.png`，36×36 的四层圆角光片，白 → 浅蓝 → 亮蓝 → 品牌蓝），右侧是标题「渲染分层管理器」（`CG.Font.Brand`，Bold 17）与副标题 `CG RENDER WORKSPACE`（Regular 9，上距 3）。
 - 插件图标与入口：插件图标（`Resources/Icon32.png` / `Icon64.png` / `Icon128.png`）与品牌徽标是同一枚四层光片；主工具栏（Play 工具区）的 **CG Render Manager** 按钮、以及打开后的标签页图标，也用这枚品牌图（`CG.Icon.Toolbar` 20×20 / `CG.Icon.Tab` 16×16）。
 - 左侧导航底色 `#151515`，宽度 236；导航按钮宽度 200、字号 12、文字居中；标题字号 18。
 - 五个页面：**镜头管理 / 渲染参数 / 灯光改名 / 灯光拆解 / 提交渲染**。
 - 左侧导航栏底部是全局的 **重新加载** 按钮（统一重读磁盘数据，无需各页单独重载）。保存是自动的，改动即写盘。
+- 侧边栏最底部是透明底的三行信息区（不再套卡片底色）：`CG RENDER MANAGER · V<版本号>`（`CG.Font.Small`，TextSecondary）、`基于：UnrealEngine 5.6.1`、`Vito_O`（右对齐，均 TextMuted）。
 - 界面样式集中在插件局部样式表 `CGUIStyle`（`CGRenderManager.UI` StyleSet）中，不修改 UE 全局编辑器样式；设计规范见 [CHANGELOG/2.2.0.md](CHANGELOG/2.2.0.md) 附录「Dark Studio UI 2.2 设计系统」。
 
 ---

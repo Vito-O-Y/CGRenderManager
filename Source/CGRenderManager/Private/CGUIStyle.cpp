@@ -368,8 +368,8 @@ void FCGUIStyle::Initialize()
     CheckBoxStyle.SetPadding(FMargin(4.0f, 4.0f));
     Style->Set("CG.CheckBox", CheckBoxStyle);
 
-    // 侧边栏品牌标题：7 个汉字在 236px 侧边栏 + CG 徽标旁的可视宽度内需 ≤15 号才不被裁切。
-    Style->Set("CG.Font.Brand", FCoreStyle::GetDefaultFontStyle("Bold", 15));
+    // 侧边栏品牌标题：7 个汉字 Bold 17（记录 #119 在 15 基础上放大 2 号；36 徽标 + 11 间距 + 标题约 166px，仍在 200px 可视宽度内）。
+    Style->Set("CG.Font.Brand", FCoreStyle::GetDefaultFontStyle("Bold", 17));
     Style->Set("CG.Font.Title", FCoreStyle::GetDefaultFontStyle("Bold", 17));
     Style->Set("CG.Font.PageTitle", FCoreStyle::GetDefaultFontStyle("Bold", 21));
     Style->Set("CG.Font.Section", FCoreStyle::GetDefaultFontStyle("Bold", 13));

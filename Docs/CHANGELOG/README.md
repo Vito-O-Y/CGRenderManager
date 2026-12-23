@@ -15,6 +15,7 @@
 
 | 记录 | 日期 | 版本 | 修改内容 |
 |---|---|---|---|
+| [#119](119-2.3.12.md) | 2026-12-23 | 2.3.12 | 侧边栏微调：品牌标题「渲染分层管理器」字号 15→17（`CG.Font.Brand` Bold 17）；底部版本卡去掉 `CG.Card` 底色与内边距，改透明底三行文案 — `CG RENDER MANAGER · V<版本号>` / `基于：UnrealEngine 5.6.1` / `Vito_O`（右对齐） |
 | [#118](118-2.3.11.md) | 2026-12-23 | 2.3.11 | 插件图标与主工具栏/标签页图标统一：`Resources/Icon32.png` / `Icon64.png` / `Icon128.png` 由四层光片 SVG 重新导出（透明底 RGBA）；`CGUIStyle` 新增 `CG.Icon.Toolbar`（20×20）与 `CG.Icon.Tab`（16×16）动态刷子，主工具栏按钮与 Tab spawner 的 `FSlateIcon` 改用品牌图（替换引擎场记板图标） |
 | [#117](117-2.3.10.md) | 2026-12-23 | 2.3.10 | 侧边栏品牌徽标：蓝底「CG」字块换成「层叠光片（四层）」图形（白→浅蓝→亮蓝→品牌蓝四层圆角光片；`Resources/BrandMark.png` 144×144 透明底 → `CG.BrandMark` 动态图片刷子，36×36 `SImage` 替换原 `CG.Badge.Info` 文字块） |
 | [#116](116-2.3.9.md) | 2026-12-23 | 2.3.9 | 灯光拆解页：选中的小队列行底色由近黑改为亮蓝（新增 `CG.Card.Selected`：`AccentSoft` 底 + `Accent` 描边；选中时切换刷子，不再把 `AccentSoft` 叠在 `CG.Card` 上相乘变黑） |
