@@ -32,6 +32,13 @@ namespace CGUIColors
     const FLinearColor Danger       = FLinearColor(FColor(228, 92, 98));
     const FLinearColor Info         = FLinearColor(FColor(85, 156, 225));
     const FLinearColor Disabled     = FLinearColor(FColor(78, 86, 98));
+    // 浅色前景：深色语义胶囊 / 预检提示 / 链接文字。
+    const FLinearColor SuccessText  = FLinearColor(FColor(118, 218, 179));
+    const FLinearColor DangerText   = FLinearColor(FColor(255, 154, 159));
+    const FLinearColor WarningText  = FLinearColor(FColor(241, 202, 136));
+    const FLinearColor WarningMuted = FLinearColor(FColor(151, 139, 118));
+    const FLinearColor InfoText     = FLinearColor(FColor(140, 190, 240));
+    const FLinearColor Link         = FLinearColor(FColor(114, 170, 232));
 }
 
 void FCGUIStyle::Initialize()
@@ -50,6 +57,10 @@ void FCGUIStyle::Initialize()
     const auto SetBrush = [&Style](const FName PropertyName, FSlateBrush* Brush)
     {
         Style->Set(PropertyName, Brush);
+    };
+    const auto WithAlpha = [](const FLinearColor& Color, float Alpha)
+    {
+        return FLinearColor(Color.R, Color.G, Color.B, Alpha);
     };
 
     SetBrush("CG.Canvas", new FSlateRoundedBoxBrush(CGUIColors::Canvas, 0.0f));
@@ -83,6 +94,26 @@ void FCGUIStyle::Initialize()
     SetBrush("CG.DropTarget", new FSlateRoundedBoxBrush(
         FLinearColor(CGUIColors::Accent.R, CGUIColors::Accent.G, CGUIColors::Accent.B, 0.12f), 5.0f,
         FLinearColor(CGUIColors::Accent.R, CGUIColors::Accent.G, CGUIColors::Accent.B, 0.85f), 1.0f));
+
+    // 提交渲染页（2.2.12）：语义状态胶囊、预检提示、镜头任务分组与 F12 键帽。
+    SetBrush("CG.Transparent", new FSlateRoundedBoxBrush(FLinearColor(0.0f, 0.0f, 0.0f, 0.0f), 0.0f));
+    SetBrush("CG.Pill.Neutral", new FSlateRoundedBoxBrush(FLinearColor(FColor(26, 32, 41)), 10.0f, FLinearColor(FColor(50, 61, 75)), 1.0f));
+    SetBrush("CG.Pill.Success", new FSlateRoundedBoxBrush(WithAlpha(CGUIColors::Success, 0.10f), 10.0f, WithAlpha(CGUIColors::Success, 0.27f), 1.0f));
+    SetBrush("CG.Pill.Danger", new FSlateRoundedBoxBrush(WithAlpha(CGUIColors::Danger, 0.13f), 10.0f, WithAlpha(CGUIColors::Danger, 0.38f), 1.0f));
+    SetBrush("CG.Pill.Info", new FSlateRoundedBoxBrush(WithAlpha(CGUIColors::Info, 0.12f), 10.0f, WithAlpha(CGUIColors::Info, 0.32f), 1.0f));
+    SetBrush("CG.Submit.ListPanel", new FSlateRoundedBoxBrush(FLinearColor(FColor(22, 27, 34)), 5.0f, FLinearColor(FColor(40, 50, 63)), 1.0f));
+    SetBrush("CG.Submit.ShotGroup", new FSlateRoundedBoxBrush(FLinearColor(FColor(32, 38, 49)), 6.0f, CGUIColors::Border, 1.0f));
+	// 行底色与 ShotGroup 底色一致：给 5px 圆角，避免末行方角溢出分组卡片的圆角。
+	SetBrush("CG.Submit.Row", new FSlateRoundedBoxBrush(FLinearColor(FColor(32, 38, 49)), 5.0f));
+	SetBrush("CG.Submit.RowDivider", new FSlateRoundedBoxBrush(WithAlpha(CGUIColors::Border, 0.58f), 0.0f));
+	SetBrush("CG.Submit.FailRow", new FSlateRoundedBoxBrush(WithAlpha(CGUIColors::Danger, 0.055f), 5.0f));
+    SetBrush("CG.Submit.FailStrip", new FSlateRoundedBoxBrush(WithAlpha(CGUIColors::Danger, 0.72f), 1.0f));
+    SetBrush("CG.Submit.Preflight", new FSlateRoundedBoxBrush(WithAlpha(CGUIColors::Warning, 0.065f), 5.0f, WithAlpha(CGUIColors::Warning, 0.25f), 1.0f));
+    SetBrush("CG.Submit.PreflightStrip", new FSlateRoundedBoxBrush(CGUIColors::Warning, 1.5f));
+    SetBrush("CG.Submit.PreflightIcon", new FSlateRoundedBoxBrush(CGUIColors::Warning, 8.0f));
+    SetBrush("CG.Submit.PreflightBullet", new FSlateRoundedBoxBrush(FLinearColor(FColor(191, 153, 88)), 1.5f));
+    SetBrush("CG.Submit.Keycap", new FSlateRoundedBoxBrush(FLinearColor(FColor(16, 48, 84)), 3.0f, WithAlpha(FLinearColor(FColor(222, 239, 255)), 0.38f), 1.0f));
+    SetBrush("CG.Submit.InfoBadge", new FSlateRoundedBoxBrush(FLinearColor(0.0f, 0.0f, 0.0f, 0.0f), 7.0f, FLinearColor(FColor(82, 103, 127)), 1.0f));
 
     const FSlateRoundedBoxBrush PrimaryNormal(CGUIColors::Accent, 5.0f);
     const FSlateRoundedBoxBrush PrimaryHover(CGUIColors::AccentHover, 5.0f);
@@ -247,6 +278,7 @@ void FCGUIStyle::Initialize()
     Style->Set("CG.Font.Section", FCoreStyle::GetDefaultFontStyle("Bold", 13));
     Style->Set("CG.Font.Body", FCoreStyle::GetDefaultFontStyle("Regular", 11));
     Style->Set("CG.Font.Small", FCoreStyle::GetDefaultFontStyle("Regular", 9));
+    Style->Set("CG.Font.SmallBold", FCoreStyle::GetDefaultFontStyle("Bold", 9));
     Style->Set("CG.Font.Tiny", FCoreStyle::GetDefaultFontStyle("Regular", 8));
     Style->Set("CG.Font.TinyBold", FCoreStyle::GetDefaultFontStyle("Bold", 8));
     Style->Set("CG.Font.BrandMark", FCoreStyle::GetDefaultFontStyle("Bold", 14));
@@ -303,4 +335,10 @@ CGUI_COLOR_ACCESSOR(ColorSuccess, Success)
 CGUI_COLOR_ACCESSOR(ColorWarning, Warning)
 CGUI_COLOR_ACCESSOR(ColorDanger, Danger)
 CGUI_COLOR_ACCESSOR(ColorInfo, Info)
+CGUI_COLOR_ACCESSOR(ColorSuccessText, SuccessText)
+CGUI_COLOR_ACCESSOR(ColorDangerText, DangerText)
+CGUI_COLOR_ACCESSOR(ColorWarningText, WarningText)
+CGUI_COLOR_ACCESSOR(ColorWarningMuted, WarningMuted)
+CGUI_COLOR_ACCESSOR(ColorInfoText, InfoText)
+CGUI_COLOR_ACCESSOR(ColorLink, Link)
 #undef CGUI_COLOR_ACCESSOR

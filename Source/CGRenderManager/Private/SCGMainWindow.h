@@ -10,6 +10,7 @@
 
 class SWidgetSwitcher;
 class SVerticalBox;
+class SBorder;
 class IDetailsView;
 class UCGOutputSettingsObject;
 class UCGConfigTemplatesObject;
@@ -193,6 +194,29 @@ private:
 	};
 	TArray<FCGQueueJobRow> SubmitJobRows;
 	FReply OnOpenMovieRenderQueue();
+	/** 提交清单里单个 Job 行需要增量刷新的控件（状态胶囊、失败底色与左侧竖条）。 */
+	struct FCGSubmitJobWidgets
+	{
+		TSharedPtr<STextBlock> StatusText;
+		TSharedPtr<STextBlock> StatusIcon;
+		TSharedPtr<SBorder> StatusBadge;
+		TSharedPtr<SBorder> RowBorder;
+		TSharedPtr<SBorder> FailStrip;
+	};
+	TMap<FString, FCGSubmitJobWidgets> SubmitJobWidgets;
+	/** 每个镜头标题右侧的「N 完成 · M 失败」汇总控件。 */
+	struct FCGSubmitShotSummaryWidgets
+	{
+		TSharedPtr<STextBlock> DoneText;
+		TSharedPtr<STextBlock> SeparatorText;
+		TSharedPtr<STextBlock> FailedText;
+	};
+	TMap<FString, FCGSubmitShotSummaryWidgets> SubmitShotSummaries;
+	TSharedPtr<STextBlock> SubmitCountText;
+	TSharedPtr<SVerticalBox> SubmitPreflightBox;
+	TSharedPtr<SWidget> SubmitRetryScope;
+	TSharedPtr<STextBlock> SubmitRetryFailedText;
+	TSharedPtr<STextBlock> SubmitRetryDoneText;
 
 	EPage ActivePage = EPage::Shots;
 	TSharedPtr<SWidgetSwitcher> PageSwitcher;
@@ -234,7 +258,5 @@ private:
 	TSharedPtr<SVerticalBox> SubmitList;
 	FTSTicker::FDelegateHandle SubmitTickerHandle;
 	FDelegateHandle SubmitKeyDownHandle;
-	/** Job 名 -> 状态文本控件，用于增量刷新（不重建列表）。 */
-	TMap<FString, TSharedPtr<STextBlock>> SubmitStatusTexts;
 	void RefreshSubmitStatuses();
 };
