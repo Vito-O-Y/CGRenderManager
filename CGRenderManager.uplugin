@@ -1,37 +1,42 @@
-{
-  "FileVersion": 3,
-  "Version": 240,
-  "VersionName": "2.3.10",
-	"FriendlyName": "CG Render Manager UI 2.3.10",
-  "Description": "CG影视渲染分层管理工具 - UE原生Movie Render Queue前置分层管理工具。",
-  "Icons": {
-    "Icon128": "Resources/Icon128.png"
-  },
-  "Category": "Rendering",
-  "CreatedBy": "Vito",
-  "CanContainContent": false,
-  "IsBetaVersion": true,
-  "IsExperimentalVersion": false,
-  "Installed": false,
-  "Modules": [
-    {
-      "Name": "CGRenderManager",
-      "Type": "Editor",
-      "LoadingPhase": "PostEngineInit"
-    }
-  ],
-  "Plugins": [
-    {
-      "Name": "MovieRenderPipeline",
-      "Enabled": true
-    },
-    {
-      "Name": "HairStrands",
-      "Enabled": true
-    },
-    {
-      "Name": "GeometryCache",
-      "Enabled": true
-    }
-  ]
+﻿{
+	"FileVersion": 3,
+	"Version": 241,
+	"VersionName": "2.3.11",
+	"FriendlyName": "CG Render Manager UI 2.3.11",
+	"Description": "CG影视渲染分层管理工具 - UE原生Movie Render Queue前置分层管理工具。",
+	"Icons":
+	{
+		"Icon128": "Resources/Icon128.png"
+	},
+	"Category": "Rendering",
+	"CreatedBy": "Vito_O",
+	"CanContainContent": false,
+	"IsBetaVersion": true,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "CGRenderManager",
+			"Type": "Editor",
+			"LoadingPhase": "PostEngineInit"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "MovieRenderPipeline",
+			"Enabled": true
+		},
+		{
+			"Name": "HairStrands",
+			"Enabled": true
+		},
+		{
+			"Name": "GeometryCache",
+			"Enabled": true
+		}
+	],
+	"CreatedByURL": "",
+	"DocsURL": "",
+	"MarketplaceURL": "",
+	"SupportURL": ""
 }

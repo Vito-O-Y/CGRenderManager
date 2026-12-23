@@ -68,7 +68,7 @@ void FCGRenderManagerModule::StartupModule()
 		}))
 		.SetDisplayName(LOCTEXT("MainTabDisplayName", "CG Render Manager"))
 		.SetTooltipText(LOCTEXT("MainTabTooltip", "打开 CG影视渲染分层管理工具"))
-		.SetIcon(FSlateIcon(FAppStyle::GetAppStyleSetName(), "LevelEditor.Tabs.Cinematics"));
+		.SetIcon(FSlateIcon(FCGUIStyle::StyleName, "CG.Icon.Tab"));
 
 	StartupCallbackHandle = UToolMenus::RegisterStartupCallback(
 		FSimpleMulticastDelegate::FDelegate::CreateRaw(this, &FCGRenderManagerModule::RegisterMenus));
@@ -117,7 +117,7 @@ void FCGRenderManagerModule::RegisterMenus()
 		FUIAction(FExecuteAction::CreateRaw(this, &FCGRenderManagerModule::PluginButtonClicked)),
 		LOCTEXT("ToolbarButtonLabel", "CG Render Manager"),
 		LOCTEXT("ToolbarButtonTooltip", "打开 CG影视渲染分层管理工具"),
-		FSlateIcon(FAppStyle::GetAppStyleSetName(), "LevelEditor.Tabs.Cinematics")
+		FSlateIcon(FCGUIStyle::StyleName, "CG.Icon.Toolbar")
 	));
 
 	UE_LOG(LogCGRenderManager, Display, TEXT("[CGRenderManager] Toolbar button registered"));

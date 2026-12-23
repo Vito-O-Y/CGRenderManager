@@ -76,6 +76,10 @@ void FCGUIStyle::Initialize()
         const FString BrandMarkPath = FPaths::ConvertRelativePathToFull(
             FPaths::Combine(Plugin->GetBaseDir(), TEXT("Resources"), TEXT("BrandMark.png")));
         SetBrush("CG.BrandMark", new FSlateDynamicImageBrush(FName(*BrandMarkPath), FVector2D(36.0, 36.0)));
+        // 主工具栏按钮（LevelEditor 主工具栏 SlimToolBar 图标 20×20）与标签页图标（SDockTab 默认 16×16）
+        // 共用同一张品牌图，统一掉引擎自带的场记板图标。
+        SetBrush("CG.Icon.Toolbar", new FSlateDynamicImageBrush(FName(*BrandMarkPath), FVector2D(20.0, 20.0)));
+        SetBrush("CG.Icon.Tab", new FSlateDynamicImageBrush(FName(*BrandMarkPath), FVector2D(16.0, 16.0)));
     }
     SetBrush("CG.Nav.Background", new FSlateRoundedBoxBrush(FLinearColor::White, 5.0f));
     SetBrush("CG.Selection.Background", new FSlateRoundedBoxBrush(CGUIColors::AccentSoft, 5.0f));
