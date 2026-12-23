@@ -131,7 +131,7 @@ CompatibleWith = 主.次.0-兼容Changelist+分支名
 - 换引擎补丁版本（如 5.6.1 → 5.6.2）需要重新编译打包；
 - 打包脚本会排除 `.pdb`（体积大且仅调试用），需要调试符号时手动加回；
 - 分发前建议确认 `.uplugin` 里：
-  - `VersionName`（当前 `1.0.0`）
+  - `VersionName`（当前 `2.2.11`）
   - `CreatedBy`（当前 `Vito`）
   - `Icons.Icon128`（`Resources/Icon128.png`）
 - 启动日志自检：打开编辑器后在 Output Log 搜 `[CGRenderManager]`，应看到
@@ -170,8 +170,8 @@ CompatibleWith = 主.次.0-兼容Changelist+分支名
 - **发布包路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`**，每次都覆盖同一个文件，
   不保留带版本号/时间戳后缀的副本（文件名里的 5.6.1 指目标引擎小版本，不是插件版本，插件版本看 `.uplugin` 的 `VersionName`）。
 - 打包脚本默认输出到插件目录旁；用 `-OutputZip` 指定路径时不要再手工复制，避免忘记同步。
-- **版本记录**：`Backup\` 下保存历史版本快照（目录副本 + 当时的发布包副本），
-  `Backup\VERSIONS.md` 记录每版的 DLL 大小/时间、发布包 SHA256 与改动摘要；打包脚本已排除该目录，不会进入发布包。
+- **版本记录**：`Docs\CHANGELOG\` 下**一条记录一个 `.md`**（文件名 `<记录号3位>-<版本号>.md`，如 `101-2.2.11.md`），总索引见 `Docs\CHANGELOG\README.md`；每条记录含该版的 DLL 大小/时间、发布包 SHA256 与改动摘要。新增记录时同步在索引表首行登记。
+  `Backup\` 只保留历史版本快照（目录副本 + 当时的发布包副本）；打包脚本已排除该目录，不会进入发布包；`Docs\` 会随文档打进发布包。
 - **不要碰 U100（`D:\bug\U100`）**：
   - 不在里面改代码，也不解压 / 覆盖它的插件目录；
   - 不把新 DLL 复制进去，不同步、不替换；

@@ -30,7 +30,7 @@ This phase redesigns only the **镜头管理** page visual presentation. It cont
 ## Files changed
 
 - `Source/CGRenderManager/Private/SCGShotsPage.cpp`
-- `Docs/UI2_PHASE3_SHOT_MANAGEMENT.md`
+- `UI2_PHASE3_SHOT_MANAGEMENT.md`
 
 No data schema, JSON format, MRQ job generation, lighting decomposition logic, plugin descriptor, build rules, or engine files were changed.
 

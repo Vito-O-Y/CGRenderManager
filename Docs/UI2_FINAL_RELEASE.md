@@ -42,8 +42,8 @@
 - `Source/CGRenderManager/Private/CGUIWidgets.*`：可复用视觉控件。
 - `Source/CGRenderManager/Private/SCGMainWindow.*`：主窗口与导航。
 - `Source/CGRenderManager/Private/SCG*Page.cpp`：各业务页面。
-- `Docs/UI_DESIGN_SYSTEM.md`：设计系统说明。
-- `Docs/UI2_PHASE*_*.md`：分阶段改造记录。
+- `UI_DESIGN_SYSTEM.md`：设计系统说明。
+- `UI2_PHASE*_*.md`：分阶段改造记录。
 
 ## 安装
 1. 关闭 Unreal Editor。

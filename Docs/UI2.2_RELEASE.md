@@ -38,7 +38,7 @@
 - `Source/CGRenderManager/Private/SCGShotsPage.cpp`
 - `Source/CGRenderManager/Private/SCGLightingPage.cpp`
 - `CGRenderManager.uplugin`
-- `Docs/UI_DESIGN_SYSTEM.md`
+- `UI_DESIGN_SYSTEM.md`
 
 ## 验证状态
 
