@@ -176,3 +176,17 @@
 - `SCGSettingsPage.cpp::MakeRenderSettingsPage`：`MakePageHeader` 第二参数由 `FText::GetEmpty()` 改为 `LOCTEXT("SettingsSubtitle", "从项目的 MoviePipelinePrimaryConfig 资产采集参数")`（Small / TextMuted 副标题，位于主标题下）。
 - 编译 5 action，UBA 7.28 s，总 9.91 s，Result Succeeded。DLL 1,966,592 B（2026-12-23 11:21:35）SHA256 `46CA7FA4533CD0010B4D21DF268BB9673676831D9C9ABDE8304C5D3244F59604`。
 - 打包：自动升版 2.2.8 → **2.2.9**（Version 229），FriendlyName `CG Render Manager UI 2.2.9`；`-NoBump` 重打后 zip 903,840 B（2026-12-23 11:21:58）SHA256 `9AFE83AD012643685C49564B81BA95679E426517910CFC4CDCD62E6653CA9F66`，79 项，DLL 与本地一致。
+
+## 2.2.10（记录 #100）— 灯光改名页统一「Card → SubCard → 控件」
+
+- 用户需求（m14352）：让灯光改名页也完全统一到 Dark Studio 语言，从扫描结果树（默认 `SExpandableArea` + `CG.GroupBorder`）这层下手。
+- `SCGLightRenamePage.cpp::MakeLightRenamePage`：去掉页面外层 `CG.Panel` 与结果区 `CG.Panel`；「命名规则」「扫描结果」两张 `CG.Card`（Padding 14,12）直接竖排，间距 12px；结果卡标题行 = 标题 + 计数胶囊（`CG.Badge.Info`，白字 Small；`Visibility_Lambda` 无结果时折叠，`Text_Lambda` 显示「共 N 个文件夹  /  M 个 Actor」）+ 右侧 [扫描场景灯光][一键改名]（`CG.Button.Primary`）；滚动区 `SScrollBox` 直接放 `LightRenameListBox`。
+- `SCGLightRenamePage.cpp::RebuildLightRenameList`：删除原「共 N 个文件夹 / M 个 Actor」灰字行（改为标题胶囊）。树三级：
+  - 大文件夹：`MakeLightingExpandable`（`CG.SubCard`，Section 字号标题 + 胶囊「N 个子文件夹 · M 个 Actor」），StateKey `LightRename.Big.<大文件夹>`；
+  - 小文件夹：新增 `MakeRenameNestedExpandable`（`CG.SubCard.Inset`，Body 字号标题 + 胶囊「N 个 Actor」，HeaderPadding 5,2 / Padding 6,0,6,4），StateKey `LightRename.Small.<大文件夹>/<小文件夹>`；
+  - Actor 行：`SBorder CG.ActorRow`（Padding 10,4）内 Body 字号 `TextPrimary` 的 Actor 名（原 Tiny/TextMuted 纯文字）。
+  - 展开状态走 `CGUIState::IsLightingAreaExpanded` / `SetLightingAreaExpanded`（默认展开，与灯光拆解分区共用同一持久化 map）。
+- 未改扫描 / 改名逻辑、数据与存档字段。
+- 编译：`Test_ProjectsEditor Win64 Development`，4 action（SCGLightRenamePage.cpp），UBA 6.55 s，总 9.05 s，Result Succeeded。DLL 1,981,440 B SHA256 `E08B732626EBB7176F84B1C46B684523B19BEC5326C14A26C24218E1ACC68139`。
+- 打包：自动升版 2.2.9 → **2.2.10**（Version 230），FriendlyName `CG Render Manager UI 2.2.10`；`-NoBump` 重打后 zip 910,652 B（2026-12-23 11:30:15）SHA256 `69F3DD49521A3C37E80C1B954A548F4C9FBC02B505ADC5DD0AE17130514FED45`，79 项；包内 uplugin 2.2.10 / Version 230 / Installed=true / EngineVersion 5.6.0-43139311+++UE5+Release-5.6；DLL 与本地一致。
+- 未实机点验，未改 U100，未推送。

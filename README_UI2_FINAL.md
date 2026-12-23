@@ -28,3 +28,7 @@ See `Docs/UI2_PHASE8_CONSISTENCY_PASS.md` for the exact scope and validation bou
 ## UI 2.2.9
 
 灯光改名页的「命名规则」卡与「扫描结果」卡由 `CG.SubCard` 提升为一级大卡片 `CG.Card`；渲染参数页标题下新增副标题「从项目的 MoviePipelinePrimaryConfig 资产采集参数」。
+
+## UI 2.2.10
+
+灯光改名页统一为「Card → SubCard → 控件」的 Dark Studio 结构：去掉页面外层 `CG.Panel`，「命名规则」「扫描结果」两张 `CG.Card` 直接竖排；扫描结果树的大文件夹改用 `CG.SubCard` 可折叠卡、小文件夹改用 `CG.SubCard.Inset` 嵌套折叠卡、Actor 行改用 `CG.ActorRow`，各级标题带计数胶囊，折叠展开状态按文件夹记忆（`CGUIState`）。详见 `Docs/UI2_PHASE6_LIGHTING_DETAIL.md` 的 2.2.10 小节。

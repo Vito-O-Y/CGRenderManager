@@ -3,6 +3,14 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-23 记录 #100 — 灯光改名页统一 Card → SubCard → 控件（2.2.10）
+
+- 用户需求（m14352）：灯光改名页完全统一到 Dark Studio 语言，从扫描结果树（默认 `SExpandableArea` + `CG.GroupBorder`）这层下手。
+- `SCGLightRenamePage.cpp`：去掉页面级 `CG.Panel`；「命名规则」「扫描结果」两卡 `CG.Card`(14,12) 直接竖排 12px 间距；结果卡标题行加计数胶囊 + 按钮；树改为 `CG.SubCard`（大文件夹）→ `CG.SubCard.Inset`（小文件夹）→ `CG.ActorRow`（Actor 行），标题带计数胶囊，折叠状态存 `CGUIState`（`LightRename.Big.*` / `LightRename.Small.*/*`）。扫描 / 改名逻辑与存档不变。
+- 文档：`README_UI2_FINAL.md`、`Docs/UI2_PHASE6_LIGHTING_DETAIL.md` 追加 2.2.10 说明；uplugin 2.2.9 → 2.2.10（Version 230，FriendlyName `CG Render Manager UI 2.2.10`）。
+- 编译：4 action，UBA 6.55 s，总 9.05 s，Result Succeeded。DLL 1,981,440 B（2026-12-23 11:29:40）SHA256 `E08B732626EBB7176F84B1C46B684523B19BEC5326C14A26C24218E1ACC68139`。
+- 打包：zip 910,652 B（2026-12-23 11:30:15）SHA256 `69F3DD49521A3C37E80C1B954A548F4C9FBC02B505ADC5DD0AE17130514FED45`，79 项；包内 uplugin 2.2.10 / Version 230 / Installed=true；DLL 与本地一致。未实机点验，未动 U100，未推送。
+
 ## 2026-12-23 记录 #99 — 灯光改名页命名规则/扫描结果改 CG.Card + 渲染参数页副标题（2.2.9）
 
 - 用户需求（m14312）：① 灯光改名页「命名规则」卡与「扫描结果」卡改为 `CG.Card` 一级大卡片；② 渲染参数页添加副标题「从项目的 MoviePipelinePrimaryConfig 资产采集参数」。
