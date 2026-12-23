@@ -222,4 +222,13 @@ struct FCGSmallQueue
 	/** 勾选后：创建 Job 时把延迟渲染/路径追踪器的「累加器包含透明度」覆盖为 True；默认不勾选=不覆盖，沿用主设置（模板）里的值。 */
 	UPROPERTY(EditAnywhere, meta = (DisplayName = "累加器包含透明度"))
 	bool bAccumulatorIncludesAlpha = false;
+
+	// ---------------------------------------------------------------------
+	// 界面内存回执（不进 UPROPERTY，不写 LightingData.json）：上次「扫描关卡/定序器」成功后记下的数量摘要，
+	// 供「正在编辑」上下文条显示「已扫描：N 子关卡 · N 灯光层 · N 角色」。重新扫描会覆盖，模板切换后失效。
+	// ---------------------------------------------------------------------
+	bool bScanReceiptValid = false;
+	int32 ScanReceiptSublevels = 0;
+	int32 ScanReceiptLightLayers = 0;
+	int32 ScanReceiptActors = 0;
 };

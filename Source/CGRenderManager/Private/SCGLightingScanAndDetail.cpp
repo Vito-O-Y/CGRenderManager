@@ -690,6 +690,24 @@ FReply SCGMainWindow::ScanLightingQueue(bool bAutoCreateNameRules)
 
 	if (bChanged)
 	{
+		// 扫描回执：只放界面内存（不是 UPROPERTY，不写盘），在「正在编辑」上下文条右侧显示本次扫到的数量；
+		// 换模板时段会清掉旧回执，再次扫描会重新写入。
+		const FCGLightingDetailView View = ResolveLightingDetailView(*Queue);
+		int32 LightLayerCount = 0;
+		if (View.Folders)
+		{
+			for (const FCGLightFolderState& Folder : *View.Folders)
+			{
+				if (Folder.ActorCount != 0)
+				{
+					++LightLayerCount;
+				}
+			}
+		}
+		Queue->bScanReceiptValid = true;
+		Queue->ScanReceiptSublevels = View.Sublevels ? View.Sublevels->Num() : 0;
+		Queue->ScanReceiptLightLayers = LightLayerCount;
+		Queue->ScanReceiptActors = View.Actors ? View.Actors->Num() : 0;
 		SaveLighting();
 		RebuildLightingDetail();
 	}
@@ -935,13 +953,13 @@ namespace
 	TSharedRef<SWidget> MakeLightingCountBadge(TAttribute<FText> Text)
 	{
 		return SNew(SBorder)
-			.BorderImage(FCGUIStyle::Get().GetBrush("CG.Badge.Info"))
+			.BorderImage(FCGUIStyle::Get().GetBrush("CG.Pill.Neutral"))
 			.Padding(FMargin(8.0f, 1.0f))
 			[
 				SNew(STextBlock)
 				.Text(MoveTemp(Text))
 				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-				.ColorAndOpacity(FLinearColor::White)
+				.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
 			];
 	}
 
@@ -1121,6 +1139,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightingActorArea(const FCGLightingDetail
 			SNew(SButton)
 			.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
 			.ContentPadding(FMargin(10.0f, 4.0f))
+			.Visibility_Lambda([this]() { return LightingActorSearch.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })
 			.ToolTipText(LOCTEXT("ActorSearchClearTip", "清空搜索框内容，恢复显示全部角色。"))
 			.OnClicked_Lambda([this]()
 			{
@@ -1240,6 +1259,51 @@ void SCGMainWindow::RebuildLightingActorRows()
 		[ MakeBulkButton(LOCTEXT("AllHoldout", "全部坚持"), LOCTEXT("AllHoldoutTip", "把当前列表（含搜索结果）里的角色全部设为坚持（Holdout）；若已全部为坚持则按钮高亮。"), ECGActorVisibility::Holdout) ]
 	];
 
+	// 搜索无匹配：不留一片空白，直接说明搜了什么，并给一个「清除搜索」入口。
+	if (VisibleIndices.Num() == 0 && !LightingActorSearch.IsEmpty())
+	{
+		const FString SearchText = LightingActorSearch;
+		LightingActorRowsBox->AddSlot().AutoHeight().Padding(2.0f, 2.0f)
+		[
+			SNew(SBorder)
+			.BorderImage(FCGUIStyle::Get().GetBrush("CG.ActorRow"))
+			.Padding(FMargin(10.0f, 5.0f))
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+				[
+					SNew(STextBlock)
+					.Text(FText::FromString(FString::Printf(TEXT("没有匹配「%s」的角色"), *SearchText)))
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+					.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					SNew(SButton)
+					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Quiet"))))
+					.ContentPadding(FMargin(8.0f, 2.0f))
+					.ToolTipText(LOCTEXT("ActorSearchNoMatchClearTip", "清空搜索框内容，恢复显示全部角色。"))
+					.OnClicked_Lambda([this]()
+					{
+						LightingActorSearch.Reset();
+						if (LightingActorSearchBox.IsValid())
+						{
+							LightingActorSearchBox->SetText(FText::GetEmpty());
+						}
+						RebuildLightingActorRows();
+						return FReply::Handled();
+					})
+					[
+						SNew(STextBlock)
+						.Text(LOCTEXT("ActorSearchClearLink", "清除搜索"))
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+						.ColorAndOpacity(FCGUIStyle::ColorLink())
+					]
+				]
+			]
+		];
+	}
+
 	for (const int32 Index : VisibleIndices)
 	{
 		const FCGActorState& Actor = Actors[Index];
@@ -1258,11 +1322,11 @@ void SCGMainWindow::RebuildLightingActorRows()
 					.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
 				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-				[ SNew(SBox).WidthOverride(ActorStateColumnWidths[0]) [ MakeActorStateButton(Index, ECGActorVisibility::Visible, LOCTEXT("VisVisible", "可见"), FText::GetEmpty()) ] ]
+				[ SNew(SBox).WidthOverride(ActorStateColumnWidths[0]) [ MakeActorStateButton(Index, ECGActorVisibility::Visible, LOCTEXT("VisVisible", "可见"), LOCTEXT("VisVisibleTip", "对应组件细节面板 Rendering → 可见（Visible）：角色本体与阴影正常参与渲染。")) ] ]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-				[ SNew(SBox).WidthOverride(ActorStateColumnWidths[1]) [ MakeActorStateButton(Index, ECGActorVisibility::ShadowOnly, LOCTEXT("VisShadow", "仅阴影"), FText::GetEmpty()) ] ]
+				[ SNew(SBox).WidthOverride(ActorStateColumnWidths[1]) [ MakeActorStateButton(Index, ECGActorVisibility::ShadowOnly, LOCTEXT("VisShadow", "仅阴影"), LOCTEXT("VisShadowTip", "对应组件细节面板 Rendering → 仅阴影（ShadowOnly）：角色本体不可见，只保留阴影。")) ] ]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-				[ SNew(SBox).WidthOverride(ActorStateColumnWidths[2]) [ MakeActorStateButton(Index, ECGActorVisibility::Hidden, LOCTEXT("VisHidden", "完全隐藏"), FText::GetEmpty()) ] ]
+				[ SNew(SBox).WidthOverride(ActorStateColumnWidths[2]) [ MakeActorStateButton(Index, ECGActorVisibility::Hidden, LOCTEXT("VisHidden", "完全隐藏"), LOCTEXT("VisHiddenTip", "对应组件细节面板 Rendering → 完全隐藏（Hidden）：角色完全不参与渲染。")) ] ]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 				[ SNew(SBox).WidthOverride(ActorStateColumnWidths[3]) [ MakeActorStateButton(Index, ECGActorVisibility::Holdout, LOCTEXT("VisHoldout", "坚持"), LOCTEXT("VisHoldoutTip", "对应组件细节面板 Rendering → 坚持（Holdout）：本体透明，保留阴影、反射、间接光。")) ] ]
 				+ SHorizontalBox::Slot().AutoWidth()
@@ -1701,7 +1765,7 @@ void SCGMainWindow::RebuildLightingDetail()
 		LightingDetailRoot->AddSlot().AutoHeight().Padding(4.0f, 6.0f)
 		[
 			SNew(STextBlock)
-			.Text(LOCTEXT("NoQueueDetail", "请在左侧选择一个镜头与小队列。"))
+			.Text(LOCTEXT("NoQueueDetail", "请在中间的小队列列表点一行，选中要编辑的小队列。"))
 			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
 			.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
 		];

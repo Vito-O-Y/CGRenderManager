@@ -262,6 +262,8 @@ private:
 	TArray<FCGActorState>* LightingActorRowsActors = nullptr;
 	int32 LightingShotIndex = -1;
 	int32 LightingQueueIndex = -1;
+	/** 等待原地确认删除的小队列下标（-1 表示没有）；点「删除」先进入确认条，确认前不写盘。 */
+	int32 LightingPendingDeleteQueueIndex = -1;
 	TArray<TSharedPtr<FString>> TemplateOptions;
 	TSharedPtr<SVerticalBox> SubmitList;
 	FTSTicker::FDelegateHandle SubmitTickerHandle;
