@@ -814,74 +814,86 @@ void SCGMainWindow::RebuildSubmitList()
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()
 				[
-					SNew(SBox).HeightOverride(1.0f)
+					// 分隔线从任务文字的缩进位置开始，强化「镜头标题 -> 任务行」的嵌套层级。
+					SNew(SBorder)
+					.BorderImage(FCGUIStyle::Get().GetBrush("CG.Transparent"))
+					.Padding(FMargin(25.0f, 0.0f, 11.0f, 0.0f))
 					[
-						SNew(SBorder)
-						.BorderImage(FCGUIStyle::Get().GetBrush("CG.Submit.RowDivider"))
-						.Padding(FMargin(0.0f))
+						SNew(SBox).HeightOverride(1.0f)
+						[
+							SNew(SBorder)
+							.BorderImage(FCGUIStyle::Get().GetBrush("CG.Submit.RowDivider"))
+							.Padding(FMargin(0.0f))
+						]
 					]
 				]
 				+ SVerticalBox::Slot().AutoHeight()
 				[
 					SNew(SBox).HeightOverride(34.0f)
 					[
-						SAssignNew(RowBorder, SBorder)
-						.BorderImage(FCGUIStyle::Get().GetBrush("CG.Submit.Row"))
-						.Padding(FMargin(0.0f))
+						// 任务行左右各缩进 11px，行内文字再缩进 14px（文字起点 25px，组头文字 11px），从左侧看出层级。
+						SNew(SBorder)
+						.BorderImage(FCGUIStyle::Get().GetBrush("CG.Transparent"))
+						.Padding(FMargin(11.0f, 0.0f, 11.0f, 0.0f))
 						[
-							SNew(SOverlay)
-							+ SOverlay::Slot()
+							SAssignNew(RowBorder, SBorder)
+							.BorderImage(FCGUIStyle::Get().GetBrush("CG.Submit.Row"))
+							.Padding(FMargin(0.0f))
 							[
-								SNew(SBorder)
-								.BorderImage(FCGUIStyle::Get().GetBrush("CG.Transparent"))
-								.Padding(FMargin(11.0f, 0.0f, 11.0f, 0.0f))
-								.VAlign(VAlign_Center)
+								SNew(SOverlay)
+								+ SOverlay::Slot()
 								[
-									SNew(SHorizontalBox)
-									+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center).Padding(0.0f, 0.0f, 8.0f, 0.0f)
+									SNew(SBorder)
+									.BorderImage(FCGUIStyle::Get().GetBrush("CG.Transparent"))
+									.Padding(FMargin(14.0f, 0.0f, 11.0f, 0.0f))
+									.VAlign(VAlign_Center)
 									[
-										SNew(STextBlock)
-										.Text(FText::FromString(Row.LayerName))
-										.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
-										.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
-									]
-									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-									[
-										SNew(SBox).WidthOverride(88.0f).HeightOverride(22.0f)
+										SNew(SHorizontalBox)
+										+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center).Padding(0.0f, 0.0f, 8.0f, 0.0f)
 										[
-											SAssignNew(StatusBadge, SBorder)
-											.BorderImage(FCGUIStyle::Get().GetBrush("CG.Pill.Neutral"))
-											.Padding(FMargin(0.0f))
-											.HAlign(HAlign_Center)
-											.VAlign(VAlign_Center)
+											SNew(STextBlock)
+											.Text(FText::FromString(Row.LayerName))
+											.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+											.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+										]
+										+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+										[
+											SNew(SBox).WidthOverride(88.0f).HeightOverride(22.0f)
 											[
-												SNew(SHorizontalBox)
-												+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 4.0f, 0.0f)
+												SAssignNew(StatusBadge, SBorder)
+												.BorderImage(FCGUIStyle::Get().GetBrush("CG.Pill.Neutral"))
+												.Padding(FMargin(0.0f))
+												.HAlign(HAlign_Center)
+												.VAlign(VAlign_Center)
 												[
-													SAssignNew(StatusIcon, STextBlock)
-													.Text(FText::FromString(TEXT("•")))
-													.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.SmallBold"))
-													.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
-												]
-												+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-												[
-													SAssignNew(StatusText, STextBlock)
-													.Text(FText::FromString(Row.Status))
-													.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.SmallBold"))
-													.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+													SNew(SHorizontalBox)
+													+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 4.0f, 0.0f)
+													[
+														SAssignNew(StatusIcon, STextBlock)
+														.Text(FText::FromString(TEXT("•")))
+														.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.SmallBold"))
+														.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+													]
+													+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+													[
+														SAssignNew(StatusText, STextBlock)
+														.Text(FText::FromString(Row.Status))
+														.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.SmallBold"))
+														.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+													]
 												]
 											]
 										]
 									]
 								]
-							]
-							+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center)
-							[
-								SAssignNew(FailStrip, SBorder)
-								.BorderImage(FCGUIStyle::Get().GetBrush("CG.Transparent"))
-								.Padding(FMargin(0.0f))
+								+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center)
 								[
-									SNew(SBox).WidthOverride(2.0f).HeightOverride(14.0f)
+									SAssignNew(FailStrip, SBorder)
+									.BorderImage(FCGUIStyle::Get().GetBrush("CG.Transparent"))
+									.Padding(FMargin(0.0f))
+									[
+										SNew(SBox).WidthOverride(2.0f).HeightOverride(14.0f)
+									]
 								]
 							]
 						]
