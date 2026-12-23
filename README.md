@@ -46,12 +46,12 @@
 | 完整功能与操作说明 | [Docs/USER_GUIDE.md](Docs/USER_GUIDE.md) |
 | 全部文档索引 | [Docs/README.md](Docs/README.md) |
 | 每一次修改 / 版本记录 | [Docs/CHANGELOG/README.md](Docs/CHANGELOG/README.md) |
-| UI 2.2.x 界面改动摘要 | [Docs/README_UI2_FINAL.md](Docs/README_UI2_FINAL.md) |
+| 最新 UI 改动（2.2.11） | [Docs/CHANGELOG/101-2.2.11.md](Docs/CHANGELOG/101-2.2.11.md) |
+| UI 各版本摘要 / 设计系统 | 并入 [Docs/CHANGELOG/README.md](Docs/CHANGELOG/README.md) 对应版本文件（设计系统见 [2.2.0.md](Docs/CHANGELOG/2.2.0.md) 附录） |
 | 打包、版本号、Git 约定 | [Docs/PACKAGING.md](Docs/PACKAGING.md) |
-| UI 设计规范 | [Docs/UI_DESIGN_SYSTEM.md](Docs/UI_DESIGN_SYSTEM.md) |
 | 开发期诊断脚本 | [Docs/DIAGNOSTICS.md](Docs/DIAGNOSTICS.md) |
 
-> 约定：根目录只保留本 README；其余文档都在 `Docs\`；修改记录在 `Docs\CHANGELOG\` 下按 `<记录号3位>-<版本号>.md` 一条一个文件（索引见 [Docs/CHANGELOG/README.md](Docs/CHANGELOG/README.md)）。
+> 约定：根目录只保留本 README；其余文档都在 `Docs\`；修改记录（含 UI 各版本的改动细节与摘要）在 `Docs\CHANGELOG\` 下按 `<记录号3位>-<版本号>.md` 一条一个文件，索引见 [Docs/CHANGELOG/README.md](Docs/CHANGELOG/README.md)。
 
 ## 目录结构
 
@@ -65,8 +65,7 @@ CGRenderManager/
 │   ├── USER_GUIDE.md                # 使用手册
 │   ├── PACKAGING.md                 # 打包与分发
 │   ├── DIAGNOSTICS.md               # 诊断脚本说明
-│   ├── README_UI2_FINAL.md / UI2*.md / UI2_PHASE*.md / UI_DESIGN_SYSTEM.md
-│   └── CHANGELOG/                   # 修改记录：一条一个 .md + README.md 索引
+│   └── CHANGELOG/                   # 修改记录 + 各版本 UI 改动摘要/设计系统：一条一个 .md + README.md 索引
 ├── Resources/                       # Icon32/64/128.png
 ├── Tools/
 │   ├── PackagePrecompiled.ps1       # 一键预编译包脚本
