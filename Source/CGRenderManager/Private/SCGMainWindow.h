@@ -246,6 +246,11 @@ private:
 	TSharedPtr<SVerticalBox> LightRenameListBox;
 	/** 是否点过「扫描场景灯光」：用于区分「未扫描」与「扫描到 0 个」两种空状态。 */
 	bool bLightRenameScanned = false;
+	/** 上次「一键改名」的统计（已改名 / 跳过 / 未勾选）：只放页面内存，改名后写入，重新扫描清空。 */
+	bool bLightRenameHasLastResult = false;
+	int32 LightRenameLastRenamedCount = 0;
+	int32 LightRenameLastSkippedCount = 0;
+	int32 LightRenameLastUnselectedCount = 0;
 
 	// 灯光拆解状态
 	TMap<FString, TArray<FCGSmallQueue>> LightingQueues;

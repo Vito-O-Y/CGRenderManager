@@ -28,6 +28,7 @@ namespace
 	TSharedRef<SWidget> MakeSegmentCheck(FLightRenameObjectPtr WeakObject, const FText& Label, const FString& Key, bool UCGLightRenameObject::* Member)
 	{
 		return SNew(SCheckBox)
+			.Style(&FCGUIStyle::Get().GetWidgetStyle<FCheckBoxStyle>(FName(TEXT("CG.CheckBox"))))
 			.IsChecked_Lambda([WeakObject, Member]()
 			{
 				const UCGLightRenameObject* Object = WeakObject.Get();
