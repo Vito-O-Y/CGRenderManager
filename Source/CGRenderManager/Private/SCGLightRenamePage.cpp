@@ -114,130 +114,94 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightRenamePage()
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 10.0f)
 			[
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 				[
-					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-					[
-						SNew(STextBlock).Text(LOCTEXT("RenameResultsTitle", "扫描结果"))
-						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
-						.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
-					]
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
-					[
-						SNew(SBorder)
-						.BorderImage(FCGUIStyle::Get().GetBrush("CG.Pill.Neutral"))
-						.Padding(FMargin(8.0f, 2.0f))
-						.Visibility_Lambda([this]()
-						{
-							return (LightRenameObject && LightRenameObject->Items.Num() > 0) ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
-						})
-						[
-							SNew(STextBlock)
-							.Text_Lambda([this]()
-							{
-								if (!LightRenameObject || LightRenameObject->Items.Num() == 0)
-								{
-									return FText::GetEmpty();
-								}
-								TSet<FString> FolderPairs;
-								FolderPairs.Reserve(LightRenameObject->Items.Num());
-								int32 SelectedCount = 0;
-								for (const UCGLightRenameObject::FCGLightRenameItem& Item : LightRenameObject->Items)
-								{
-									FolderPairs.Add(Item.BigFolder + TEXT("/") + Item.SmallFolder);
-									if (Item.bSelected)
-									{
-										++SelectedCount;
-									}
-								}
-								return FText::FromString(FString::Printf(TEXT("共 %d 个文件夹  /  %d 个 Actor  /  已选 %d"), FolderPairs.Num(), LightRenameObject->Items.Num(), SelectedCount));
-							})
-							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-							.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
-						]
-					]
-					+ SHorizontalBox::Slot().FillWidth(1.0f)
-					[
-						SNew(SSpacer).Size(FVector2D(8.0f, 1.0f))
-					]
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-					[
-						SNew(SButton).TextStyle(&FCGUIStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("CG.ButtonText"))))
-						.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Primary"))
-						.Text(LOCTEXT("ScanLightsButton", "扫描场景灯光"))
-						.OnClicked(this, &SCGMainWindow::OnScanLightsClicked)
-					]
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
-					[
-						SNew(SButton).TextStyle(&FCGUIStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("CG.ButtonText"))))
-						.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Primary"))
-						.IsEnabled_Lambda([this]()
-						{
-							if (!LightRenameObject || LightRenameObject->Items.Num() == 0)
-							{
-								return false;
-							}
-							for (const UCGLightRenameObject::FCGLightRenameItem& Item : LightRenameObject->Items)
-							{
-								if (Item.bSelected)
-								{
-									return true;
-								}
-							}
-							return false;
-						})
-						.ToolTipText_Lambda([this]()
-						{
-							if (!LightRenameObject || LightRenameObject->Items.Num() == 0)
-							{
-								return LOCTEXT("RenameLightsTipNeedScan", "还没有扫描结果，请先扫描场景灯光");
-							}
-							for (const UCGLightRenameObject::FCGLightRenameItem& Item : LightRenameObject->Items)
-							{
-								if (Item.bSelected)
-								{
-									return FText::GetEmpty();
-								}
-							}
-							return LOCTEXT("RenameLightsTipNeedSelect", "还没有勾选任何 Actor");
-						})
-						.Text(LOCTEXT("RenameLightsButton", "一键改名"))
-						.OnClicked(this, &SCGMainWindow::OnRenameLightsClicked)
-					]
+					SNew(STextBlock).Text(LOCTEXT("RenameResultsTitle", "扫描结果"))
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Section"))
+					.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
 				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 6.0f, 0.0f, 0.0f)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
 				[
-					SNew(SHorizontalBox)
+					SNew(SBorder)
+					.BorderImage(FCGUIStyle::Get().GetBrush("CG.Pill.Neutral"))
+					.Padding(FMargin(8.0f, 2.0f))
 					.Visibility_Lambda([this]()
 					{
-						return bLightRenameHasLastResult ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+						return (LightRenameObject && LightRenameObject->Items.Num() > 0) ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
 					})
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 5.0f, 0.0f)
-					[
-						SNew(STextBlock)
-						.Text(LOCTEXT("RenameLastResultTick", "✓"))
-						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-						.ColorAndOpacity(FCGUIStyle::ColorSuccessText())
-					]
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 					[
 						SNew(STextBlock)
 						.Text_Lambda([this]()
 						{
-							if (!bLightRenameHasLastResult)
+							if (!LightRenameObject || LightRenameObject->Items.Num() == 0)
 							{
 								return FText::GetEmpty();
 							}
-							return FText::FromString(FString::Printf(
-								TEXT("上次改名：已改名 %d 个 · 跳过 %d 个（已一致）· 未勾选 %d 个"),
-								LightRenameLastRenamedCount, LightRenameLastSkippedCount, LightRenameLastUnselectedCount));
+							TSet<FString> FolderPairs;
+							FolderPairs.Reserve(LightRenameObject->Items.Num());
+							int32 SelectedCount = 0;
+							for (const UCGLightRenameObject::FCGLightRenameItem& Item : LightRenameObject->Items)
+							{
+								FolderPairs.Add(Item.BigFolder + TEXT("/") + Item.SmallFolder);
+								if (Item.bSelected)
+								{
+									++SelectedCount;
+								}
+							}
+							return FText::FromString(FString::Printf(TEXT("共 %d 个文件夹  /  %d 个 Actor  /  已选 %d"), FolderPairs.Num(), LightRenameObject->Items.Num(), SelectedCount));
 						})
-						.ToolTipText(LOCTEXT("RenameLastResultTip", "「跳过」包括：Actor 已失效、命名组合为空、名字剥掉前缀后为空、名字已与命名组合一致。"))
 						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
 						.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
 					]
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.0f)
+				[
+					SNew(SSpacer).Size(FVector2D(8.0f, 1.0f))
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					SNew(SButton).TextStyle(&FCGUIStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("CG.ButtonText"))))
+					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Primary"))
+					.Text(LOCTEXT("ScanLightsButton", "扫描场景灯光"))
+					.OnClicked(this, &SCGMainWindow::OnScanLightsClicked)
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
+				[
+					SNew(SButton).TextStyle(&FCGUIStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("CG.ButtonText"))))
+					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Primary"))
+					.IsEnabled_Lambda([this]()
+					{
+						if (!LightRenameObject || LightRenameObject->Items.Num() == 0)
+						{
+							return false;
+						}
+						for (const UCGLightRenameObject::FCGLightRenameItem& Item : LightRenameObject->Items)
+						{
+							if (Item.bSelected)
+							{
+								return true;
+							}
+						}
+						return false;
+					})
+					.ToolTipText_Lambda([this]()
+					{
+						if (!LightRenameObject || LightRenameObject->Items.Num() == 0)
+						{
+							return LOCTEXT("RenameLightsTipNeedScan", "还没有扫描结果，请先扫描场景灯光");
+						}
+						for (const UCGLightRenameObject::FCGLightRenameItem& Item : LightRenameObject->Items)
+						{
+							if (Item.bSelected)
+							{
+								return FText::GetEmpty();
+							}
+						}
+						return LOCTEXT("RenameLightsTipNeedSelect", "还没有勾选任何 Actor");
+					})
+					.Text(LOCTEXT("RenameLightsButton", "一键改名"))
+					.OnClicked(this, &SCGMainWindow::OnRenameLightsClicked)
 				]
 			]
 			+ SVerticalBox::Slot().FillHeight(1.0f)
@@ -281,11 +245,6 @@ FReply SCGMainWindow::OnScanLightsClicked()
 	}
 
 	LightRenameObject->Items.Reset();
-	// 重新扫描后清空上次改名回显（只清界面统计，不改动任何数据）。
-	bLightRenameHasLastResult = false;
-	LightRenameLastRenamedCount = 0;
-	LightRenameLastSkippedCount = 0;
-	LightRenameLastUnselectedCount = 0;
 	// 记录「已扫描」状态：0 结果时用于区分「从未扫描」与「扫描到但没有 _Light 大文件夹」。
 	bLightRenameScanned = true;
 
@@ -479,12 +438,6 @@ FReply SCGMainWindow::OnRenameLightsClicked()
 	UE_LOG(LogCGRenderManager, Display,
 		TEXT("[CGRenderManager] 灯光改名：已改名 %d 个，未勾选 %d 个，跳过 %d 个（Actor 失效 / 无前缀 / 名字已与命名组合一致）。"),
 		RenamedCount, UnselectedCount, SkippedCount);
-
-	// 回显到扫描结果卡头下方：只放页面内存（不写盘），重新扫描时清空。
-	bLightRenameHasLastResult = true;
-	LightRenameLastRenamedCount = RenamedCount;
-	LightRenameLastSkippedCount = SkippedCount;
-	LightRenameLastUnselectedCount = UnselectedCount;
 
 	RebuildLightRenameList();
 	return FReply::Handled();
