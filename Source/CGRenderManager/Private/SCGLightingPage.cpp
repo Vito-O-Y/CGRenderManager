@@ -102,8 +102,8 @@ public:
 			+ SOverlay::Slot()
 			[
 				SAssignNew(RowBorder, SBorder)
-				.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
-				.BorderBackgroundColor(this, &SCGQueueDropArea::GetRowColor)
+				.BorderImage(this, &SCGQueueDropArea::GetRowBrush)
+				.BorderBackgroundColor(FLinearColor::White)
 				.Padding(FMargin(3.0f))
 				[
 					InArgs._Content.Widget
@@ -217,9 +217,9 @@ private:
 		}
 	}
 
-	FSlateColor GetRowColor() const
+	const FSlateBrush* GetRowBrush() const
 	{
-		return FSlateColor(IsSelected.Get(false) ? FCGUIStyle::ColorAccentSoft() : FLinearColor(0.0f, 0.0f, 0.0f, 0.0f));
+		return FCGUIStyle::Get().GetBrush(IsSelected.Get(false) ? "CG.Card.Selected" : "CG.Card");
 	}
 
 	int32 RowIndex = 0;

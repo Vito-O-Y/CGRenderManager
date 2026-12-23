@@ -69,8 +69,11 @@ void FCGUIStyle::Initialize()
     SetBrush("CG.Nav.Background", new FSlateRoundedBoxBrush(FLinearColor::White, 5.0f));
     SetBrush("CG.Selection.Background", new FSlateRoundedBoxBrush(CGUIColors::AccentSoft, 5.0f));
     SetBrush("CG.Selection.Border", new FSlateRoundedBoxBrush(CGUIColors::AccentSoft, 5.0f, CGUIColors::Accent, 1.0f));
-    SetBrush("CG.Card", new FSlateRoundedBoxBrush(CGUIColors::Card, 6.0f, CGUIColors::Border, 1.0f));
-    SetBrush("CG.Card.Hover", new FSlateRoundedBoxBrush(CGUIColors::CardHover, 6.0f, CGUIColors::Border, 1.0f));
+	SetBrush("CG.Card", new FSlateRoundedBoxBrush(CGUIColors::Card, 6.0f, CGUIColors::Border, 1.0f));
+	// 选中的小队列行：AccentSoft 底 + Accent 描边。SBorder 会把 BorderBackgroundColor 与刷子自身 tint 相乘，
+	// 在 CG.Card 上再叠一层颜色只会更黑，所以选中态用独立的刷子。
+	SetBrush("CG.Card.Selected", new FSlateRoundedBoxBrush(CGUIColors::AccentSoft, 6.0f, CGUIColors::Accent, 1.0f));
+	SetBrush("CG.Card.Hover", new FSlateRoundedBoxBrush(CGUIColors::CardHover, 6.0f, CGUIColors::Border, 1.0f));
     SetBrush("CG.Panel", new FSlateRoundedBoxBrush(CGUIColors::Panel, 6.0f));
     SetBrush("CG.SubCard", new FSlateRoundedBoxBrush(CGUIColors::SubCard, 5.0f, CGUIColors::Border, 1.0f));
     // 嵌套子卡（如文件夹开关卡内的名字归类）：底色比一级 SubCard 更深、圆角更小，用来区分父子层级。
