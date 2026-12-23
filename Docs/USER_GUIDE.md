@@ -1,6 +1,6 @@
 # CG Render Manager 使用手册
 
-> 适用版本：**2.2.13**（Dark Studio UI 2.2）
+> 适用版本：**2.2.14**（Dark Studio UI 2.2）
 > 插件版本号唯一来源是 `CGRenderManager.uplugin` 的 `VersionName`，面板自动读取；打包脚本每次打包会把它 +1。
 
 [返回 README](../README.md) · [文档索引](README.md) · [修改记录](CHANGELOG/README.md)

@@ -146,7 +146,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeSubmitPage()
 								SNew(STextBlock)
 								.Text(LOCTEXT("SubmitQueue", "提交队列"))
 								.Font(ButtonFont)
-								.ColorAndOpacity(FSlateColor::UseForeground())
+								.ColorAndOpacity(FSlateColor(FLinearColor::White))
 							]
 							+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.0f, 0.0f, 0.0f, 0.0f)
 							[
@@ -181,14 +181,14 @@ TSharedRef<SWidget> SCGMainWindow::MakeSubmitPage()
 								SNew(STextBlock)
 								.Text(FText::FromString(TEXT("↻")))
 								.Font(FCoreStyle::GetDefaultFontStyle("Regular", 11))
-								.ColorAndOpacity(FSlateColor::UseForeground())
+								.ColorAndOpacity(FSlateColor(FLinearColor::White))
 							]
 							+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 							[
 								SNew(STextBlock)
 								.Text(LOCTEXT("RetryFailed", "重试失败"))
 								.Font(ButtonFont)
-								.ColorAndOpacity(FSlateColor::UseForeground())
+								.ColorAndOpacity(FSlateColor(FLinearColor::White))
 							]
 						]
 					]
@@ -204,14 +204,14 @@ TSharedRef<SWidget> SCGMainWindow::MakeSubmitPage()
 								SNew(STextBlock)
 								.Text(LOCTEXT("OpenMovieRenderQueue", "打开 MRQ 队列"))
 								.Font(ButtonFont)
-								.ColorAndOpacity(FSlateColor::UseForeground())
+								.ColorAndOpacity(FSlateColor(FLinearColor::White))
 							]
 							+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(5.0f, 0.0f, 0.0f, 0.0f)
 							[
 								SNew(STextBlock)
 								.Text(FText::FromString(TEXT("↗")))
 								.Font(FCoreStyle::GetDefaultFontStyle("Regular", 12))
-								.ColorAndOpacity(FSlateColor::UseForeground())
+								.ColorAndOpacity(FSlateColor(FLinearColor::White))
 							]
 						]
 					]
