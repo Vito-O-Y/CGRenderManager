@@ -24,3 +24,7 @@ See `Docs/UI2_PHASE8_CONSISTENCY_PASS.md` for the exact scope and validation bou
 ## UI 2.2.8
 
 灯光拆解页小队列列表的选中行最左侧新增一条 3×12 的蓝色竖向强调条（复用 `CG.ShotIndicator`），与镜头列表 Shot 按钮的选中样式保持一致。
+
+## UI 2.2.9
+
+灯光改名页的「命名规则」卡与「扫描结果」卡由 `CG.SubCard` 提升为一级大卡片 `CG.Card`；渲染参数页标题下新增副标题「从项目的 MoviePipelinePrimaryConfig 资产采集参数」。

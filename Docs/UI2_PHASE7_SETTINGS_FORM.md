@@ -65,3 +65,8 @@
 - 需求（用户 m13496）：删除渲染配置模板四张卡（Lumen / 路径追踪 / AOV / ID）标题下的说明文字（「实时全局光照配置」等四句同步删除）。
 - 实现（`SCGSettingsPage.cpp::MakeDarkStudioTemplateCard`）：去掉 `Description` 参数及说明文字的 `STextBlock` 槽；标题槽底部 Padding 改为 9；四个调用点移除对应的 `LOCTEXT`。只保留标题与 `SObjectPropertyEntryBox` 资产选择框。
 - 编译 4 action / 7.63 s 成功；打包 2.1.28（Version 238）。
+
+## 2.2.9（记录 #99）— 渲染参数页副标题
+
+- 需求（用户 m14312）：渲染参数页标题下添加副标题「从项目的 MoviePipelinePrimaryConfig 资产采集参数」。
+- `SCGSettingsPage.cpp::MakeRenderSettingsPage`：`MakePageHeader(渲染参数, LOCTEXT("SettingsSubtitle", "从项目的 MoviePipelinePrimaryConfig 资产采集参数"))`；使用共用页头样式（Small / TextMuted，主标题下自动换行）。

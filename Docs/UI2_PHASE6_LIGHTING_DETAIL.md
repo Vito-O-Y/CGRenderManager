@@ -168,3 +168,11 @@
 - `SCGLightingPage.cpp::RebuildLightingQueueList`：在小队列行内 `SHorizontalBox` 最前面（拖动柄之前）增加 AutoWidth 槽（VAlign_Center，右侧留 6px），内为 `SBox.WidthOverride(3.0f).HeightOverride(12.0f)`，可见性 `Index == LightingQueueIndex ? HitTestInvisible : Collapsed`，内容 `SBorder` 使用 `CG.ShotIndicator` 画刷（Accent，圆角 1.5）。未选中行该槽位折叠（空 6px 槽位保持左右对齐）。
 - 未改数据、存档、拖放排序与提交流程。编译 4 action，UBA 13.74 s，总 16.03 s，Result Succeeded。DLL 1,966,080 B（2026-12-22 21:06:42）SHA256 `23F29155B9EE2DE805C78AE3D157F7D46766F640948FB7B3BE210E7F975E5A24`。
 - 打包：自动升版 2.2.7 → **2.2.8**（Version 228），FriendlyName `CG Render Manager UI 2.2.8`；`-NoBump` 重打后 zip 903,077 B（2026-12-22 21:07:04）SHA256 `A14EBC41DE5732B113CE1B3767A0B5810A3DC1DCC0A48008E0A5259F0A426801`，79 项，DLL 与本地一致。
+
+## 2.2.9（记录 #99）— 灯光改名页两张一级卡片 + 渲染参数副标题
+
+- 用户需求（m14312）：① 灯光改名页「命名规则」卡、「扫描结果」卡改用 `CG.Card` 一级大卡片；② 渲染参数页添加副标题「从项目的 MoviePipelinePrimaryConfig 资产采集参数」。
+- `SCGLightRenamePage.cpp::MakeLightRenamePage`：两处外层 `SBorder` 的 `BorderImage` 由 `CG.SubCard` 改为 `CG.Card`（外层仍是 `CG.Panel` 页面主容器；内层的命名组合 `CG.SubCard` 与结果区 `CG.Panel` 不变）。
+- `SCGSettingsPage.cpp::MakeRenderSettingsPage`：`MakePageHeader` 第二参数由 `FText::GetEmpty()` 改为 `LOCTEXT("SettingsSubtitle", "从项目的 MoviePipelinePrimaryConfig 资产采集参数")`（Small / TextMuted 副标题，位于主标题下）。
+- 编译 5 action，UBA 7.28 s，总 9.91 s，Result Succeeded。DLL 1,966,592 B（2026-12-23 11:21:35）SHA256 `46CA7FA4533CD0010B4D21DF268BB9673676831D9C9ABDE8304C5D3244F59604`。
+- 打包：自动升版 2.2.8 → **2.2.9**（Version 229），FriendlyName `CG Render Manager UI 2.2.9`；`-NoBump` 重打后 zip 903,840 B（2026-12-23 11:21:58）SHA256 `9AFE83AD012643685C49564B81BA95679E426517910CFC4CDCD62E6653CA9F66`，79 项，DLL 与本地一致。

@@ -3,6 +3,15 @@
 发布路径固定为 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`（见 `Tools\PACKAGING.md`）；源码工程位于 `D:\Plugin_Develop\Test_Projects`。
 打包脚本会排除 `Backup/` 目录，历史快照不会进入发布包。
 
+## 2026-12-23 记录 #99 — 灯光改名页命名规则/扫描结果改 CG.Card + 渲染参数页副标题（2.2.9）
+
+- 用户需求（m14312）：① 灯光改名页「命名规则」卡与「扫描结果」卡改为 `CG.Card` 一级大卡片；② 渲染参数页添加副标题「从项目的 MoviePipelinePrimaryConfig 资产采集参数」。
+- `SCGLightRenamePage.cpp::MakeLightRenamePage`：两处卡片外层 `BorderImage` 由 `CG.SubCard` → `CG.Card`（内部命名组合行仍为 `CG.SubCard`，结果区仍为 `CG.Panel`）。
+- `SCGSettingsPage.cpp::MakeRenderSettingsPage`：`MakePageHeader(渲染参数, LOCTEXT("SettingsSubtitle", "从项目的 MoviePipelinePrimaryConfig 资产采集参数"))`，副标题为 Small / TextMuted。
+- 文档：`README_UI2_FINAL.md`、`Docs/UI2_PHASE6_LIGHTING_DETAIL.md`、`Docs/UI2_PHASE7_SETTINGS_FORM.md` 追加 2.2.9 说明；uplugin FriendlyName → `CG Render Manager UI 2.2.9`。
+- 编译：`Test_ProjectsEditor Win64 Development`，5 action，UBA 7.28 s，总 9.91 s，Result: Succeeded。DLL 1,966,592 B（2026-12-23 11:21:35）SHA256 `46CA7FA4533CD0010B4D21DF268BB9673676831D9C9ABDE8304C5D3244F59604`。
+- 打包：自动升版 2.2.8 → 2.2.9（Version 229），FriendlyName `CG Render Manager UI 2.2.9`；`-NoBump` 重打后 zip 903,840 B（2026-12-23 11:21:58）SHA256 `9AFE83AD012643685C49564B81BA95679E426517910CFC4CDCD62E6653CA9F66`，79 项；包内 uplugin 2.2.9 / Version 229 / Installed=true / EngineVersion 5.6.0-43139311+++UE5+Release-5.6；DLL 与本地一致。未实机点验，未动 U100，未推送。
+
 ## 2026-12-22 记录 #98 — 小队列行选中态最左侧增加 3×12 蓝色竖向强调条（2.2.8）
 
 - 用户需求（m14228）：小队列内的每条队列也增加选中态，最左侧多一条 3×12 的蓝色竖向强调条。

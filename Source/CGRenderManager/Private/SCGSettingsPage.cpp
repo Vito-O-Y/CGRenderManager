@@ -98,7 +98,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeRenderSettingsPage()
 		[
 			MakePageHeader(
 				LOCTEXT("SettingsTitle", "渲染参数"),
-				FText::GetEmpty())
+				LOCTEXT("SettingsSubtitle", "从项目的 MoviePipelinePrimaryConfig 资产采集参数"))
 		]
 		+ SVerticalBox::Slot()
 		.FillHeight(1.0f)

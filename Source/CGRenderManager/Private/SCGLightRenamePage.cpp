@@ -29,7 +29,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightRenamePage()
 				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 6.0f)
 				[
 					SNew(SBorder)
-					.BorderImage(FCGUIStyle::Get().GetBrush("CG.SubCard"))
+					.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
 					.Padding(FMargin(10.0f, 8.0f))
 					[
 						SNew(SVerticalBox)
@@ -48,7 +48,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightRenamePage()
 				+ SVerticalBox::Slot().FillHeight(1.0f)
 				[
 					SNew(SBorder)
-					.BorderImage(FCGUIStyle::Get().GetBrush("CG.SubCard"))
+					.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
 					.Padding(FMargin(10.0f, 8.0f))
 					[
 						SNew(SVerticalBox)
