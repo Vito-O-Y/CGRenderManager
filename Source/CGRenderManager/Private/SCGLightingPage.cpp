@@ -3,6 +3,7 @@
 #include "SCGUIIncludes.h"
 
 #include "Framework/Application/SlateApplication.h"
+#include "Fonts/FontMeasure.h"
 #include "Input/DragAndDrop.h"
 #include "Input/CursorReply.h"
 #include "InputCoreTypes.h"
@@ -19,7 +20,6 @@
 // 反馈：手柄悬停/按下变色 + 抓取光标、源行变暗、迷你预览卡跟随光标、目标行上下沿显示插入线并轻微高亮。
 
 DECLARE_DELEGATE_TwoParams(FOnCGQueueDropped, int32 /*FromIndex*/, int32 /*InsertIndex*/);
-DECLARE_DELEGATE_OneParam(FOnCGQueueRowClicked, int32 /*RowIndex*/);
 
 class SCGQueueDropArea;
 
@@ -87,7 +87,6 @@ public:
 		SLATE_ARGUMENT(int32, RowIndex)
 		SLATE_ATTRIBUTE(bool, IsSelected)
 		SLATE_EVENT(FOnCGQueueDropped, OnDropped)
-		SLATE_EVENT(FOnCGQueueRowClicked, OnRowClicked)
 		SLATE_DEFAULT_SLOT(FArguments, Content)
 	SLATE_END_ARGS()
 
@@ -96,7 +95,6 @@ public:
 		RowIndex = InArgs._RowIndex;
 		IsSelected = InArgs._IsSelected;
 		OnDropped = InArgs._OnDropped;
-		OnRowClicked = InArgs._OnRowClicked;
 
 		ChildSlot
 		[
@@ -196,18 +194,6 @@ public:
 		SetDropPlace(EDropPlace::None);
 	}
 
-	// 整行点选：子控件（输入框 / 下拉框 / 按钮 / 手柄 / 复选框）会先消费自己的鼠标事件；
-	// 没被消费的左键落到这一层，就当作「选中这一行的小队列」。
-	virtual FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override
-	{
-		if (MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton && OnRowClicked.IsBound())
-		{
-			OnRowClicked.Execute(RowIndex);
-			return FReply::Handled();
-		}
-		return SCompoundWidget::OnMouseButtonDown(MyGeometry, MouseEvent);
-	}
-
 private:
 	EDropPlace ComputeDropPlace(const FGeometry& MyGeometry, const FDragDropEvent& DragDropEvent) const
 	{
@@ -239,7 +225,6 @@ private:
 	int32 RowIndex = 0;
 	TAttribute<bool> IsSelected;
 	FOnCGQueueDropped OnDropped;
-	FOnCGQueueRowClicked OnRowClicked;
 	TSharedPtr<SBorder> RowBorder;
 	TSharedPtr<SBox> TopIndicator;
 	TSharedPtr<SBox> BottomIndicator;
@@ -892,6 +877,16 @@ void SCGMainWindow::RebuildLightingQueueList()
 		LightingPendingDeleteQueueIndex = -1;
 	}
 
+	// 模板下拉固定宽度：按「路径追踪」四个字的实测宽度定，再补上下拉框自带的两侧内边距与箭头
+	// （ComboBox 默认样式：按钮左右 NormalPadding 各 8px；16px 宽箭头 + 左右各 2px DownArrowPadding）。
+	float TemplateComboWidth = 80.0f;
+	if (FSlateApplication::IsInitialized() && FSlateApplication::Get().GetRenderer() != nullptr)
+	{
+		const FVector2D TemplateLabelSize = FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(
+			FText::FromString(TEXT("路径追踪")), FCGUIStyle::Get().GetFontStyle("CG.Font.Body"));
+		TemplateComboWidth = FMath::CeilToFloat(static_cast<float>(TemplateLabelSize.X)) + 36.0f;
+	}
+
 	for (int32 Index = 0; Index < Queues->Num(); ++Index)
 	{
 		const FCGSmallQueue& Queue = (*Queues)[Index];
@@ -993,12 +988,10 @@ void SCGMainWindow::RebuildLightingQueueList()
 			SNew(SBox)
 			.HeightOverride(32.0f)
 			[
-				SAssignNew(DropArea, SCGQueueDropArea)
-				.RowIndex(Index)
-				.IsSelected(Index == LightingQueueIndex)
-				// 整行可点：点行内任意非交互空白处即选中该小队列；输入框、下拉框、按钮、手柄会自行消费鼠标，不触发选中。
-				.OnRowClicked(FOnCGQueueRowClicked::CreateLambda([this](int32 RowIndex) { SelectLightingQueue(RowIndex); }))
-				.OnDropped(FOnCGQueueDropped::CreateLambda([this](int32 FromIndex, int32 InsertIndex) { MoveLightingQueue(FromIndex, InsertIndex); }))
+			SAssignNew(DropArea, SCGQueueDropArea)
+			.RowIndex(Index)
+			.IsSelected(Index == LightingQueueIndex)
+			.OnDropped(FOnCGQueueDropped::CreateLambda([this](int32 FromIndex, int32 InsertIndex) { MoveLightingQueue(FromIndex, InsertIndex); }))
 				[
 					SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 6.0f, 0.0f)
@@ -1024,22 +1017,18 @@ void SCGMainWindow::RebuildLightingQueueList()
 						.bDimmed(!bQueueEnabled)
 					]
 				]
-				// 序号：普通文字（不再是按钮）；整行都可点选，序号只是位置提示。
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 4.0f, 0.0f)
-				[ SNew(SBox).WidthOverride(10.0f).HAlign(HAlign_Center)
-					[
-						SNew(STextBlock)
-						.Text(FText::AsNumber(Index + 1))
-						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-						.ColorAndOpacity_Lambda([this, Index, bQueueEnabled]()
-						{
-							if (!bQueueEnabled)
-							{
-								return FSlateColor(FLinearColor(FColor(77, 89, 105)));
-							}
-							return FSlateColor(Index == LightingQueueIndex ? FLinearColor(FColor(185, 215, 251)) : FLinearColor(FColor(123, 134, 150)));
-						})
-					] ]
+			// 序号按钮：点它选中这一行小队列（整行点选已撤回，恢复为上一版的按钮选择）。
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 4.0f, 0.0f)
+			[ SNew(SButton)
+				.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
+				.ContentPadding(FMargin(8.0f, 3.0f))
+				// SButton 的实际内边距 = ContentPadding + 样式 NormalPadding（CG.Button.Secondary 上下各 7px）。
+				// 32px 行高里内容区只有 26px，必须把样式的 NormalPadding / PressedPadding 覆盖成 0，否则按钮文字会被行卡裁掉。
+				.NormalPaddingOverride(FMargin(0.0f))
+				.PressedPaddingOverride(FMargin(0.0f))
+				.ToolTipText(LOCTEXT("QueueSelectTip", "设为当前编辑的小队列。"))
+				.OnClicked_Lambda([this, Index]() { SelectLightingQueue(Index); return FReply::Handled(); })
+				[ SNew(STextBlock).Text(FText::AsNumber(Index + 1)).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small")).ColorAndOpacity(FCGUIStyle::ColorTextSecondary()) ] ]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0).VAlign(VAlign_Center)
 				[ SNew(SCheckBox)
 					.Style(&FCGUIStyle::Get().GetWidgetStyle<FCheckBoxStyle>(FName(TEXT("CG.CheckBox"))))
@@ -1086,43 +1075,46 @@ void SCGMainWindow::RebuildLightingQueueList()
 						})
 					]
 				]
-				+ SHorizontalBox::Slot().FillWidth(0.4f).Padding(0, 0, 4, 0)
-				[ SNew(SComboBox<TSharedPtr<FString>>)
-					.OptionsSource(&TemplateOptions)
-					.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body")).Text(FText::FromString(Item.IsValid() ? *Item : FString())); })
-					.OnSelectionChanged_Lambda([this, ShotNumber, Index](TSharedPtr<FString> Item, ESelectInfo::Type)
-					{
-						TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber);
-						if (Q && Q->IsValidIndex(Index) && Item.IsValid())
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)
+				[ SNew(SBox).WidthOverride(TemplateComboWidth)
+					[
+						SNew(SComboBox<TSharedPtr<FString>>)
+						.OptionsSource(&TemplateOptions)
+						.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body")).Text(FText::FromString(Item.IsValid() ? *Item : FString())); })
+						.OnSelectionChanged_Lambda([this, ShotNumber, Index](TSharedPtr<FString> Item, ESelectInfo::Type)
 						{
-							const FString& Name = *Item;
-							const ECGQueueTemplate NewTemplate = Name == TEXT("路径追踪") ? ECGQueueTemplate::PathTracing : Name == TEXT("AOV") ? ECGQueueTemplate::AOV : Name == TEXT("ID") ? ECGQueueTemplate::ID : ECGQueueTemplate::Lumen;
-							if ((*Q)[Index].Template != NewTemplate)
+							TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber);
+							if (Q && Q->IsValidIndex(Index) && Item.IsValid())
 							{
-								(*Q)[Index].Template = NewTemplate;
-								// 模板换了，详情读的数据源也就换了：旧的扫描回执不再代表当前视图，清掉。
-								(*Q)[Index].bScanReceiptValid = false;
-							}
-							SaveLighting();
+								const FString& Name = *Item;
+								const ECGQueueTemplate NewTemplate = Name == TEXT("路径追踪") ? ECGQueueTemplate::PathTracing : Name == TEXT("AOV") ? ECGQueueTemplate::AOV : Name == TEXT("ID") ? ECGQueueTemplate::ID : ECGQueueTemplate::Lumen;
+								if ((*Q)[Index].Template != NewTemplate)
+								{
+									(*Q)[Index].Template = NewTemplate;
+									// 模板换了，详情读的数据源也就换了：旧的扫描回执不再代表当前视图，清掉。
+									(*Q)[Index].bScanReceiptValid = false;
+								}
+								SaveLighting();
 
-							// 模板决定右侧详情面板的类别（自发光 / AOV 设置）和灯光层数据源，
-							// 必须立即重建；否则要切到别的小队列再切回来才刷新。
-							// 只重建右侧面板，不重建列表本身，避免销毁正在响应的下拉框。
-							if (Index == LightingQueueIndex)
-							{
-								RebuildLightingDetail();
+								// 模板决定右侧详情面板的类别（自发光 / AOV 设置）和灯光层数据源，
+								// 必须立即重建；否则要切到别的小队列再切回来才刷新。
+								// 只重建右侧面板，不重建列表本身，避免销毁正在响应的下拉框。
+								if (Index == LightingQueueIndex)
+								{
+									RebuildLightingDetail();
+								}
 							}
-						}
-					})
-					[ SNew(STextBlock)
-						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
-						.Text_Lambda([this, ShotNumber, Index]() { const TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber); const ECGQueueTemplate T = (Q && Q->IsValidIndex(Index)) ? (*Q)[Index].Template : ECGQueueTemplate::Lumen; return FText::FromString(T == ECGQueueTemplate::PathTracing ? TEXT("路径追踪") : T == ECGQueueTemplate::AOV ? TEXT("AOV") : T == ECGQueueTemplate::ID ? TEXT("ID") : TEXT("Lumen")); })
-						.ColorAndOpacity_Lambda([this, ShotNumber, Index]()
-						{
-							const TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber);
-							const bool bEnabledNow = Q && Q->IsValidIndex(Index) && (*Q)[Index].bEnabled;
-							return bEnabledNow ? FSlateColor(FCGUIStyle::ColorTextPrimary()) : FSlateColor(FLinearColor(FColor(103, 116, 134)));
-						}) ] ]
+						})
+						[ SNew(STextBlock)
+							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+							.Text_Lambda([this, ShotNumber, Index]() { const TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber); const ECGQueueTemplate T = (Q && Q->IsValidIndex(Index)) ? (*Q)[Index].Template : ECGQueueTemplate::Lumen; return FText::FromString(T == ECGQueueTemplate::PathTracing ? TEXT("路径追踪") : T == ECGQueueTemplate::AOV ? TEXT("AOV") : T == ECGQueueTemplate::ID ? TEXT("ID") : TEXT("Lumen")); })
+							.ColorAndOpacity_Lambda([this, ShotNumber, Index]()
+							{
+								const TArray<FCGSmallQueue>* Q = LightingQueues.Find(ShotNumber);
+								const bool bEnabledNow = Q && Q->IsValidIndex(Index) && (*Q)[Index].bEnabled;
+								return bEnabledNow ? FSlateColor(FCGUIStyle::ColorTextPrimary()) : FSlateColor(FLinearColor(FColor(103, 116, 134)));
+							}) ] ]
+					]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)
 				[ SNew(SButton)
 					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
