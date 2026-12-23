@@ -131,7 +131,7 @@ CompatibleWith = 主.次.0-兼容Changelist+分支名
 - 换引擎补丁版本（如 5.6.1 → 5.6.2）需要重新编译打包；
 - 打包脚本会排除 `.pdb`（体积大且仅调试用），需要调试符号时手动加回；
 - 分发前建议确认 `.uplugin` 里：
-- `VersionName`（当前 `2.3.9`）
+- `VersionName`（当前 `2.3.10`）
   - `CreatedBy`（当前 `Vito`）
   - `Icons.Icon128`（`Resources/Icon128.png`）
 - 启动日志自检：打开编辑器后在 Output Log 搜 `[CGRenderManager]`，应看到

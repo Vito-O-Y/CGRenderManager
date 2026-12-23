@@ -6,6 +6,7 @@
 
 #include "Framework/Application/SlateApplication.h"
 #include "Interfaces/IPluginManager.h"
+#include "Widgets/Images/SImage.h"
 
 #define LOCTEXT_NAMESPACE "SCGMainWindow"
 
@@ -165,14 +166,12 @@ TSharedRef<SWidget> SCGMainWindow::MakeSidebar()
 					.VAlign(VAlign_Center)
 					.Padding(0.0f, 0.0f, 11.0f, 0.0f)
 					[
-						SNew(SBorder)
-						.BorderImage(FCGUIStyle::Get().GetBrush("CG.Badge.Info"))
-						.Padding(FMargin(8.0f, 7.0f))
+						SNew(SBox)
+						.WidthOverride(36.0f)
+						.HeightOverride(36.0f)
 						[
-							SNew(STextBlock)
-							.Text(FText::FromString(TEXT("CG")))
-							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.BrandMark"))
-							.ColorAndOpacity(FLinearColor::White)
+							SNew(SImage)
+							.Image(FCGUIStyle::Get().GetBrush("CG.BrandMark"))
 						]
 					]
 					+ SHorizontalBox::Slot()

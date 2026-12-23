@@ -3,9 +3,12 @@
 #include "Styling/SlateStyle.h"
 #include "Styling/SlateStyleRegistry.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
+#include "Brushes/SlateDynamicImageBrush.h"
 #include "Styling/SlateTypes.h"
 #include "Styling/CoreStyle.h"
 #include "Styling/AppStyle.h"
+#include "Interfaces/IPluginManager.h"
+#include "Misc/Paths.h"
 
 const FName FCGUIStyle::StyleName(TEXT("CGRenderManager.UI"));
 TSharedPtr<FSlateStyleSet> FCGUIStyle::StyleInstance = nullptr;
@@ -66,6 +69,14 @@ void FCGUIStyle::Initialize()
 
     SetBrush("CG.Canvas", new FSlateRoundedBoxBrush(CGUIColors::Canvas, 0.0f));
     SetBrush("CG.Sidebar", new FSlateRoundedBoxBrush(CGUIColors::Sidebar, 0.0f));
+    // 侧边栏品牌徽标「层叠光片（四层）」：Resources/BrandMark.png（144×144 透明底）按 36×36 逻辑尺寸显示。
+    // 由样式集持有刷子所有权，打包时 Resources 目录随插件分发。
+    if (const TSharedPtr<IPlugin> Plugin = IPluginManager::Get().FindPlugin(TEXT("CGRenderManager")))
+    {
+        const FString BrandMarkPath = FPaths::ConvertRelativePathToFull(
+            FPaths::Combine(Plugin->GetBaseDir(), TEXT("Resources"), TEXT("BrandMark.png")));
+        SetBrush("CG.BrandMark", new FSlateDynamicImageBrush(FName(*BrandMarkPath), FVector2D(36.0, 36.0)));
+    }
     SetBrush("CG.Nav.Background", new FSlateRoundedBoxBrush(FLinearColor::White, 5.0f));
     SetBrush("CG.Selection.Background", new FSlateRoundedBoxBrush(CGUIColors::AccentSoft, 5.0f));
     SetBrush("CG.Selection.Border", new FSlateRoundedBoxBrush(CGUIColors::AccentSoft, 5.0f, CGUIColors::Accent, 1.0f));
@@ -364,7 +375,6 @@ void FCGUIStyle::Initialize()
     Style->Set("CG.Font.SmallBold", FCoreStyle::GetDefaultFontStyle("Bold", 9));
     Style->Set("CG.Font.Tiny", FCoreStyle::GetDefaultFontStyle("Regular", 8));
     Style->Set("CG.Font.TinyBold", FCoreStyle::GetDefaultFontStyle("Bold", 8));
-    Style->Set("CG.Font.BrandMark", FCoreStyle::GetDefaultFontStyle("Bold", 14));
     Style->Set("CG.Font.Chevron", FCoreStyle::GetDefaultFontStyle("Regular", 15));
 
     // 按钮 .Text(...) 的文字默认取引擎 ButtonText（Regular 9）；这里注册缩一号的 8 号样式，
