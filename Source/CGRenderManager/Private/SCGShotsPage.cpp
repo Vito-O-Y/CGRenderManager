@@ -6,6 +6,73 @@
 
 #define LOCTEXT_NAMESPACE "SCGMainWindow"
 
+namespace
+{
+	/** 关键帧模式下关键帧为空或不是单个整数时，卡片底行的「生效范围」会变成琥珀色告警。 */
+	bool IsShotRangeTipWarning(const FCGRenderManagerShot& Shot)
+	{
+		int32 Keyframe = 0;
+		return Shot.FrameMode == ECGFrameMode::Keyframe && !TryParseFrameNumber(Shot.Keyframes, Keyframe);
+	}
+
+	FText GetShotRangePrefixText(const FCGRenderManagerShot& Shot)
+	{
+		return IsShotRangeTipWarning(Shot) ? FText::GetEmpty() : LOCTEXT("ShotRangePrefix", "生效范围：");
+	}
+
+	FText GetShotRangeStrongText(const FCGRenderManagerShot& Shot)
+	{
+		if (Shot.FrameMode == ECGFrameMode::CustomRange)
+		{
+			const int32 FirstFrame = FMath::Min(Shot.StartFrame, Shot.EndFrame);
+			const int32 LastFrame = FMath::Max(Shot.StartFrame, Shot.EndFrame);
+			return FText::Format(LOCTEXT("ShotRangeCustomStrong", "将渲染 {0} → {1} 帧"), FText::AsNumber(FirstFrame), FText::AsNumber(LastFrame));
+		}
+		if (Shot.FrameMode == ECGFrameMode::Keyframe)
+		{
+			int32 Keyframe = 0;
+			if (TryParseFrameNumber(Shot.Keyframes, Keyframe))
+			{
+				return FText::Format(LOCTEXT("ShotRangeKeyframeStrong", "只渲染第 {0} 帧"), FText::AsNumber(Keyframe));
+			}
+			return Shot.Keyframes.TrimStartAndEnd().IsEmpty()
+				? LOCTEXT("ShotRangeKeyframeEmptyStrong", "关键帧为空")
+				: LOCTEXT("ShotRangeKeyframeInvalidStrong", "关键帧无效");
+		}
+		return LOCTEXT("ShotRangeDefaultStrong", "使用 Sequencer 自身的播放区间");
+	}
+
+	FText GetShotRangeSuffixText(const FCGRenderManagerShot& Shot)
+	{
+		if (Shot.FrameMode == ECGFrameMode::CustomRange)
+		{
+			return LOCTEXT("ShotRangeCustomSuffix", "（结束帧按 +1 处理）");
+		}
+		if (Shot.FrameMode == ECGFrameMode::Keyframe)
+		{
+			int32 Keyframe = 0;
+			if (TryParseFrameNumber(Shot.Keyframes, Keyframe))
+			{
+				return LOCTEXT("ShotRangeKeyframeSuffix", "（起帧 = 关键帧，止帧 = 关键帧 + 1）");
+			}
+			return LOCTEXT("ShotRangeKeyframeWarnSuffix", "：生成 Job 时将回退为默认模式，并写入 Output Log 警告");
+		}
+		return FText::GetEmpty();
+	}
+
+	const FLinearColor& GetShotRangeTipColor(const FCGRenderManagerShot& Shot, bool bStrong)
+	{
+		if (IsShotRangeTipWarning(Shot))
+		{
+			// 告警行：琥珀色。样稿里的常规蓝灰提示不适用于这里，整行统一成同一色相。
+			static const FLinearColor WarnText(FColor(232, 189, 124));
+			static const FLinearColor WarnStrong(FColor(240, 205, 147));
+			return bStrong ? WarnStrong : WarnText;
+		}
+		return bStrong ? FCGUIStyle::ColorTipStrong() : FCGUIStyle::ColorTipText();
+	}
+}
+
 TSharedRef<SWidget> SCGMainWindow::MakeShotsPage()
 {
 	return SNew(SVerticalBox)
@@ -41,14 +108,15 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotsPage()
 					]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
 					[
+						// 计数徽标用提交渲染页同款中性胶囊（中性灰字），整页唯一的蓝色主按钮只剩「+  新增镜头」。
 						SNew(SBorder)
-						.BorderImage(FCGUIStyle::Get().GetBrush("CG.Badge.Info"))
-						.Padding(FMargin(8.0f, 1.0f))
+						.BorderImage(FCGUIStyle::Get().GetBrush("CG.Pill.Neutral"))
+						.Padding(FMargin(8.0f, 2.0f))
 						[
 							SNew(STextBlock)
 							.Text_Lambda([this]() { return FText::Format(LOCTEXT("ShotCountBadge", "共 {0} 个镜头"), FText::AsNumber(Shots.Num())); })
 							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-							.ColorAndOpacity(FLinearColor::White)
+							.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
 						]
 					]
 					+ SHorizontalBox::Slot().FillWidth(1.0f).HAlign(HAlign_Right).VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
@@ -65,7 +133,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotsPage()
 							SNew(STextBlock)
 							.Text(LOCTEXT("AddShotButton", "+  新增镜头"))
 							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
-							.ColorAndOpacity(FLinearColor::White)
+							.ColorAndOpacity(FSlateColor::UseForeground())
 						]
 					]
 				]
@@ -93,6 +161,8 @@ bool SCGMainWindow::SaveShots()
 
 void SCGMainWindow::AddShot()
 {
+	PendingDeleteShot.Reset();
+
 	int32 Suffix = 1;
 	FString Candidate;
 	bool bExists = true;
@@ -118,6 +188,8 @@ void SCGMainWindow::AddShot()
 
 void SCGMainWindow::DeleteShot(const TSharedPtr<FCGRenderManagerShot>& Shot)
 {
+	PendingDeleteShot.Reset();
+
 	if (!Shot.IsValid())
 	{
 		return;
@@ -175,6 +247,19 @@ void SCGMainWindow::RebuildShotList()
 		LightingQueueIndex = -1;
 	}
 
+	// 「待删除镜像头」已经被删掉（或镜头数组已重建）时，清掉过期的待确认状态。
+	if (const TSharedPtr<FCGRenderManagerShot> PendingShot = PendingDeleteShot.Pin())
+	{
+		if (!Shots.Contains(PendingShot))
+		{
+			PendingDeleteShot.Reset();
+		}
+	}
+	else
+	{
+		PendingDeleteShot.Reset();
+	}
+
 	ShotListBox->ClearChildren();
 
 	if (Shots.IsEmpty())
@@ -227,19 +312,18 @@ void SCGMainWindow::RebuildShotList()
 
 TSharedRef<SWidget> SCGMainWindow::MakeShotFrameModeButton(const TSharedPtr<FCGRenderManagerShot>& Shot, ECGFrameMode Mode, const FText& Label)
 {
+	// 三段分段控件：选中态（AccentSoft 底 + Accent 描边 + 白字）与未选中态用两套 FButtonStyle，
+	// 文字前景色交给按钮样式（UseForeground），悬停/按下/禁用态由 SButton 自动切换。
+	const bool bSelected = Shot.IsValid() && Shot->FrameMode == Mode;
+	const FName ButtonStyleName = bSelected ? FName(TEXT("CG.Button.Segment.Selected")) : FName(TEXT("CG.Button.Segment"));
 	return SNew(SButton)
-		.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
-		.ButtonColorAndOpacity_Lambda([Shot, Mode]()
-		{
-			return Shot.IsValid() && Shot->FrameMode == Mode
-				? FSlateColor(FCGUIStyle::ColorAccent())
-				: FSlateColor(FCGUIStyle::ColorCard());
-		})
+		.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(ButtonStyleName))
 		.OnClicked_Lambda([this, Shot, Mode]()
 		{
-			if (Shot.IsValid())
+			if (Shot.IsValid() && Shot->FrameMode != Mode)
 			{
 				Shot->FrameMode = Mode;
+				PendingDeleteShot.Reset();
 				SaveShots();
 				RebuildShotList();
 			}
@@ -248,49 +332,194 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotFrameModeButton(const TSharedPtr<FCGR
 		[
 			SNew(STextBlock)
 			.Text(Label)
-			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-			.ColorAndOpacity(Shot.IsValid() && Shot->FrameMode == Mode ? FLinearColor::White : FCGUIStyle::ColorTextSecondary())
+			.Font(FCGUIStyle::Get().GetFontStyle(bSelected ? "CG.Font.BodyBold" : "CG.Font.Body"))
+			.ColorAndOpacity(FSlateColor::UseForeground())
 		];
 }
 
-TSharedRef<SWidget> SCGMainWindow::MakeShotHeaderRow(const TSharedPtr<FCGRenderManagerShot>& Shot)
+TSharedRef<SWidget> SCGMainWindow::MakeShotModeSegment(const TSharedPtr<FCGRenderManagerShot>& Shot)
 {
 	return SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 10.0f, 0.0f)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 8.0f, 0.0f)
 		[
 			SNew(STextBlock)
-			.Text(LOCTEXT("ShotFrameModeLabel", "帧范围模式"))
+			.Text(LOCTEXT("ShotFrameModeLabel", "帧范围模式："))
 			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
 			.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
 		]
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 10.0f, 0.0f)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().Padding(0.0f, 0.0f, 5.0f, 0.0f)
-			[ MakeShotFrameModeButton(Shot, ECGFrameMode::Default, LOCTEXT("FrameModeDefault", "默认")) ]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(0.0f, 0.0f, 5.0f, 0.0f)
-			[ MakeShotFrameModeButton(Shot, ECGFrameMode::CustomRange, LOCTEXT("FrameModeRange", "帧范围")) ]
-			+ SHorizontalBox::Slot().AutoWidth()
-			[ MakeShotFrameModeButton(Shot, ECGFrameMode::Keyframe, LOCTEXT("FrameModeKeyframe", "关键帧")) ]
+			// 深色槽 + 内边距 2 + 按钮间距 2：选中态不再是实心亮蓝，而是 AccentSoft 底 + Accent 描边。
+			SNew(SBorder)
+			.BorderImage(FCGUIStyle::Get().GetBrush("CG.Segment"))
+			.Padding(FMargin(2.0f))
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth()
+				[ MakeShotFrameModeButton(Shot, ECGFrameMode::Default, LOCTEXT("FrameModeDefault", "默认")) ]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(2.0f, 0.0f, 0.0f, 0.0f)
+				[ MakeShotFrameModeButton(Shot, ECGFrameMode::CustomRange, LOCTEXT("FrameModeCustom", "自定义帧")) ]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(2.0f, 0.0f, 0.0f, 0.0f)
+				[ MakeShotFrameModeButton(Shot, ECGFrameMode::Keyframe, LOCTEXT("FrameModeKeyframe", "关键帧")) ]
+			]
+		];
+}
+
+TSharedRef<SWidget> SCGMainWindow::MakeShotRangeTip(const TSharedPtr<FCGRenderManagerShot>& Shot)
+{
+	// 圆形「!」徽标（普通：蓝灰描边；告警：琥珀描边）+ 前缀 / 加粗取值 / 后缀三段文字。
+	// 文本与颜色都走 Lambda，切换模式或改关键帧后 RebuildShotList 会立刻反映新的「生效范围」。
+	return SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 6.0f, 0.0f)
+		[
+			SNew(SBox).WidthOverride(14.0f).HeightOverride(14.0f)
+			[
+				SNew(SBorder)
+				.BorderImage_Lambda([Shot]()
+				{
+					const bool bWarn = Shot.IsValid() && IsShotRangeTipWarning(*Shot);
+					return FCGUIStyle::Get().GetBrush(bWarn ? FName(TEXT("CG.TipBadge.Warn")) : FName(TEXT("CG.TipBadge")));
+				})
+				.Padding(FMargin(0.0f))
+				.HAlign(HAlign_Center)
+				.VAlign(VAlign_Center)
+				[
+					SNew(STextBlock)
+					.Text(LOCTEXT("ShotRangeTipIcon", "!"))
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.TinyBold"))
+					.ColorAndOpacity_Lambda([Shot]()
+					{
+						return Shot.IsValid() && IsShotRangeTipWarning(*Shot)
+							? FLinearColor(FColor(240, 205, 147))
+							: FLinearColor(FColor(145, 177, 212));
+					})
+				]
+			]
 		]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 		[
+			SNew(STextBlock)
+			.Text_Lambda([Shot]() { return Shot.IsValid() ? GetShotRangePrefixText(*Shot) : FText::GetEmpty(); })
+			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+			.ColorAndOpacity_Lambda([Shot]() { return Shot.IsValid() ? GetShotRangeTipColor(*Shot, false) : FCGUIStyle::ColorTipText(); })
+		]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+		[
+			SNew(STextBlock)
+			.Text_Lambda([Shot]() { return Shot.IsValid() ? GetShotRangeStrongText(*Shot) : FText::GetEmpty(); })
+			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.SmallBold"))
+			.ColorAndOpacity_Lambda([Shot]() { return Shot.IsValid() ? GetShotRangeTipColor(*Shot, true) : FCGUIStyle::ColorTipStrong(); })
+		]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+		[
+			SNew(STextBlock)
+			.Text_Lambda([Shot]() { return Shot.IsValid() ? GetShotRangeSuffixText(*Shot) : FText::GetEmpty(); })
+			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+			.ColorAndOpacity_Lambda([Shot]() { return Shot.IsValid() ? GetShotRangeTipColor(*Shot, false) : FCGUIStyle::ColorTipText(); })
+		];
+}
+
+TSharedRef<SWidget> SCGMainWindow::MakeShotFooterRow(const TSharedPtr<FCGRenderManagerShot>& Shot)
+{
+	return SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+		[
+			MakeShotRangeTip(Shot)
+		]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12.0f, 0.0f, 0.0f, 0.0f)
+		[
+			// 删除从卡头移到卡底最右：深色底 + 描边 + 危险红字的小按钮；点击不立即删除，先原地换成确认条。
 			SNew(SButton)
-			.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Quiet"))))
+			.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.ShotDelete"))))
 			.ToolTipText(LOCTEXT("DeleteShotTooltip", "删除此镜头及其关联的灯光拆解队列"))
 			.OnClicked_Lambda([this, Shot]()
 			{
-				DeleteShot(Shot);
+				PendingDeleteShot = Shot;
+				RebuildShotList();
 				return FReply::Handled();
 			})
 			[
 				SNew(STextBlock)
 				.Text(LOCTEXT("DeleteShotButton", "删除"))
-				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-				.ColorAndOpacity(FCGUIStyle::ColorDanger())
+				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.SmallBold"))
+				.ColorAndOpacity(FSlateColor::UseForeground())
 			]
-		]
-	;
+		];
+}
+
+TSharedRef<SWidget> SCGMainWindow::MakeShotDeleteConfirmRow(const TSharedPtr<FCGRenderManagerShot>& Shot)
+{
+	return SNew(SBorder)
+		.BorderImage(FCGUIStyle::Get().GetBrush("CG.InlineConfirm"))
+		.Padding(FMargin(8.0f, 6.0f))
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 6.0f, 0.0f)
+			[
+				SNew(SBox).WidthOverride(16.0f).HeightOverride(16.0f)
+				[
+					SNew(SBorder)
+					.BorderImage(FCGUIStyle::Get().GetBrush("CG.DeleteBadge"))
+					.Padding(FMargin(0.0f))
+					.HAlign(HAlign_Center)
+					.VAlign(VAlign_Center)
+					[
+						SNew(STextBlock)
+						.Text(LOCTEXT("DeleteConfirmIcon", "!"))
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.TinyBold"))
+						.ColorAndOpacity(FCGUIStyle::ColorDangerText())
+					]
+				]
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 10.0f, 0.0f)
+			[
+				SNew(STextBlock)
+				.Text(FText::Format(LOCTEXT("DeleteShotConfirmTitleFormat", "删除 {0}？"), FText::FromString(Shot->ShotNumber)))
+				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.BodyBold"))
+				.ColorAndOpacity(FLinearColor(FColor(232, 238, 245)))
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center).Padding(0.0f, 0.0f, 10.0f, 0.0f)
+			[
+				SNew(STextBlock)
+				.Text(LOCTEXT("DeleteShotConfirmNote", "同时移除它在灯光拆解里的小队列"))
+				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+				.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 6.0f, 0.0f)
+			[
+				SNew(SButton)
+				.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.InlineCancel"))))
+				.OnClicked_Lambda([this]()
+				{
+					PendingDeleteShot.Reset();
+					RebuildShotList();
+					return FReply::Handled();
+				})
+				[
+					SNew(STextBlock)
+					.Text(LOCTEXT("DeleteShotCancel", "取消"))
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.SmallBold"))
+					.ColorAndOpacity(FSlateColor::UseForeground())
+				]
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				SNew(SButton)
+				.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.InlineDanger"))))
+				.OnClicked_Lambda([this, Shot]()
+				{
+					PendingDeleteShot.Reset();
+					DeleteShot(Shot);
+					return FReply::Handled();
+				})
+				[
+					SNew(STextBlock)
+					.Text(LOCTEXT("DeleteShotConfirm", "确认删除"))
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.SmallBold"))
+					.ColorAndOpacity(FSlateColor::UseForeground())
+				]
+			]
+		];
 }
 
 TSharedRef<SWidget> SCGMainWindow::MakeShotNumberField(const TSharedPtr<FCGRenderManagerShot>& Shot)
@@ -304,7 +533,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotNumberField(const TSharedPtr<FCGRende
 		[
 			SNew(SEditableTextBox)
 			.Style(&FCGUIStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>(FName(TEXT("CG.Input.Text"))))
-			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.BodyBold"))
 			.Text(FText::FromString(Shot->ShotNumber))
 			.OnTextCommitted_Lambda([this, Shot](const FText& Text, ETextCommit::Type)
 			{
@@ -359,7 +588,13 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotFrameField(const TSharedPtr<FCGRender
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
 			[
-				SNew(STextBlock).Text(Label).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small")).ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+				// 不生效的字段标签一起压暗，字段的值仍保留（切回对应模式后恢复可编辑）。
+				SNew(STextBlock).Text(Label).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small")).ColorAndOpacity_Lambda([Shot]() -> FLinearColor
+				{
+					return Shot.IsValid() && Shot->FrameMode == ECGFrameMode::CustomRange
+						? FCGUIStyle::ColorTextSecondary()
+						: FCGUIStyle::ColorTextMuted();
+				})
 			]
 			+ SVerticalBox::Slot().AutoHeight()
 			[
@@ -410,7 +645,12 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotKeyframeField(const TSharedPtr<FCGRen
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
 			[
-				SNew(STextBlock).Text(LOCTEXT("KeyframesLabel", "关键帧")).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small")).ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+				SNew(STextBlock).Text(LOCTEXT("KeyframesLabel", "关键帧")).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small")).ColorAndOpacity_Lambda([Shot]() -> FLinearColor
+				{
+					return Shot.IsValid() && Shot->FrameMode == ECGFrameMode::Keyframe
+						? FCGUIStyle::ColorTextSecondary()
+						: FCGUIStyle::ColorTextMuted();
+				})
 			]
 			+ SVerticalBox::Slot().AutoHeight()
 			[
@@ -426,19 +666,24 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotKeyframeField(const TSharedPtr<FCGRen
 					{
 						Shot->Keyframes.Empty();
 						SaveShots();
+						RebuildShotList();
 						return;
 					}
 
-					// 关键帧只接受单个整数。
+					// 关键帧只接受单个整数；非法输入不丢弃：原样存起来，让卡片底行的告警与提交页的回退警告都能看到。
 					int32 FrameNumber = 0;
 					if (!TryParseFrameNumber(Input, FrameNumber))
 					{
+						Shot->Keyframes = Input;
 						UE_LOG(LogCGRenderManager, Warning, TEXT("[CGRenderManager] 关键帧必须是单个整数: %s"), *Input);
+						SaveShots();
+						RebuildShotList();
 						return;
 					}
 
 					Shot->Keyframes = FString::FromInt(FrameNumber);
 					SaveShots();
+					RebuildShotList();
 				})
 			]
 		];
@@ -446,48 +691,55 @@ TSharedRef<SWidget> SCGMainWindow::MakeShotKeyframeField(const TSharedPtr<FCGRen
 
 TSharedRef<SWidget> SCGMainWindow::MakeShotFieldsRow(const TSharedPtr<FCGRenderManagerShot>& Shot)
 {
+	// 首行进一层 SubCard：镜头编号（118 宽，加粗）→ 起始帧 / 结束帧 / 关键帧（三等分）→ 帧范围模式分段控件。
 	return SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().FillWidth(1.0f).Padding(0.0f, 0.0f, 10.0f, 0.0f)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom).Padding(0.0f, 0.0f, 12.0f, 0.0f)
 		[
-			MakeShotNumberField(Shot)
+			SNew(SBox).WidthOverride(118.0f)
+			[
+				MakeShotNumberField(Shot)
+			]
 		]
-		+ SHorizontalBox::Slot().FillWidth(0.75f).Padding(0.0f, 0.0f, 10.0f, 0.0f)
+		+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Bottom).Padding(0.0f, 0.0f, 12.0f, 0.0f)
 		[
 			MakeShotFrameField(Shot, true)
 		]
-		+ SHorizontalBox::Slot().FillWidth(0.75f).Padding(0.0f, 0.0f, 10.0f, 0.0f)
+		+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Bottom).Padding(0.0f, 0.0f, 12.0f, 0.0f)
 		[
 			MakeShotFrameField(Shot, false)
 		]
-		+ SHorizontalBox::Slot().FillWidth(1.4f)
+		+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Bottom).Padding(0.0f, 0.0f, 16.0f, 0.0f)
 		[
 			MakeShotKeyframeField(Shot)
+		]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom).Padding(0.0f, 0.0f, 0.0f, 2.0f)
+		[
+			MakeShotModeSegment(Shot)
 		];
 }
 
 TSharedRef<SWidget> SCGMainWindow::MakeShotRow(const TSharedPtr<FCGRenderManagerShot>& Shot)
 {
+	const bool bConfirmDelete = Shot.IsValid() && PendingDeleteShot.Pin() == Shot;
+
 	return SNew(SBorder)
 		.BorderImage(FCGUIStyle::Get().GetBrush("CG.Card"))
-		.Padding(FMargin(14.0f, 12.0f))
+		.Padding(FMargin(14.0f, 10.0f, 14.0f, 11.0f))
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 10.0f)
-			[
-				MakeShotHeaderRow(Shot)
-			]
 			+ SVerticalBox::Slot().AutoHeight()
 			[
 				SNew(SBorder)
 				.BorderImage(FCGUIStyle::Get().GetBrush("CG.SubCard"))
-				.Padding(FMargin(14.0f, 12.0f))
+				.Padding(FMargin(12.0f, 9.0f))
 				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight()
-					[
-						MakeShotFieldsRow(Shot)
-					]
+					MakeShotFieldsRow(Shot)
 				]
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 9.0f, 0.0f, 0.0f)
+			[
+				// 底行：左边「生效范围」提示，右边「删除」；点删除后整行原地换成确认条。
+				bConfirmDelete ? MakeShotDeleteConfirmRow(Shot) : MakeShotFooterRow(Shot)
 			]
 		];
 }

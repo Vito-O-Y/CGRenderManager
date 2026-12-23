@@ -40,6 +40,9 @@ public:
     static const FLinearColor& ColorDangerText();
     static const FLinearColor& ColorInfoText();
     static const FLinearColor& ColorLink();
+    /** 镜头卡「生效范围」提示行：说明文字与加粗的取值片段。 */
+    static const FLinearColor& ColorTipText();
+    static const FLinearColor& ColorTipStrong();
 
 private:
     static TSharedPtr<FSlateStyleSet> StyleInstance;

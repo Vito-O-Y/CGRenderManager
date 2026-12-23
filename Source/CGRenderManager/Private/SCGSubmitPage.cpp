@@ -985,7 +985,14 @@ void SCGMainWindow::ApplyOutputSettings(UMoviePipelinePrimaryConfig* Config, con
 				if (!TryParseFrameNumber(Shot->Keyframes, Keyframe))
 				{
 					// 关键帧为空或非法：退回跟随 Sequencer，避免静默渲染第 0 帧。
-					if (!Shot->Keyframes.TrimStartAndEnd().IsEmpty())
+					// 两种情形都写入 Output Log 警告（镜头管理页底行的琥珀提示承诺了「生成 Job 时写警告」）。
+					if (Shot->Keyframes.TrimStartAndEnd().IsEmpty())
+					{
+						UE_LOG(LogCGRenderManager, Warning,
+							TEXT("[CGRenderManager] 镜头 %s 的关键帧为空，生成 Job 时回退为默认模式（跟随 Sequencer 帧段）。"),
+							*Shot->ShotNumber);
+					}
+					else
 					{
 						UE_LOG(LogCGRenderManager, Warning,
 							TEXT("[CGRenderManager] 镜头 %s 的关键帧 \"%s\" 无效，改为跟随 Sequencer 帧段。"),

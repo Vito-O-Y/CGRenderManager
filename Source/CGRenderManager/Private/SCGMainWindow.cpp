@@ -382,6 +382,12 @@ void SCGMainWindow::Construct(const FArguments& InArgs)
 
 void SCGMainWindow::SetActivePage(EPage NewPage)
 {
+	// 镜头管理页的「待删除确认」只是界面状态：切走页面就放弃，不把确认条带到别的页再带回来。
+	if (PendingDeleteShot.IsValid())
+	{
+		PendingDeleteShot.Reset();
+		RebuildShotList();
+	}
 	ActivePage = NewPage;
 	if (PageSwitcher.IsValid())
 	{

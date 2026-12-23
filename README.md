@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 插件版本 | **2.3.1**（唯一来源：`CGRenderManager.uplugin` 的 `VersionName`，面板自动读取；每次打包脚本 +1） |
+| 插件版本 | **2.3.2**（唯一来源：`CGRenderManager.uplugin` 的 `VersionName`，面板自动读取；每次打包脚本 +1） |
 | 模块类型 | Editor |
 | 目标引擎 | UE 5.5+（随 5.6.1 编译验证；预编译包 `EngineVersion = 5.6.0-43139311+++UE5+Release-5.6`） |
 | 预编译发布包 | `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip` |
@@ -25,7 +25,7 @@
 
 | 页面 | 做什么 |
 |---|---|
-| **镜头管理** | 新增 / 编辑镜头编号与帧段（默认模式 / 起始帧-结束帧 / 关键帧）；改号自动迁移小队列数据 |
+| **镜头管理** | 新增 / 编辑镜头编号与帧段（默认 / 自定义帧 / 关键帧）；卡底「生效范围」实时说明实际渲染帧段；改号自动迁移小队列数据 |
 | **渲染参数** | 选择 4 个 `MoviePipelinePrimaryConfig` 模板（Lumen / 路径追踪 / AOV / ID）；维护全局输出设置（输出目录、EXR/PNG、半尺寸、文件名组合、文件名层级） |
 | **灯光改名** | 按场景灯光文件夹结构批量整理 Actor 名称：命名规则 → 扫描场景灯光 → 勾选 → 一键改名 |
 | **灯光拆解** | 三栏：镜头 / 小队列 / 详情；按小队列模板配置关卡、定序器、子关卡、灯光层（含名字归类）、角色四态 |
@@ -46,7 +46,7 @@
 | 完整功能与操作说明 | [Docs/USER_GUIDE.md](Docs/USER_GUIDE.md) |
 | 全部文档索引 | [Docs/README.md](Docs/README.md) |
 | 每一次修改 / 版本记录 | [Docs/CHANGELOG/README.md](Docs/CHANGELOG/README.md) |
-| 最新 UI 改动（2.3.1） | [Docs/CHANGELOG/108-2.3.1.md](Docs/CHANGELOG/108-2.3.1.md) |
+| 最新 UI 改动（2.3.2） | [Docs/CHANGELOG/109-2.3.2.md](Docs/CHANGELOG/109-2.3.2.md) |
 | UI 各版本摘要 / 设计系统 | 并入 [Docs/CHANGELOG/README.md](Docs/CHANGELOG/README.md) 对应版本文件（设计系统见 [2.2.0.md](Docs/CHANGELOG/2.2.0.md) 附录） |
 | 打包、版本号、Git 约定 | [Docs/PACKAGING.md](Docs/PACKAGING.md) |
 | 开发期诊断脚本 | [Docs/DIAGNOSTICS.md](Docs/DIAGNOSTICS.md) |

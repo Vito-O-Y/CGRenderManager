@@ -35,8 +35,11 @@ namespace CGUIColors
     // 浅色前景：深色语义胶囊 / 状态文字 / 链接文字。
     const FLinearColor SuccessText  = FLinearColor(FColor(118, 218, 179));
     const FLinearColor DangerText   = FLinearColor(FColor(255, 154, 159));
-            const FLinearColor InfoText     = FLinearColor(FColor(140, 190, 240));
+    const FLinearColor InfoText     = FLinearColor(FColor(140, 190, 240));
     const FLinearColor Link         = FLinearColor(FColor(114, 170, 232));
+    // 镜头卡「生效范围」提示行：说明文字与加粗的取值片段。
+    const FLinearColor TipText      = FLinearColor(FColor(142, 156, 175));
+    const FLinearColor TipStrong    = FLinearColor(FColor(195, 208, 224));
 }
 
 void FCGUIStyle::Initialize()
@@ -165,6 +168,80 @@ void FCGUIStyle::Initialize()
     // 选中 Shot 左侧的竖向强调条（3x12，圆角 1.5 画成胶囊形）。
     SetBrush("CG.ShotIndicator", new FSlateRoundedBoxBrush(CGUIColors::Accent, 1.5f));
 
+    // 镜头管理页（2.3.2）：帧范围模式三段切换。深色槽 + 两颗普通态按钮 + 选中态按钮（AccentSoft 底 + Accent 描边 + 白字）。
+    SetBrush("CG.Segment", new FSlateRoundedBoxBrush(FLinearColor(FColor(21, 26, 34)), 5.0f, FLinearColor(FColor(42, 52, 65)), 1.0f));
+    FButtonStyle SegmentButton = FButtonStyle()
+        .SetNormal(FSlateRoundedBoxBrush(FLinearColor(0.0f, 0.0f, 0.0f, 0.0f), 4.0f))
+        .SetHovered(FSlateRoundedBoxBrush(FLinearColor(FColor(38, 46, 58)), 4.0f))
+        .SetPressed(FSlateRoundedBoxBrush(FLinearColor(FColor(30, 37, 48)), 4.0f))
+        .SetDisabled(FSlateRoundedBoxBrush(FLinearColor(0.0f, 0.0f, 0.0f, 0.0f), 4.0f))
+        .SetNormalForeground(FSlateColor(FLinearColor(FColor(154, 167, 184))))
+        .SetHoveredForeground(FSlateColor(CGUIColors::TextPrimary))
+        .SetPressedForeground(FSlateColor(CGUIColors::TextPrimary))
+        .SetDisabledForeground(FSlateColor(CGUIColors::TextMuted))
+        .SetNormalPadding(FMargin(11.0f, 5.0f, 11.0f, 5.0f))
+        .SetPressedPadding(FMargin(11.0f, 6.0f, 11.0f, 4.0f));
+    Style->Set("CG.Button.Segment", SegmentButton);
+
+    FButtonStyle SegmentSelectedButton = FButtonStyle()
+        .SetNormal(FSlateRoundedBoxBrush(CGUIColors::AccentSoft, 4.0f, CGUIColors::Accent, 1.0f))
+        .SetHovered(FSlateRoundedBoxBrush(CGUIColors::AccentStrong, 4.0f, CGUIColors::AccentHover, 1.0f))
+        .SetPressed(FSlateRoundedBoxBrush(CGUIColors::AccentDown, 4.0f, CGUIColors::AccentHover, 1.0f))
+        .SetDisabled(FSlateRoundedBoxBrush(CGUIColors::Disabled, 4.0f))
+        .SetNormalForeground(FSlateColor(FLinearColor::White))
+        .SetHoveredForeground(FSlateColor(FLinearColor::White))
+        .SetPressedForeground(FSlateColor(FLinearColor::White))
+        .SetDisabledForeground(FSlateColor(CGUIColors::TextMuted))
+        .SetNormalPadding(FMargin(11.0f, 5.0f, 11.0f, 5.0f))
+        .SetPressedPadding(FMargin(11.0f, 6.0f, 11.0f, 4.0f));
+    Style->Set("CG.Button.Segment.Selected", SegmentSelectedButton);
+
+    // 镜头卡的「删除」小按钮（深色底 + 描边 + 危险红字）与原地确认条上的「取消 / 确认删除」。
+    FButtonStyle ShotDeleteButton = FButtonStyle()
+        .SetNormal(FSlateRoundedBoxBrush(FLinearColor(FColor(42, 50, 63)), 4.0f, FLinearColor(FColor(65, 76, 93)), 1.0f))
+        .SetHovered(FSlateRoundedBoxBrush(FLinearColor(FColor(56, 48, 56)), 4.0f, CGUIColors::Danger, 1.0f))
+        .SetPressed(FSlateRoundedBoxBrush(FLinearColor(FColor(66, 44, 52)), 4.0f, CGUIColors::Danger, 1.0f))
+        .SetDisabled(FSlateRoundedBoxBrush(CGUIColors::Disabled, 4.0f))
+        .SetNormalForeground(FSlateColor(CGUIColors::DangerText))
+        .SetHoveredForeground(FSlateColor(FLinearColor::White))
+        .SetPressedForeground(FSlateColor(FLinearColor::White))
+        .SetDisabledForeground(FSlateColor(CGUIColors::TextMuted))
+        .SetNormalPadding(FMargin(10.0f, 4.0f))
+        .SetPressedPadding(FMargin(10.0f, 5.0f, 10.0f, 3.0f));
+    Style->Set("CG.Button.ShotDelete", ShotDeleteButton);
+
+    FButtonStyle InlineCancelButton = FButtonStyle()
+        .SetNormal(FSlateRoundedBoxBrush(FLinearColor(FColor(26, 32, 41)), 4.0f, FLinearColor(FColor(58, 70, 87)), 1.0f))
+        .SetHovered(FSlateRoundedBoxBrush(FLinearColor(FColor(38, 46, 58)), 4.0f, FLinearColor(FColor(82, 103, 127)), 1.0f))
+        .SetPressed(FSlateRoundedBoxBrush(FLinearColor(FColor(22, 27, 35)), 4.0f, FLinearColor(FColor(82, 103, 127)), 1.0f))
+        .SetDisabled(FSlateRoundedBoxBrush(CGUIColors::Disabled, 4.0f))
+        .SetNormalForeground(FSlateColor(CGUIColors::TextPrimary))
+        .SetHoveredForeground(FSlateColor(FLinearColor::White))
+        .SetPressedForeground(FSlateColor(FLinearColor::White))
+        .SetDisabledForeground(FSlateColor(CGUIColors::TextMuted))
+        .SetNormalPadding(FMargin(10.0f, 4.0f))
+        .SetPressedPadding(FMargin(10.0f, 5.0f, 10.0f, 3.0f));
+    Style->Set("CG.Button.InlineCancel", InlineCancelButton);
+
+    FButtonStyle InlineDangerButton = FButtonStyle()
+        .SetNormal(FSlateRoundedBoxBrush(WithAlpha(CGUIColors::Danger, 0.16f), 4.0f, WithAlpha(CGUIColors::Danger, 0.55f), 1.0f))
+        .SetHovered(FSlateRoundedBoxBrush(WithAlpha(CGUIColors::Danger, 0.26f), 4.0f, CGUIColors::Danger, 1.0f))
+        .SetPressed(FSlateRoundedBoxBrush(WithAlpha(CGUIColors::Danger, 0.34f), 4.0f, CGUIColors::Danger, 1.0f))
+        .SetDisabled(FSlateRoundedBoxBrush(CGUIColors::Disabled, 4.0f))
+        .SetNormalForeground(FSlateColor(CGUIColors::DangerText))
+        .SetHoveredForeground(FSlateColor(FLinearColor::White))
+        .SetPressedForeground(FSlateColor(FLinearColor::White))
+        .SetDisabledForeground(FSlateColor(CGUIColors::TextMuted))
+        .SetNormalPadding(FMargin(10.0f, 4.0f))
+        .SetPressedPadding(FMargin(10.0f, 5.0f, 10.0f, 3.0f));
+    Style->Set("CG.Button.InlineDanger", InlineDangerButton);
+
+    // 镜头卡底行：删除确认条底色、删除警告圆标、生效范围提示的圆形「!」徽标（普通 / 琥珀告警两态）。
+    SetBrush("CG.InlineConfirm", new FSlateRoundedBoxBrush(FLinearColor(FColor(32, 38, 49)), 5.0f, CGUIColors::Border, 1.0f));
+    SetBrush("CG.DeleteBadge", new FSlateRoundedBoxBrush(WithAlpha(CGUIColors::Danger, 0.20f), 8.0f, WithAlpha(CGUIColors::Danger, 0.55f), 1.0f));
+    SetBrush("CG.TipBadge", new FSlateRoundedBoxBrush(FLinearColor(0.0f, 0.0f, 0.0f, 0.0f), 7.0f, FLinearColor(FColor(82, 103, 127)), 1.0f));
+    SetBrush("CG.TipBadge.Warn", new FSlateRoundedBoxBrush(FLinearColor(0.0f, 0.0f, 0.0f, 0.0f), 7.0f, FLinearColor(FColor(138, 109, 60)), 1.0f));
+
     const FSlateRoundedBoxBrush QuietNormal(FLinearColor(0, 0, 0, 0), 4.0f);
     const FSlateRoundedBoxBrush QuietHover(FLinearColor(1, 1, 1, 0.055f), 4.0f);
     const FSlateRoundedBoxBrush QuietPressed(FLinearColor(1, 1, 1, 0.10f), 4.0f);
@@ -271,6 +348,7 @@ void FCGUIStyle::Initialize()
     Style->Set("CG.Font.PageTitle", FCoreStyle::GetDefaultFontStyle("Bold", 21));
     Style->Set("CG.Font.Section", FCoreStyle::GetDefaultFontStyle("Bold", 13));
     Style->Set("CG.Font.Body", FCoreStyle::GetDefaultFontStyle("Regular", 11));
+    Style->Set("CG.Font.BodyBold", FCoreStyle::GetDefaultFontStyle("Bold", 11));
     Style->Set("CG.Font.Small", FCoreStyle::GetDefaultFontStyle("Regular", 9));
     Style->Set("CG.Font.SmallBold", FCoreStyle::GetDefaultFontStyle("Bold", 9));
     Style->Set("CG.Font.Tiny", FCoreStyle::GetDefaultFontStyle("Regular", 8));
@@ -333,4 +411,6 @@ CGUI_COLOR_ACCESSOR(ColorSuccessText, SuccessText)
 CGUI_COLOR_ACCESSOR(ColorDangerText, DangerText)
 CGUI_COLOR_ACCESSOR(ColorInfoText, InfoText)
 CGUI_COLOR_ACCESSOR(ColorLink, Link)
+CGUI_COLOR_ACCESSOR(ColorTipText, TipText)
+CGUI_COLOR_ACCESSOR(ColorTipStrong, TipStrong)
 #undef CGUI_COLOR_ACCESSOR

@@ -59,9 +59,16 @@ private:
 	void DeleteShot(const TSharedPtr<FCGRenderManagerShot>& Shot);
 	void RebuildShotList();
 	TSharedRef<SWidget> MakeShotRow(const TSharedPtr<FCGRenderManagerShot>& Shot);
-	TSharedRef<SWidget> MakeShotHeaderRow(const TSharedPtr<FCGRenderManagerShot>& Shot);
-	/** 镜头帧范围模式按钮（默认模式/起始帧结束帧/关键帧），三种模式共用同一套高亮与点击逻辑。 */
+	/** 镜头帧范围模式按钮（默认/自定义帧/关键帧）：三段分段控件里的单个按钮，选中与未选中两套样式。 */
 	TSharedRef<SWidget> MakeShotFrameModeButton(const TSharedPtr<FCGRenderManagerShot>& Shot, ECGFrameMode Mode, const FText& Label);
+	/** 镜头卡首行右侧的「帧范围模式：」标签 + 三段分段控件。 */
+	TSharedRef<SWidget> MakeShotModeSegment(const TSharedPtr<FCGRenderManagerShot>& Shot);
+	/** 镜头卡底行左侧的「生效范围」提示（无提示时返回 SNullWidget）。 */
+	TSharedRef<SWidget> MakeShotRangeTip(const TSharedPtr<FCGRenderManagerShot>& Shot);
+	/** 镜头卡底行：生效范围提示（左）+ 删除按钮（右）。 */
+	TSharedRef<SWidget> MakeShotFooterRow(const TSharedPtr<FCGRenderManagerShot>& Shot);
+	/** 删除原地确认条：替换底行显示，确认后才真正删除镜头。 */
+	TSharedRef<SWidget> MakeShotDeleteConfirmRow(const TSharedPtr<FCGRenderManagerShot>& Shot);
 	TSharedRef<SWidget> MakeShotFieldsRow(const TSharedPtr<FCGRenderManagerShot>& Shot);
 	TSharedRef<SWidget> MakeShotNumberField(const TSharedPtr<FCGRenderManagerShot>& Shot);
 	TSharedRef<SWidget> MakeShotFrameField(const TSharedPtr<FCGRenderManagerShot>& Shot, bool bStartFrame);
@@ -221,6 +228,8 @@ private:
 	TSharedPtr<SWidgetSwitcher> PageSwitcher;
 	TSharedPtr<SVerticalBox> ShotListBox;
 	TArray<TSharedPtr<FCGRenderManagerShot>> Shots;
+	/** 正在等待「删除镜头」二次确认的镜头；只改界面状态，不写入 JSON。 */
+	TWeakPtr<FCGRenderManagerShot> PendingDeleteShot;
 
 	FCGRenderSettings RenderSettings;
 	TSharedPtr<SVerticalBox> RenderSettingsRoot;
