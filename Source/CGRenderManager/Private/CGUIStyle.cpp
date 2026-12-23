@@ -310,6 +310,14 @@ void FCGUIStyle::Initialize()
         .SetPressedPadding(FMargin(10.0f, 7.0f, 10.0f, 5.0f));
     Style->Set("CG.Combo", ComboBoxStyle);
 
+    // 小队列行的模板下拉：外壳颜色与 CG.Combo / CG.Input.Text 一致（面板色底 + 描边，悬停/按下用强调描边），
+    // 内边距沿用引擎默认 ComboBox 的紧凑规格（左右 8、上下 1），避免把 32px 行高的行撑高。
+    FComboBoxStyle CompactComboBoxStyle(ComboBoxStyle);
+    CompactComboBoxStyle.ComboButtonStyle.ButtonStyle
+        .SetNormalPadding(FMargin(8.0f, 1.0f))
+        .SetPressedPadding(FMargin(8.0f, 2.0f, 8.0f, 0.0f));
+    Style->Set("CG.Combo.Compact", CompactComboBoxStyle);
+
     // 小队列行的名称预设下拉（只有箭头、无文字）：与 CG.Combo 同一外壳外观，但零内边距，
     // 让 24px 宽的外框刚好容纳 16px 箭头（默认 ComboButton 的 NormalPadding 8+8 会把箭头裁掉）。
     FButtonStyle ComboArrowButton = FButtonStyle()

@@ -1079,6 +1079,7 @@ void SCGMainWindow::RebuildLightingQueueList()
 				[ SNew(SBox).WidthOverride(TemplateComboWidth)
 					[
 						SNew(SComboBox<TSharedPtr<FString>>)
+						.ComboBoxStyle(&FCGUIStyle::Get().GetWidgetStyle<FComboBoxStyle>(FName(TEXT("CG.Combo.Compact"))))
 						.OptionsSource(&TemplateOptions)
 						.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body")).Text(FText::FromString(Item.IsValid() ? *Item : FString())); })
 						.OnSelectionChanged_Lambda([this, ShotNumber, Index](TSharedPtr<FString> Item, ESelectInfo::Type)

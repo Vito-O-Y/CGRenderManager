@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 插件版本 | **2.3.7**（唯一来源：`CGRenderManager.uplugin` 的 `VersionName`，面板自动读取；每次打包脚本 +1） |
+| 插件版本 | **2.3.8**（唯一来源：`CGRenderManager.uplugin` 的 `VersionName`，面板自动读取；每次打包脚本 +1） |
 | 模块类型 | Editor |
 | 目标引擎 | UE 5.5+（随 5.6.1 编译验证；预编译包 `EngineVersion = 5.6.0-43139311+++UE5+Release-5.6`） |
 | 预编译发布包 | `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip` |
@@ -46,7 +46,7 @@
 | 完整功能与操作说明 | [Docs/USER_GUIDE.md](Docs/USER_GUIDE.md) |
 | 全部文档索引 | [Docs/README.md](Docs/README.md) |
 | 每一次修改 / 版本记录 | [Docs/CHANGELOG/README.md](Docs/CHANGELOG/README.md) |
-| 最新 UI 改动（2.3.7） | [Docs/CHANGELOG/114-2.3.7.md](Docs/CHANGELOG/114-2.3.7.md) |
+| 最新 UI 改动（2.3.8） | [Docs/CHANGELOG/115-2.3.8.md](Docs/CHANGELOG/115-2.3.8.md) |
 | UI 各版本摘要 / 设计系统 | 并入 [Docs/CHANGELOG/README.md](Docs/CHANGELOG/README.md) 对应版本文件（设计系统见 [2.2.0.md](Docs/CHANGELOG/2.2.0.md) 附录） |
 | 打包、版本号、Git 约定 | [Docs/PACKAGING.md](Docs/PACKAGING.md) |
 | 开发期诊断脚本 | [Docs/DIAGNOSTICS.md](Docs/DIAGNOSTICS.md) |
