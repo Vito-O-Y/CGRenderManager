@@ -39,6 +39,53 @@ namespace
 			.BodyContent()
 			[ Body ];
 	}
+
+	/** 大 / 小文件夹勾选框的三态：全选 Checked、全不选 Unchecked、部分勾选 Undetermined。SmallFolder 为空表示整个大文件夹。 */
+	ECheckBoxState GetRenameFolderCheckState(const TArray<UCGLightRenameObject::FCGLightRenameItem>& Items, const FString& BigFolder, const FString& SmallFolder)
+	{
+		int32 TotalCount = 0;
+		int32 SelectedCount = 0;
+		for (const UCGLightRenameObject::FCGLightRenameItem& Item : Items)
+		{
+			if (Item.BigFolder != BigFolder)
+			{
+				continue;
+			}
+			if (!SmallFolder.IsEmpty() && Item.SmallFolder != SmallFolder)
+			{
+				continue;
+			}
+
+			++TotalCount;
+			if (Item.bSelected)
+			{
+				++SelectedCount;
+			}
+		}
+
+		if (SelectedCount == 0)
+		{
+			return ECheckBoxState::Unchecked;
+		}
+		return (SelectedCount == TotalCount) ? ECheckBoxState::Checked : ECheckBoxState::Undetermined;
+	}
+
+	/** 把大文件夹（或其中一个小文件夹）下的全部 Actor 设为勾选 / 取消勾选。 */
+	void SetRenameFolderSelected(TArray<UCGLightRenameObject::FCGLightRenameItem>& Items, const FString& BigFolder, const FString& SmallFolder, bool bSelected)
+	{
+		for (UCGLightRenameObject::FCGLightRenameItem& Item : Items)
+		{
+			if (Item.BigFolder != BigFolder)
+			{
+				continue;
+			}
+			if (!SmallFolder.IsEmpty() && Item.SmallFolder != SmallFolder)
+			{
+				continue;
+			}
+			Item.bSelected = bSelected;
+		}
+	}
 }
 
 TSharedRef<SWidget> SCGMainWindow::MakeLightRenamePage()
@@ -93,11 +140,16 @@ TSharedRef<SWidget> SCGMainWindow::MakeLightRenamePage()
 							}
 							TSet<FString> FolderPairs;
 							FolderPairs.Reserve(LightRenameObject->Items.Num());
+							int32 SelectedCount = 0;
 							for (const UCGLightRenameObject::FCGLightRenameItem& Item : LightRenameObject->Items)
 							{
 								FolderPairs.Add(Item.BigFolder + TEXT("/") + Item.SmallFolder);
+								if (Item.bSelected)
+								{
+									++SelectedCount;
+								}
 							}
-							return FText::FromString(FString::Printf(TEXT("共 %d 个文件夹  /  %d 个 Actor"), FolderPairs.Num(), LightRenameObject->Items.Num()));
+							return FText::FromString(FString::Printf(TEXT("共 %d 个文件夹  /  %d 个 Actor  /  已选 %d"), FolderPairs.Num(), LightRenameObject->Items.Num(), SelectedCount));
 						})
 						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
 						.ColorAndOpacity(FLinearColor::White)
@@ -245,9 +297,32 @@ FReply SCGMainWindow::OnRenameLightsClicked()
 
 	int32 RenamedCount = 0;
 	int32 SkippedCount = 0;
+	int32 UnselectedCount = 0;
+
+	bool bHasSelected = false;
+	for (const UCGLightRenameObject::FCGLightRenameItem& Item : LightRenameObject->Items)
+	{
+		if (Item.bSelected)
+		{
+			bHasSelected = true;
+			break;
+		}
+	}
+	if (!bHasSelected)
+	{
+		UE_LOG(LogCGRenderManager, Warning, TEXT("[CGRenderManager] 灯光改名：还没有勾选任何 Actor，请先在扫描结果里勾选要改名的 Actor。"));
+		return FReply::Handled();
+	}
 
 	for (const UCGLightRenameObject::FCGLightRenameItem& Item : LightRenameObject->Items)
 	{
+		// 一键改名只处理勾选了的 Actor；没勾选的保持原名不动。
+		if (!Item.bSelected)
+		{
+			++UnselectedCount;
+			continue;
+		}
+
 		AActor* Actor = Cast<AActor>(Item.ActorPtr.Get());
 		if (!Actor)
 		{
@@ -331,8 +406,8 @@ FReply SCGMainWindow::OnRenameLightsClicked()
 	}
 
 	UE_LOG(LogCGRenderManager, Display,
-		TEXT("[CGRenderManager] 灯光改名：已改名 %d 个，跳过 %d 个（Actor 失效 / 无前缀 / 名字已与命名组合一致）。"),
-		RenamedCount, SkippedCount);
+		TEXT("[CGRenderManager] 灯光改名：已改名 %d 个，未勾选 %d 个，跳过 %d 个（Actor 失效 / 无前缀 / 名字已与命名组合一致）。"),
+		RenamedCount, UnselectedCount, SkippedCount);
 
 	RebuildLightRenameList();
 	return FReply::Handled();
@@ -383,19 +458,28 @@ void SCGMainWindow::RebuildLightRenameList()
 		return;
 	}
 
-	// 按 大文件夹 → 小文件夹 → ActorLabel 分组。
-	TMap<FString, TMap<FString, TArray<FString>>> Tree;
-	for (const UCGLightRenameObject::FCGLightRenameItem& Item : *Items)
+	// 按 大文件夹 → 小文件夹 → ActorLabel 分组；值存 Items 下标，勾选框按 Index 读写 bSelected。
+	TMap<FString, TMap<FString, TArray<int32>>> Tree;
+	for (int32 Index = 0; Index < Items->Num(); ++Index)
 	{
-		// 显示 Actor 当前的名字（改名后列表跟着变）；Actor 已失效时退回扫描时的名字。
-		FString DisplayLabel = Item.OriginalLabel;
+		const UCGLightRenameObject::FCGLightRenameItem& Item = (*Items)[Index];
+		Tree.FindOrAdd(Item.BigFolder).FindOrAdd(Item.SmallFolder).Add(Index);
+	}
+
+	// 显示 Actor 当前的名字（改名后列表跟着变）；Actor 已失效时退回扫描时的名字。
+	auto GetDisplayLabel = [Items](int32 Index) -> FString
+	{
+		if (!Items->IsValidIndex(Index))
+		{
+			return FString();
+		}
+		const UCGLightRenameObject::FCGLightRenameItem& Item = (*Items)[Index];
 		if (const AActor* Actor = Cast<AActor>(Item.ActorPtr.Get()))
 		{
-			DisplayLabel = Actor->GetActorLabel();
+			return Actor->GetActorLabel();
 		}
-
-		Tree.FindOrAdd(Item.BigFolder).FindOrAdd(Item.SmallFolder).Add(DisplayLabel);
-	}
+		return Item.OriginalLabel;
+	};
 
 	TArray<FString> BigFolders;
 	Tree.GetKeys(BigFolders);
@@ -403,7 +487,7 @@ void SCGMainWindow::RebuildLightRenameList()
 
 	for (const FString& BigFolder : BigFolders)
 	{
-		const TMap<FString, TArray<FString>>& SmallMap = Tree.FindChecked(BigFolder);
+		const TMap<FString, TArray<int32>>& SmallMap = Tree.FindChecked(BigFolder);
 
 		TArray<FString> SmallFolders;
 		SmallMap.GetKeys(SmallFolders);
@@ -414,34 +498,76 @@ void SCGMainWindow::RebuildLightRenameList()
 
 		for (const FString& SmallFolder : SmallFolders)
 		{
-			const TArray<FString>* Labels = SmallMap.Find(SmallFolder);
-			if (!Labels)
+			const TArray<int32>* Indices = SmallMap.Find(SmallFolder);
+			if (!Indices)
 			{
 				continue;
 			}
 
-			TArray<FString> SortedLabels = *Labels;
-			SortedLabels.Sort();
-			BigActorCount += SortedLabels.Num();
+			TArray<int32> SortedIndices = *Indices;
+			SortedIndices.Sort([&GetDisplayLabel](const int32& A, const int32& B)
+			{
+				return GetDisplayLabel(A) < GetDisplayLabel(B);
+			});
+			BigActorCount += SortedIndices.Num();
 
 			TSharedRef<SVerticalBox> SmallBody = SNew(SVerticalBox);
-			for (const FString& Label : SortedLabels)
+			for (const int32 ItemIndex : SortedIndices)
 			{
-				SmallBody->AddSlot().AutoHeight().Padding(0.0f, 1.0f)
+				// Actor 行比小文件夹行再往右缩进一段，看得出它是「小文件夹里的条目」。
+				SmallBody->AddSlot().AutoHeight().Padding(26.0f, 1.0f, 0.0f, 1.0f)
 				[
 					SNew(SBorder)
 					.BorderImage(FCGUIStyle::Get().GetBrush("CG.ActorRow"))
 					.Padding(FMargin(10.0f, 4.0f))
 					[
-						SNew(STextBlock)
-						.Text(FText::FromString(Label))
-						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
-						.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 8.0f, 0.0f)
+						[
+							SNew(SCheckBox)
+							.Style(&FCGUIStyle::Get().GetWidgetStyle<FCheckBoxStyle>(FName(TEXT("CG.CheckBox"))))
+							.IsChecked_Lambda([this, ItemIndex]()
+							{
+								return (LightRenameObject && LightRenameObject->Items.IsValidIndex(ItemIndex) && LightRenameObject->Items[ItemIndex].bSelected)
+									? ECheckBoxState::Checked
+									: ECheckBoxState::Unchecked;
+							})
+							.OnCheckStateChanged_Lambda([this, ItemIndex](ECheckBoxState NewState)
+							{
+								if (LightRenameObject && LightRenameObject->Items.IsValidIndex(ItemIndex))
+								{
+									LightRenameObject->Items[ItemIndex].bSelected = (NewState == ECheckBoxState::Checked);
+								}
+							})
+						]
+						+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(GetDisplayLabel(ItemIndex)))
+							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+							.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+						]
 					]
 				];
 			}
 
 			const TSharedRef<SWidget> SmallHeader = SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 6.0f, 0.0f)
+				[
+					SNew(SCheckBox)
+					.Style(&FCGUIStyle::Get().GetWidgetStyle<FCheckBoxStyle>(FName(TEXT("CG.CheckBox"))))
+					.IsChecked_Lambda([this, BigFolder, SmallFolder]()
+					{
+						return LightRenameObject ? GetRenameFolderCheckState(LightRenameObject->Items, BigFolder, SmallFolder) : ECheckBoxState::Unchecked;
+					})
+					.OnCheckStateChanged_Lambda([this, BigFolder, SmallFolder](ECheckBoxState NewState)
+					{
+						if (LightRenameObject)
+						{
+							SetRenameFolderSelected(LightRenameObject->Items, BigFolder, SmallFolder, NewState == ECheckBoxState::Checked);
+						}
+					})
+				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 				[
 					SNew(STextBlock)
@@ -451,7 +577,7 @@ void SCGMainWindow::RebuildLightRenameList()
 				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 0.0f, 0.0f)
 				[
-					MakeRenameCountBadge(FText::FromString(FString::Printf(TEXT("%d 个 Actor"), SortedLabels.Num())))
+					MakeRenameCountBadge(FText::FromString(FString::Printf(TEXT("%d 个 Actor"), SortedIndices.Num())))
 				];
 
 			BigBody->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 6.0f)
@@ -461,6 +587,22 @@ void SCGMainWindow::RebuildLightRenameList()
 		}
 
 		const TSharedRef<SWidget> BigHeader = SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 6.0f, 0.0f)
+			[
+				SNew(SCheckBox)
+				.Style(&FCGUIStyle::Get().GetWidgetStyle<FCheckBoxStyle>(FName(TEXT("CG.CheckBox"))))
+				.IsChecked_Lambda([this, BigFolder]()
+				{
+					return LightRenameObject ? GetRenameFolderCheckState(LightRenameObject->Items, BigFolder, FString()) : ECheckBoxState::Unchecked;
+				})
+				.OnCheckStateChanged_Lambda([this, BigFolder](ECheckBoxState NewState)
+				{
+					if (LightRenameObject)
+					{
+						SetRenameFolderSelected(LightRenameObject->Items, BigFolder, FString(), NewState == ECheckBoxState::Checked);
+					}
+				})
+			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 			[
 				SNew(STextBlock)

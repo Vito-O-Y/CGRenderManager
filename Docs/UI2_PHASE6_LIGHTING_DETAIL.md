@@ -190,3 +190,16 @@
 - 编译：`Test_ProjectsEditor Win64 Development`，4 action（SCGLightRenamePage.cpp），UBA 6.55 s，总 9.05 s，Result Succeeded。DLL 1,981,440 B SHA256 `E08B732626EBB7176F84B1C46B684523B19BEC5326C14A26C24218E1ACC68139`。
 - 打包：自动升版 2.2.9 → **2.2.10**（Version 230），FriendlyName `CG Render Manager UI 2.2.10`；`-NoBump` 重打后 zip 910,652 B（2026-12-23 11:30:15）SHA256 `69F3DD49521A3C37E80C1B954A548F4C9FBC02B505ADC5DD0AE17130514FED45`，79 项；包内 uplugin 2.2.10 / Version 230 / Installed=true / EngineVersion 5.6.0-43139311+++UE5+Release-5.6；DLL 与本地一致。
 - 未实机点验，未改 U100，未推送。
+
+## 2.2.11（记录 #101）— 灯光改名页三级勾选框 + 一键改名只改勾选项 + 命名规则默认不勾选
+
+- 用户需求（m14452）：① Actor 行往右缩进更多（原先和小文件夹行平行）；② 大文件夹 / 小文件夹 / 扫描出的 Actor 行前都加勾选框；③ 「一键改名」只修改勾选了的 Actor；④ 「命名规则」内三个勾选框默认不勾选。
+- `CGLightRenameObject.h`：`FCGLightRenameItem` 新增 `bool bSelected = true;`（扫描时默认全选；每次「扫描场景灯光」`Items.Reset()` 重建后恢复全选）；`bUseBigFolder` / `bUseSmallFolder` 默认值 `true` → `false`，`SegmentOrder` 默认改为空数组 `TArray<FString> SegmentOrder;`（勾选顺序从第一次勾选开始累计，初始不再预置 大 → 小）。
+- `SCGLightRenamePage.cpp`：树的分组值由显示名字符串改为 Items 下标（`TMap<FString, TMap<FString, TArray<int32>>>`，Actor 仍按当前显示名排序）；Actor 行改为 `CG.ActorRow` 内 `[SCheckBox（CG.CheckBox）][Actor 名]`，勾选框 `IsChecked_Lambda` / `OnCheckStateChanged_Lambda` 读写 `LightRenameObject->Items[Index].bSelected`。
+- 大文件夹 / 小文件夹标题行最前增加三态复选框：全选 `Checked`、全不选 `Unchecked`、部分勾选 `Undetermined`（照片沿用引擎 `Checkbox` 的 indeterminate 图标）；点击后把该文件夹（大文件夹包含其下全部小文件夹）下的所有 Actor 设为勾选 / 取消勾选；helper `GetRenameFolderCheckState` / `SetRenameFolderSelected`（匿名 namespace）实现，大文件夹用小文件夹参数传空串表示不限小文件夹。
+- Actor 行 slot 左侧 Padding 由 0 改为 **26px**，视觉上比小文件夹标题行再缩进一级。
+- 结果卡计数胶囊的 `Text_Lambda` 追加「已选 N」：`共 N 个文件夹  /  M 个 Actor  /  已选 K`。
+- `OnRenameLightsClicked`：先检查是否有勾选项（没有则 Warning 日志并直接返回，不改名）；循环里 `!Item.bSelected` 的条目跳过并计入 `UnselectedCount`；日志改为「已改名 X 个，未勾选 Y 个，跳过 Z 个（Actor 失效 / 无前缀 / 名字已与命名组合一致）」。
+- 编译：`Test_ProjectsEditor Win64 Development`，8 action（含 CGLightRenameCustomization.cpp、SCGMainWindow.cpp、SCGLightRenamePage.cpp 等），UBA 7.59 s，总 12.33 s，Result Succeeded。DLL 1,998,848 B（2026-12-23 13:15:10）SHA256 `C0569A0DBD23998EEB10906B1CCCE43EA01E3F3969D1140102E33507757304F5`。
+- 打包：自动升版 2.2.10 → **2.2.11**（Version 231）；改 FriendlyName 后 `-NoBump` 重打：zip 920,173 B（2026-12-23 13:17:08）SHA256 `319FBA75F8E06F7382161465EE770022A2E295E67E6091E24DEC87937AD20E24`，79 项；包内 uplugin 2.2.11 / Version 231 / Installed=true / EngineVersion 5.6.0-43139311+++UE5+Release-5.6；DLL 与本地一致。
+- 未实机点验，未改 U100，未推送。

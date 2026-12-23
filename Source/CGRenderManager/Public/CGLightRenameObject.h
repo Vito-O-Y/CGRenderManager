@@ -19,11 +19,11 @@ class CGRENDERMANAGER_API UCGLightRenameObject : public UObject
 public:
 	/** 大文件夹：Actor 文件夹路径里 xxx_Light 那一段。 */
 	UPROPERTY(EditAnywhere, Category = "Naming", meta = (DisplayName = "大文件夹"))
-	bool bUseBigFolder = true;
+	bool bUseBigFolder = false;
 
 	/** 小文件夹：_Light 下的下一级文件夹。 */
 	UPROPERTY(EditAnywhere, Category = "Naming", meta = (DisplayName = "小文件夹"))
-	bool bUseSmallFolder = true;
+	bool bUseSmallFolder = false;
 
 	/** 自定义段：勾选后在「原物件名称」之前插入一段自定义文字。 */
 	UPROPERTY(EditAnywhere, Category = "Naming", meta = (DisplayName = "自定义"))
@@ -32,8 +32,8 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Naming", meta = (DisplayName = "自定义内容"))
 	FString CustomText;
 
-	/** 段的勾选顺序，决定拼接顺序（默认：大文件夹 → 小文件夹）。 */
-	TArray<FString> SegmentOrder{ TEXT("BigFolder"), TEXT("SmallFolder") };
+	/** 段的勾选顺序，决定拼接顺序；初始三个段都不勾选，第一次勾上的排在前面。 */
+	TArray<FString> SegmentOrder;
 
 	/**
 	 * 「扫描场景灯光」的结果：当前 Map 内、Outliner 文件夹路径中 xxx_Light 下子文件夹里的 Actor。
@@ -49,6 +49,9 @@ public:
 
 		FString BigFolder;
 		FString SmallFolder;
+
+		/** 扫描结果列表里的勾选框：一键改名只处理勾选的 Actor（扫描时默认全部勾选）。 */
+		bool bSelected = true;
 	};
 
 	/** 扫描结果；点「扫描场景灯光」时整体重建。 */

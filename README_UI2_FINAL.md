@@ -32,3 +32,7 @@ See `Docs/UI2_PHASE8_CONSISTENCY_PASS.md` for the exact scope and validation bou
 ## UI 2.2.10
 
 灯光改名页统一为「Card → SubCard → 控件」的 Dark Studio 结构：去掉页面外层 `CG.Panel`，「命名规则」「扫描结果」两张 `CG.Card` 直接竖排；扫描结果树的大文件夹改用 `CG.SubCard` 可折叠卡、小文件夹改用 `CG.SubCard.Inset` 嵌套折叠卡、Actor 行改用 `CG.ActorRow`，各级标题带计数胶囊，折叠展开状态按文件夹记忆（`CGUIState`）。详见 `Docs/UI2_PHASE6_LIGHTING_DETAIL.md` 的 2.2.10 小节。
+
+## UI 2.2.11
+
+灯光改名页：扫描结果树的大文件夹 / 小文件夹 / Actor 行前都增加勾选框（文件夹为全选 / 部分选中 / 未选三态），Actor 行比小文件夹行再往右缩进一级；「一键改名」只修改勾选了的 Actor，结果胶囊追加「已选 N」；「命名规则」内三个勾选框默认不勾选。详见 `Docs/UI2_PHASE6_LIGHTING_DETAIL.md` 的 2.2.11 小节。
