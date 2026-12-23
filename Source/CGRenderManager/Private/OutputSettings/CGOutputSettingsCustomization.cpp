@@ -100,9 +100,16 @@ namespace
 
 	// ---- 控件工厂 ----
 
+	// 勾选框统一使用插件 CG 主题的圆角方块样式（与灯光拆解 / 灯光改名 / 提交渲染的勾选行同款）。
+	const FCheckBoxStyle* CGCheckBoxStyle()
+	{
+		return &FCGUIStyle::Get().GetWidgetStyle<FCheckBoxStyle>(FName(TEXT("CG.CheckBox")));
+	}
+
 	TSharedRef<SWidget> MakeCheck(FOutputObjPtr WeakObj, const FText& Label, bool UCGOutputSettingsObject::* Member)
 	{
 		return SNew(SCheckBox)
+			.Style(CGCheckBoxStyle())
 			.IsChecked_Lambda([WeakObj, Member]()
 			{
 				const UCGOutputSettingsObject* Obj = WeakObj.Get();
@@ -124,6 +131,7 @@ namespace
 	TSharedRef<SWidget> MakeNameCheck(FOutputObjPtr WeakObj, const FText& Label, bool UCGOutputSettingsObject::* Member, const FString& Key)
 	{
 		return SNew(SCheckBox)
+			.Style(CGCheckBoxStyle())
 			.IsChecked_Lambda([WeakObj, Member]()
 			{
 				const UCGOutputSettingsObject* Obj = WeakObj.Get();
@@ -144,6 +152,7 @@ namespace
 	TSharedRef<SWidget> MakeFormatCheck(FOutputObjPtr WeakObj, const FText& Label, bool bEXR)
 	{
 		return SNew(SCheckBox)
+			.Style(CGCheckBoxStyle())
 			.IsChecked_Lambda([WeakObj, bEXR]()
 			{
 				const UCGOutputSettingsObject* Obj = WeakObj.Get();

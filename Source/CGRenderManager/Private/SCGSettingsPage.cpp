@@ -35,23 +35,31 @@ namespace
 					]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 					[
+						// 模板状态语义胶囊：已指定 = 绿底绿字实心点，未指定 = 中性底灰字空心点。
+						// 三个属性都用 Lambda 现场读取模板对象，指派的资产变化后无需重建页面即可刷新。
 						SNew(SBorder)
-						.BorderImage(FCGUIStyle::Get().GetBrush("CG.Badge.Neutral"))
-						.Padding(FMargin(7.0f, 2.0f))
+						.BorderImage_Lambda([WeakTemplates, Member]()
+						{
+							const UCGConfigTemplatesObject* Obj = WeakTemplates.Get();
+							return Obj && !(Obj->*Member).IsNull()
+								? FCGUIStyle::Get().GetBrush("CG.Pill.Success")
+								: FCGUIStyle::Get().GetBrush("CG.Pill.Neutral");
+						})
+						.Padding(FMargin(8.0f, 2.0f))
 						[
 							SNew(STextBlock)
 							.Text_Lambda([WeakTemplates, Member]()
 							{
 								const UCGConfigTemplatesObject* Obj = WeakTemplates.Get();
 								return Obj && !(Obj->*Member).IsNull()
-									? LOCTEXT("TemplateAssigned", "已指定")
-									: LOCTEXT("TemplateUnassigned", "未指定");
+									? LOCTEXT("TemplateAssigned", "● 已指定")
+									: LOCTEXT("TemplateUnassigned", "○ 未指定");
 							})
 							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
 							.ColorAndOpacity_Lambda([WeakTemplates, Member]()
 							{
 								const UCGConfigTemplatesObject* Obj = WeakTemplates.Get();
-								return Obj && !(Obj->*Member).IsNull() ? FCGUIStyle::ColorSuccess() : FCGUIStyle::ColorTextMuted();
+								return Obj && !(Obj->*Member).IsNull() ? FCGUIStyle::ColorSuccessText() : FCGUIStyle::ColorTextSecondary();
 							})
 						]
 					]

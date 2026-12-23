@@ -1,6 +1,6 @@
 # CG Render Manager 使用手册
 
-> 适用版本：**2.3.2**（Dark Studio UI 2.2）
+> 适用版本：**2.3.3**（Dark Studio UI 2.2）
 > 插件版本号唯一来源是 `CGRenderManager.uplugin` 的 `VersionName`，面板自动读取；打包脚本每次打包会把它 +1。
 
 [返回 README](../README.md) · [文档索引](README.md) · [修改记录](CHANGELOG/README.md)
@@ -53,8 +53,8 @@
 ## 3. 渲染参数
 
 - 页面为直接 Slate 表单（不使用 `IDetailsView`）；保存是自动的。
-- **渲染配置模板**：四张 `MoviePipelinePrimaryConfig` 资产选择卡（Lumen / 路径追踪 / AOV / ID）。ID 模板用于后期按对象 ID 提取，与其它模板互不影响。
-- **全局输出设置**（左侧标签 + 右侧控件逐行排布；每行一张 `CG.SubCard`）：
+- **渲染配置模板**：四张 `MoviePipelinePrimaryConfig` 资产选择卡（Lumen / 路径追踪 / AOV / ID）。ID 模板用于后期按对象 ID 提取，与其它模板互不影响。每张卡右上角有**语义状态胶囊**：已指定 = 绿底绿字 `● 已指定`，未指定 = 中性底灰字 `○ 未指定`，随资产选择实时刷新。
+- **全局输出设置**（左侧标签 + 右侧控件逐行排布；每行一张 `CG.SubCard`；本页勾选框统一使用插件主题的 `CG.CheckBox` 圆角方块样式）：
   - **输出目录**：路径输入框 + 「浏览」按钮（打开系统文件夹选择框；留空时默认使用项目目录 / Render）。
   - **输出格式**：EXR / PNG 两个勾选按钮横向排布（二选一）。
   - **输出尺寸**：勾选「半尺寸」后，创建 Job 时把主设置（`MoviePipelinePrimaryConfig`）里的输出分辨率 X/Y 各除以 2（例如 1920×1080 → 960×540）；默认不勾选，沿用主设置里的分辨率。
