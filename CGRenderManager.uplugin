@@ -1,8 +1,8 @@
 {
 	"FileVersion": 3,
-	"Version": 242,
-	"VersionName": "2.3.12",
-	"FriendlyName": "CG Render Manager 2.3.12",
+	"Version": 243,
+	"VersionName": "2.3.13",
+	"FriendlyName": "CG Render Manager 2.3.13",
 	"Description": "CG影视渲染分层管理工具",
 	"Icons":
 	{

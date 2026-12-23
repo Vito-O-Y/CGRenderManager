@@ -1,6 +1,6 @@
 # CG Render Manager 使用手册
 
-> 适用版本：**2.3.12**（Dark Studio UI 2.2）
+> 适用版本：**2.3.13**（Dark Studio UI 2.2）
 > 插件版本号唯一来源是 `CGRenderManager.uplugin` 的 `VersionName`，面板自动读取；打包脚本每次打包会把它 +1。
 
 [返回 README](../README.md) · [文档索引](README.md) · [修改记录](CHANGELOG/README.md)
@@ -24,6 +24,7 @@
 
 - 品牌区：左侧是插件徽标（`Resources/BrandMark.png`，36×36 的四层圆角光片，白 → 浅蓝 → 亮蓝 → 品牌蓝），右侧是标题「渲染分层管理器」（`CG.Font.Brand`，Bold 17）与副标题 `CG RENDER WORKSPACE`（Regular 9，上距 3）。
 - 插件图标与入口：插件图标（`Resources/Icon32.png` / `Icon64.png` / `Icon128.png`）与品牌徽标是同一枚四层光片；主工具栏（Play 工具区）的 **CG Render Manager** 按钮、以及打开后的标签页图标，也用这枚品牌图（`CG.Icon.Toolbar` 20×20 / `CG.Icon.Tab` 16×16）。
+- 主工具栏的 **CG Render Manager** 按钮（2.3.13 起）是插件自绘的暗底描边胶囊（`CG.Button.Toolbar`：30 高、圆角 5、左 10 / 右 12 内边距、20px 品牌图标 + 7px 间距 + Body 11 白字，`CG.Font.Body`）：默认 `#1B2331` 底 + `#3C4B5F` 描边；悬停 `#232F40` 底 + `#5B8FD0` 描边；按下 `#16283E` 底 + `Accent` 描边。插件面板在前台（当前活动标签页）时换成 `AccentSoft` 底 + `Accent` 描边，与侧边栏当前导航项的选中态同款。位置仍在 Play 工具区末端的 `CGRenderManager` 段，点击仍是打开面板。
 - 左侧导航底色 `#151515`，宽度 236；导航按钮宽度 200、字号 12、文字居中；标题字号 18。
 - 五个页面：**镜头管理 / 渲染参数 / 灯光改名 / 灯光拆解 / 提交渲染**。
 - 左侧导航栏底部是全局的 **重新加载** 按钮（统一重读磁盘数据，无需各页单独重载）。保存是自动的，改动即写盘。

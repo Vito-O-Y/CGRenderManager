@@ -285,6 +285,37 @@ void FCGUIStyle::Initialize()
         .SetPressedPadding(FMargin(0.0f));
     Style->Set("CG.Button.Nav", NavButton);
 
+    // 主工具栏 CG 入口按钮（2.3.13 · 方案 C）：暗底描边胶囊，和面板里的卡片 / 侧边栏选中态同一套语言。
+    // 30 高 = 20px 图标 + 上下各 5；悬停描边亮成 Accent，按下更深；面板打开时换用下面的 Open 变体。
+    const auto MakeToolbarButton = [](const FSlateRoundedBoxBrush& Normal, const FSlateRoundedBoxBrush& Hovered, const FSlateRoundedBoxBrush& Pressed, const FSlateRoundedBoxBrush& Disabled, const FLinearColor& NormalText, const FLinearColor& HotText)
+    {
+        return FButtonStyle()
+            .SetNormal(Normal)
+            .SetHovered(Hovered)
+            .SetPressed(Pressed)
+            .SetDisabled(Disabled)
+            .SetNormalForeground(FSlateColor(NormalText))
+            .SetHoveredForeground(FSlateColor(HotText))
+            .SetPressedForeground(FSlateColor(HotText))
+            .SetDisabledForeground(FSlateColor(CGUIColors::TextMuted))
+            .SetNormalPadding(FMargin(10.0f, 5.0f, 12.0f, 5.0f))
+            .SetPressedPadding(FMargin(10.0f, 5.0f, 12.0f, 5.0f));
+    };
+    Style->Set("CG.Button.Toolbar", MakeToolbarButton(
+        FSlateRoundedBoxBrush(FLinearColor(FColor(27, 35, 49)), 5.0f, FLinearColor(FColor(60, 75, 95)), 1.0f),
+        FSlateRoundedBoxBrush(FLinearColor(FColor(35, 47, 64)), 5.0f, FLinearColor(FColor(91, 143, 208)), 1.0f),
+        FSlateRoundedBoxBrush(FLinearColor(FColor(22, 40, 62)), 5.0f, CGUIColors::Accent, 1.0f),
+        FSlateRoundedBoxBrush(FLinearColor(FColor(30, 34, 41)), 5.0f, CGUIColors::Border, 1.0f),
+        CGUIColors::TextPrimary,
+        FLinearColor::White));
+
+    // 打开态（面板标签页在前台）：AccentSoft 底 + Accent 描边，和侧边栏当前导航项选中态同款；悬停 / 按下不再跳色。
+    const FSlateRoundedBoxBrush ToolbarOpenBrush(CGUIColors::AccentSoft, 5.0f, CGUIColors::Accent, 1.0f);
+    Style->Set("CG.Button.Toolbar.Open", MakeToolbarButton(
+        ToolbarOpenBrush, ToolbarOpenBrush, ToolbarOpenBrush, ToolbarOpenBrush,
+        FLinearColor::White,
+        FLinearColor::White));
+
     // 角色可见性四态：选中时使用的实色状态按钮（绿 / 琥珀 / 暗红 / 靛蓝）。
     const auto MakeStateButton = [](const FLinearColor& NormalColor, const FLinearColor& HoverColor, const FLinearColor& PressedColor, const FLinearColor& OutlineColor)
     {

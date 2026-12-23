@@ -18,14 +18,109 @@
 #include "PropertyEditorDelegates.h"
 #include "PropertyEditorModule.h"
 #include "Styling/AppStyle.h"
+#include "Styling/SlateStyle.h"
 #include "ToolMenus.h"
 #include "Widgets/Docking/SDockTab.h"
+#include "Widgets/Images/SImage.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/Text/STextBlock.h"
 
 DEFINE_LOG_CATEGORY(LogCGRenderManager);
 
 #define LOCTEXT_NAMESPACE "FCGRenderManagerModule"
 
 const FName FCGRenderManagerModule::CGRenderManagerTabName(TEXT("CGRenderManager_MainTab"));
+
+namespace
+{
+	/**
+	 * 主工具栏的 CG 入口按钮（2.3.13 · 方案 C）。
+	 * 暗底描边胶囊：30 高、圆角 5、左 10 / 右 12 内边距、20px 四层光片 + 7px 间隙 + Body 11 白字。
+	 * 悬停时描边亮成 Accent、按下更深；插件面板是当前前台标签页时换成 AccentSoft 底 + Accent 描边
+	 * （与侧边栏当前导航项的选中态同款）。点击仍是打开面板（FCGRenderManagerModule::PluginButtonClicked）。
+	 * 样式全部来自插件自己的 CGUIStyle 命名空间，不碰编辑器主题与其他工具栏按钮。
+	 */
+	class SCGToolbarButton : public SCompoundWidget
+	{
+	public:
+		SLATE_BEGIN_ARGS(SCGToolbarButton) {}
+			SLATE_EVENT(FSimpleDelegate, OnClicked)
+		SLATE_END_ARGS()
+
+		void Construct(const FArguments& InArgs)
+		{
+			OnClicked = InArgs._OnClicked;
+			SetCanTick(true);
+
+			ChildSlot
+			[
+				SAssignNew(Button, SButton)
+				.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Toolbar"))
+				.ContentPadding(FMargin(0.0f))
+				.ToolTipText(LOCTEXT("ToolbarButtonTooltip", "打开 CG影视渲染分层管理工具"))
+				.OnClicked(this, &SCGToolbarButton::HandleClicked)
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot()
+					.AutoWidth()
+					.VAlign(VAlign_Center)
+					[
+						SNew(SImage)
+						.Image(FCGUIStyle::Get().GetBrush("CG.Icon.Toolbar"))
+					]
+					+ SHorizontalBox::Slot()
+					.AutoWidth()
+					.VAlign(VAlign_Center)
+					.Padding(FMargin(7.0f, 0.0f, 0.0f, 0.0f))
+					[
+						SNew(STextBlock)
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+						.ColorAndOpacity(FSlateColor(FCGUIStyle::ColorTextPrimary()))
+						.Text(LOCTEXT("ToolbarButtonLabel", "CG Render Manager"))
+					]
+				]
+			];
+
+			// 构造时同步一次：Widget 可能在面板已打开时被重建，不能让「打开态」停留到下一次状态切换。
+			RefreshOpenState();
+		}
+
+		virtual void Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime) override
+		{
+			RefreshOpenState();
+		}
+
+	private:
+		FReply HandleClicked()
+		{
+			OnClicked.ExecuteIfBound();
+			return FReply::Handled();
+		}
+
+		void RefreshOpenState()
+		{
+			const TSharedPtr<SDockTab> Tab = FGlobalTabmanager::Get()->FindExistingLiveTab(
+				FTabId(FCGRenderManagerModule::CGRenderManagerTabName));
+			const bool bOpen = Tab.IsValid() && Tab->IsForeground();
+			if (!Button.IsValid() || bOpen == bLastOpen)
+			{
+				return;
+			}
+
+			bLastOpen = bOpen;
+			Button->SetButtonStyle(bOpen
+				? &FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Toolbar.Open")
+				: &FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>("CG.Button.Toolbar"));
+		}
+
+	private:
+		TSharedPtr<SButton> Button;
+		FSimpleDelegate OnClicked;
+		/** 初值 false = 默认（关闭）样式；Construct 里第一次 RefreshOpenState 会把打开态同步成 Open 样式。 */
+		bool bLastOpen = false;
+	};
+}
 
 void FCGRenderManagerModule::StartupModule()
 {
@@ -112,12 +207,16 @@ void FCGRenderManagerModule::RegisterMenus()
 	}
 
 	FToolMenuSection& Section = ToolbarMenu->FindOrAddSection("CGRenderManager");
-	Section.AddEntry(FToolMenuEntry::InitToolBarButton(
+	// 2.3.13 · 方案 C：用自绘按钮替代引擎原生 SlimToolBar 按钮（位置、文本、提示、点击行为都不变）。
+	Section.AddEntry(FToolMenuEntry::InitWidget(
 		"CGRenderManager_Open",
-		FUIAction(FExecuteAction::CreateRaw(this, &FCGRenderManagerModule::PluginButtonClicked)),
+		SNew(SCGToolbarButton)
+			.OnClicked(FSimpleDelegate::CreateRaw(this, &FCGRenderManagerModule::PluginButtonClicked)),
 		LOCTEXT("ToolbarButtonLabel", "CG Render Manager"),
-		LOCTEXT("ToolbarButtonTooltip", "打开 CG影视渲染分层管理工具"),
-		FSlateIcon(FCGUIStyle::StyleName, "CG.Icon.Toolbar")
+		false,
+		true,
+		true,
+		LOCTEXT("ToolbarButtonTooltip", "打开 CG影视渲染分层管理工具")
 	));
 
 	UE_LOG(LogCGRenderManager, Display, TEXT("[CGRenderManager] Toolbar button registered"));
