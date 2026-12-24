@@ -15,6 +15,7 @@
 
 | 记录 | 日期 | 版本 | 修改内容 |
 | [#120](120-2.3.13.md) | 2026-12-24 | 2.3.13 | 主工具栏 **CG Render Manager** 按钮自绘（方案 C）：`CG.Button.Toolbar` / `CG.Button.Toolbar.Open` 暗底描边胶囊（默认 `#1B2331`/`#3C4B5F`、悬停 `#232F40`/`#5B8FD0`、按下 `#16283E`/Accent，面板在前台 = `AccentSoft` 底 + Accent 描边）；`SCGToolbarButton` + `FToolMenuEntry::InitWidget` 替代原生 SlimToolBar 按钮，位置/文案/Tooltip/点击不变 |
+| [#121](121-2.3.14.md) | 2026-12-24 | 2.3.14 | 侧边栏底部三行信息区：统一水平居中（`ETextJustify::Center`，去掉 `Vito_O` 的右对齐），顺序改为 **Vito_O → 基于：UnrealEngine 5.6.1 → CG RENDER MANAGER · V<版本号>**，行距统一 3px |
 |---|---|---|---|
 | [#119](119-2.3.12.md) | 2026-12-23 | 2.3.12 | 侧边栏微调：品牌标题「渲染分层管理器」字号 15→17（`CG.Font.Brand` Bold 17）；底部版本卡去掉 `CG.Card` 底色与内边距，改透明底三行文案 — `CG RENDER MANAGER · V<版本号>` / `基于：UnrealEngine 5.6.1` / `Vito_O`（右对齐） |
 | [#118](118-2.3.11.md) | 2026-12-23 | 2.3.11 | 插件图标与主工具栏/标签页图标统一：`Resources/Icon32.png` / `Icon64.png` / `Icon128.png` 由四层光片 SVG 重新导出（透明底 RGBA）；`CGUIStyle` 新增 `CG.Icon.Toolbar`（20×20）与 `CG.Icon.Tab`（16×16）动态刷子，主工具栏按钮与 Tab spawner 的 `FSlateIcon` 改用品牌图（替换引擎场记板图标） |

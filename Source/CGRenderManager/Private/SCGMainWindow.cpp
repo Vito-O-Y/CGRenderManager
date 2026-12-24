@@ -253,12 +253,14 @@ TSharedRef<SWidget> SCGMainWindow::MakeSidebar()
 				.Padding(7.0f, 12.0f, 7.0f, 3.0f)
 				[
 					SNew(SVerticalBox)
+					// 2.3.14：三行统一居中，顺序按确认稿：Vito_O → 基于 → CG RENDER MANAGER · V版本。
 					+ SVerticalBox::Slot().AutoHeight()
 					[
 						SNew(STextBlock)
-						.Text(FText::FromString(FString::Printf(TEXT("CG RENDER MANAGER · V%s"), *GetPluginVersionString())))
+						.Text(LOCTEXT("BrandAuthorLine", "Vito_O"))
 						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-						.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+						.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
+						.Justification(ETextJustify::Center)
 					]
 					+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 3.0f, 0.0f, 0.0f)
 					[
@@ -266,14 +268,15 @@ TSharedRef<SWidget> SCGMainWindow::MakeSidebar()
 						.Text(LOCTEXT("BrandEngineLine", "基于：UnrealEngine 5.6.1"))
 						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
 						.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
+						.Justification(ETextJustify::Center)
 					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 1.0f, 0.0f, 0.0f)
+					+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 3.0f, 0.0f, 0.0f)
 					[
 						SNew(STextBlock)
-						.Text(LOCTEXT("BrandAuthorLine", "Vito_O"))
+						.Text(FText::FromString(FString::Printf(TEXT("CG RENDER MANAGER · V%s"), *GetPluginVersionString())))
 						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
-						.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
-						.Justification(ETextJustify::Right)
+						.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+						.Justification(ETextJustify::Center)
 					]
 				]
 			]
