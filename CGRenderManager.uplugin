@@ -1,0 +1,41 @@
+{
+	"FileVersion": 3,
+	"Version": 251,
+	"VersionName": "2.4.5",
+	"FriendlyName": "CG Render Manager 2.4.5",
+	"Description": "CG影视渲染分层管理工具",
+	"Icons": {
+		"Icon128": "Resources/Icon128.png"
+	},
+	"Category": "Rendering",
+	"CreatedBy": "Vito_O",
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "CGRenderManager",
+			"Type": "Editor",
+			"LoadingPhase": "PostEngineInit"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "MovieRenderPipeline",
+			"Enabled": true
+		},
+		{
+			"Name": "HairStrands",
+			"Enabled": true
+		},
+		{
+			"Name": "GeometryCache",
+			"Enabled": true
+		}
+	],
+	"CreatedByURL": "",
+	"DocsURL": "",
+	"MarketplaceURL": "",
+	"SupportURL": ""
+}

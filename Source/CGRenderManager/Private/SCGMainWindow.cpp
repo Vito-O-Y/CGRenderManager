@@ -1,0 +1,543 @@
+#include "SCGMainWindow.h"
+#include "CGLog.h"
+
+#include "SCGUIIncludes.h"
+#include "CGUIStyle.h"
+#include "CGLightRenameObject.h"
+
+#include "Framework/Application/SlateApplication.h"
+#include "Interfaces/IPluginManager.h"
+#include "Widgets/Images/SImage.h"
+
+#define LOCTEXT_NAMESPACE "SCGMainWindow"
+
+// CGRenderManagerStyle 已移至 CGRenderManagerStyle.h。
+
+SCGMainWindow::SCGMainWindow()
+{
+}
+
+SCGMainWindow::~SCGMainWindow()
+{
+	if (SubmitTickerHandle.IsValid())
+	{
+		FTSTicker::RemoveTicker(SubmitTickerHandle);
+		SubmitTickerHandle.Reset();
+	}
+
+	if (SubmitKeyDownHandle.IsValid())
+	{
+		FSlateApplication::Get().OnApplicationPreInputKeyDownListener().Remove(SubmitKeyDownHandle);
+		SubmitKeyDownHandle.Reset();
+	}
+
+	if (OutputSettingsObject)
+	{
+		OutputSettingsObject->OnChanged = nullptr;
+		OutputSettingsObject->RemoveFromRoot();
+		OutputSettingsObject = nullptr;
+	}
+
+	if (TemplatesObject)
+	{
+		TemplatesObject->OnChanged = nullptr;
+		TemplatesObject->RemoveFromRoot();
+		TemplatesObject = nullptr;
+	}
+
+	if (SceneEmissiveObject)
+	{
+		SceneEmissiveObject->OnChanged = nullptr;
+		SceneEmissiveObject->RemoveFromRoot();
+		SceneEmissiveObject = nullptr;
+	}
+
+	if (LightRenameObject)
+	{
+		LightRenameObject->RemoveFromRoot();
+		LightRenameObject = nullptr;
+	}
+}
+
+
+namespace
+{
+	/** 插件内所有 IDetailsView 共用同一套显示选项，集中一处避免四处复制。 */
+	FDetailsViewArgs MakePluginDetailsViewArgs()
+	{
+		FDetailsViewArgs Args;
+		Args.NameAreaSettings = FDetailsViewArgs::HideNameArea;
+		Args.bAllowSearch = false;
+		Args.bHideSelectionTip = true;
+		Args.bShowOptions = false;
+		Args.bShowModifiedPropertiesOption = false;
+		Args.bShowKeyablePropertiesOption = false;
+		Args.bShowAnimatedPropertiesOption = false;
+		return Args;
+	}
+}
+
+void SCGMainWindow::CreateDetailViews()
+{
+	// 渲染参数页的数据对象由 Dark Studio Slate 控件直接呈现；不再创建输出/模板 DetailsView。
+	OutputSettingsObject = NewObject<UCGOutputSettingsObject>(GetTransientPackage());
+	OutputSettingsObject->AddToRoot();
+	SyncOutputObjectFromSettings();
+	OutputSettingsObject->OnChanged = [this]()
+	{
+		SyncSettingsFromOutputObject();
+		SaveSettings();
+	};
+
+	TemplatesObject = NewObject<UCGConfigTemplatesObject>(GetTransientPackage());
+	TemplatesObject->AddToRoot();
+	SyncTemplatesObjectFromSettings();
+	TemplatesObject->OnChanged = [this]()
+	{
+		SyncSettingsFromTemplatesObject();
+		SaveSettings();
+	};
+
+	FPropertyEditorModule& PropertyEditorModule = FModuleManager::LoadModuleChecked<FPropertyEditorModule>("PropertyEditor");
+
+	// 「场景 / 其他设置」细节面板
+	SceneEmissiveObject = NewObject<UCGSceneEmissiveObject>(GetTransientPackage());
+	SceneEmissiveObject->AddToRoot();
+	SceneEmissiveDetailsView = PropertyEditorModule.CreateDetailView(MakePluginDetailsViewArgs());
+	SceneEmissiveDetailsView->SetObject(SceneEmissiveObject);
+	SceneEmissiveDetailsView->OnFinishedChangingProperties().AddRaw(this, &SCGMainWindow::OnSceneEmissiveChanged);
+
+	// 「灯光改名」的命名组合由 Dark Studio Slate 控件直接呈现；不再创建 DetailsView。
+	LightRenameObject = NewObject<UCGLightRenameObject>(GetTransientPackage());
+	LightRenameObject->AddToRoot();
+}
+
+namespace
+{
+	/** 版本号取自插件描述文件（.uplugin 的 VersionName），避免 UI 里再维护一份。 */
+	FString GetPluginVersionString()
+	{
+		if (const TSharedPtr<IPlugin> Plugin = IPluginManager::Get().FindPlugin(TEXT("CGRenderManager")))
+		{
+			const FString& VersionName = Plugin->GetDescriptor().VersionName;
+			if (!VersionName.IsEmpty())
+			{
+				return VersionName;
+			}
+		}
+		return FString(TEXT("?"));
+	}
+
+	/** 键盘焦点是否落在文本输入控件上：F12 这类全局快捷键在此期间应忽略，避免编辑数值时误提交。 */
+	bool IsTextEntryFocused()
+	{
+		const TSharedPtr<SWidget> FocusedWidget = FSlateApplication::Get().GetKeyboardFocusedWidget();
+		if (!FocusedWidget.IsValid())
+		{
+			return false;
+		}
+
+		const FName WidgetType = FocusedWidget->GetType();
+		return WidgetType == FName(TEXT("SEditableText"))
+			|| WidgetType == FName(TEXT("SMultiLineEditableText"));
+	}
+}
+
+TSharedRef<SWidget> SCGMainWindow::MakeSidebar()
+{
+	const FSlateFontInfo BrandFont = FCGUIStyle::Get().GetFontStyle("CG.Font.Brand");
+
+	return SNew(SBox)
+		.WidthOverride(236.0f)
+		[
+			SNew(SBorder)
+			.BorderImage(FCGUIStyle::Get().GetBrush("CG.Sidebar"))
+			.Padding(FMargin(14.0f, 20.0f, 14.0f, 14.0f))
+			[
+				SNew(SVerticalBox)
+
+				// Brand block
+				+ SVerticalBox::Slot()
+				.AutoHeight()
+				.Padding(4.0f, 2.0f, 4.0f, 26.0f)
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot()
+					.AutoWidth()
+					.VAlign(VAlign_Center)
+					.Padding(0.0f, 0.0f, 11.0f, 0.0f)
+					[
+						SNew(SBox)
+						.WidthOverride(36.0f)
+						.HeightOverride(36.0f)
+						[
+							SNew(SImage)
+							.Image(FCGUIStyle::Get().GetBrush("CG.BrandMark"))
+						]
+					]
+					+ SHorizontalBox::Slot()
+					.FillWidth(1.0f)
+					.VAlign(VAlign_Center)
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(STextBlock)
+							.Text(LOCTEXT("BrandTitle", "渲染分层管理器"))
+							.Font(BrandFont)
+							.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 3.0f, 0.0f, 0.0f)
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(TEXT("CG RENDER WORKSPACE")))
+							.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+							.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
+						]
+					]
+				]
+
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 3.0f)
+				[
+					MakeNavigationButton(LOCTEXT("NavShots", "镜头管理"), EPage::Shots)
+				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 3.0f)
+				[
+					MakeNavigationButton(LOCTEXT("NavSettings", "渲染参数"), EPage::RenderSettings)
+				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 3.0f)
+				[
+					MakeNavigationButton(LOCTEXT("NavLightRename", "灯光改名"), EPage::LightRename)
+				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 3.0f)
+				[
+					MakeNavigationButton(LOCTEXT("NavLayers", "灯光拆解"), EPage::Layers)
+				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 3.0f)
+				[
+					MakeNavigationButton(LOCTEXT("NavSubmit", "提交渲染"), EPage::Submit)
+				]
+
+				+ SVerticalBox::Slot().FillHeight(1.0f)
+				[
+					SNew(SSpacer)
+				]
+
+				// 侧边栏底部统一「重新加载」：重新读取三块数据（镜头 / 渲染设置 / 灯光拆解）并刷新界面。
+				+ SVerticalBox::Slot()
+				.AutoHeight()
+				.Padding(4.0f, 0.0f, 4.0f, 0.0f)
+				[
+					SNew(SButton)
+					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
+					.TextStyle(&FCGUIStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("CG.ButtonText"))))
+					.HAlign(HAlign_Center)
+					.Text(LOCTEXT("SidebarReload", "重新加载"))
+					.ToolTipText(LOCTEXT("SidebarReloadTip", "重新读取镜头数据、渲染设置与灯光拆解数据并刷新界面"))
+					.OnClicked_Lambda([this]()
+					{
+						LoadShots();
+						RebuildShotList();
+						LoadSettings();
+						SyncOutputObjectFromSettings();
+						SyncTemplatesObjectFromSettings();
+						RebuildRenderSettings();
+						LoadLighting();
+						RebuildLightingShotList();
+						RebuildLightingQueueList();
+						return FReply::Handled();
+					})
+				]
+
+				+ SVerticalBox::Slot()
+				.AutoHeight()
+				.Padding(7.0f, 12.0f, 7.0f, 3.0f)
+				[
+					SNew(SVerticalBox)
+					// 2.3.14：三行统一居中，顺序按确认稿：Vito_O → 基于 → CG RENDER MANAGER · V版本。
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(STextBlock)
+						.Text(LOCTEXT("BrandAuthorLine", "Vito_O"))
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+						.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
+						.Justification(ETextJustify::Center)
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 3.0f, 0.0f, 0.0f)
+					[
+						SNew(STextBlock)
+						.Text(LOCTEXT("BrandEngineLine", "基于：UnrealEngine 5.6.1"))
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+						.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
+						.Justification(ETextJustify::Center)
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 3.0f, 0.0f, 0.0f)
+					[
+						SNew(STextBlock)
+						.Text(FText::FromString(FString::Printf(TEXT("CG RENDER MANAGER · V%s"), *GetPluginVersionString())))
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+						.ColorAndOpacity(FCGUIStyle::ColorTextSecondary())
+						.Justification(ETextJustify::Center)
+					]
+				]
+			]
+		];
+}
+
+void SCGMainWindow::Construct(const FArguments& InArgs)
+{
+	LoadShots();
+	LoadSettings();
+	LoadLighting();
+
+	TemplateOptions.Add(MakeShared<FString>(TEXT("Lumen")));
+	TemplateOptions.Add(MakeShared<FString>(TEXT("路径追踪")));
+	TemplateOptions.Add(MakeShared<FString>(TEXT("AOV")));
+	TemplateOptions.Add(MakeShared<FString>(TEXT("ID")));
+
+	CreateDetailViews();
+
+	ChildSlot
+	[
+		SNew(SBorder)
+		.BorderImage(FCGUIStyle::Get().GetBrush("CG.Canvas"))
+		.Padding(0.0f)
+		[
+			SNew(SHorizontalBox)
+
+			// 左侧品牌导航栏
+			+ SHorizontalBox::Slot()
+			.AutoWidth()
+			[
+				MakeSidebar()
+			]
+
+			// 主工作区
+			+ SHorizontalBox::Slot()
+			.FillWidth(1.0f)
+			.Padding(10.0f, 10.0f, 10.0f, 10.0f)
+			[
+				SNew(SBorder)
+				.BorderImage(FCGUIStyle::Get().GetBrush("CG.Panel"))
+				.Padding(FMargin(26.0f, 24.0f))
+				[
+					SAssignNew(PageSwitcher, SWidgetSwitcher)
+				+ SWidgetSwitcher::Slot()
+				[
+					MakeShotsPage()
+				]
+				+ SWidgetSwitcher::Slot()
+				[
+					MakeRenderSettingsPage()
+				]
+				+ SWidgetSwitcher::Slot()
+				[
+					MakeLightRenamePage()
+				]
+				+ SWidgetSwitcher::Slot()
+				[
+					MakeLightingPage()
+				]
+				+ SWidgetSwitcher::Slot()
+				[
+					MakeSubmitPage()
+				]
+				]
+			]
+		]
+	];
+
+	RebuildShotList();
+	RebuildRenderSettings();
+	RebuildLightRenameList();
+	RebuildLightingShotList();
+	RebuildLightingQueueList();
+	RebuildSubmitList();
+	SetActivePage(EPage::Shots);
+
+	SubmitTickerHandle = FTSTicker::GetCoreTicker().AddTicker(TEXT("CGRenderSubmitRefresh"), 0.5f, [this](float) -> bool
+	{
+		if (ActivePage == EPage::Submit)
+		{
+			RefreshSubmitStatuses();
+		}
+		return true;
+	});
+
+	// F12 快捷键：在「渲染队列」与「灯光拆解」两页都可用（两页都是提交 Job 的工作面）。
+	// 注意这是全局 pre-input 钩子（无焦点也会触发），所以必须自己挡掉危险情况。
+	SubmitKeyDownHandle = FSlateApplication::Get().OnApplicationPreInputKeyDownListener().AddLambda([this](const FKeyEvent& KeyEvent)
+	{
+		// 仅当面板处于激活状态（不是后台标签页）时响应 F12。
+		const bool bShortcutPage = (ActivePage == EPage::Submit || ActivePage == EPage::Layers);
+		if (!bShortcutPage || KeyEvent.GetKey() != EKeys::F12 || GetVisibility() != EVisibility::Visible)
+		{
+			return;
+		}
+
+		// 渲染进行中：提交会先 DeleteAllJobs，等于打断当前渲染，直接忽略。
+		if (IsRenderInProgress())
+		{
+			return;
+		}
+
+		// 焦点在文本输入框时不响应。
+		if (IsTextEntryFocused())
+		{
+			return;
+		}
+
+		OnGenerateMRQJobs();
+	});
+}
+
+
+void SCGMainWindow::SetActivePage(EPage NewPage)
+{
+	// 预检结果跨页面保留：离开提交页时不收起，下一次点提交 / 重试时再重新计算并刷新。
+	// 镜头管理页的「待删除确认」只是界面状态：切走页面就放弃，不把确认条带到别的页再带回来。
+	if (PendingDeleteShot.IsValid())
+	{
+		PendingDeleteShot.Reset();
+		RebuildShotList();
+	}
+	ActivePage = NewPage;
+	if (PageSwitcher.IsValid())
+	{
+		PageSwitcher->SetActiveWidgetIndex(static_cast<int32>(ActivePage));
+	}
+	// 进入提交渲染页时重算一次任务清单（其它页面修改过的勾选/命名会即时反映）。
+	if (ActivePage == EPage::Submit)
+	{
+		RebuildSubmitList();
+	}
+}
+
+TSharedRef<SWidget> SCGMainWindow::MakeNavigationButton(const FText& Label, EPage Page)
+{
+	return SNew(SBox)
+		.WidthOverride(200.0f)
+		[
+			SNew(SButton)
+			.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Nav"))))
+			.HAlign(HAlign_Fill)
+			.VAlign(VAlign_Center)
+			.OnClicked_Lambda([this, Page]()
+			{
+				SetActivePage(Page);
+				return FReply::Handled();
+			})
+			[
+				SNew(SBorder)
+				.BorderImage(FCGUIStyle::Get().GetBrush("CG.Nav.Background"))
+				.BorderBackgroundColor(TAttribute<FSlateColor>::CreateLambda([this, Page]()
+				{
+					return FSlateColor(ActivePage == Page
+						? FCGUIStyle::ColorAccentSoft()
+						: FLinearColor::Transparent);
+				}))
+				.Padding(FMargin(10.0f, 0.0f))
+				[
+					SNew(SBox)
+					.MinDesiredHeight(42.0f)
+					[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot()
+					.AutoWidth()
+					.VAlign(VAlign_Center)
+					.Padding(0.0f, 0.0f, 11.0f, 0.0f)
+					[
+						SNew(SBox)
+						.WidthOverride(3.0f)
+						.HeightOverride(18.0f)
+						[
+							SNew(SBorder)
+							.BorderImage(FAppStyle::Get().GetBrush("WhiteBrush"))
+							.BorderBackgroundColor(FCGUIStyle::ColorAccent())
+							.Visibility_Lambda([this, Page]()
+							{
+								return ActivePage == Page ? EVisibility::Visible : EVisibility::Hidden;
+							})
+						]
+					]
+					+ SHorizontalBox::Slot()
+					.FillWidth(1.0f)
+					.VAlign(VAlign_Center)
+					[
+						SNew(STextBlock)
+						.Text(Label)
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Body"))
+						.ColorAndOpacity_Lambda([this, Page]()
+						{
+							return ActivePage == Page
+								? FCGUIStyle::ColorTextPrimary()
+								: FCGUIStyle::ColorTextSecondary();
+						})
+					]
+					+ SHorizontalBox::Slot()
+					.AutoWidth()
+					.VAlign(VAlign_Center)
+					[
+						SNew(STextBlock)
+						.Text(FText::FromString(TEXT("›")))
+						.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Chevron"))
+						.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
+					]
+					]
+				]
+			]
+		];
+}
+
+TSharedRef<SWidget> SCGMainWindow::MakePageHeader(const FText& Title, const FText& Description)
+{
+	// UI 2.2：所有业务页共用同一页头结构。左侧细蓝色标记建立视觉锚点，
+	// 标题与说明保持独立层级；不在此处引入任何页面业务状态。
+	TSharedRef<SVerticalBox> HeaderContent = SNew(SVerticalBox)
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		.Padding(0, 0, 0, 6)
+		[
+			SNew(STextBlock)
+			.Text(Title)
+			.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.PageTitle"))
+			.ColorAndOpacity(FCGUIStyle::ColorTextPrimary())
+		];
+
+	// 说明文字为空时不占用空间（例如灯光拆解 / 提交渲染）。
+	if (!Description.IsEmpty())
+	{
+		HeaderContent->AddSlot()
+			.AutoHeight()
+			[
+				SNew(STextBlock)
+				.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+				.Text(Description)
+				.ColorAndOpacity(FCGUIStyle::ColorTextMuted())
+				.AutoWrapText(true)
+			];
+	}
+
+	return SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot()
+		.AutoWidth()
+		.VAlign(VAlign_Fill)
+		.Padding(0.0f, 1.0f, 12.0f, 1.0f)
+		[
+			SNew(SBox)
+			.WidthOverride(3.0f)
+			[
+				SNew(SBorder)
+				.BorderImage(FAppStyle::Get().GetBrush("WhiteBrush"))
+				.BorderBackgroundColor(FCGUIStyle::ColorAccent())
+			]
+		]
+		+ SHorizontalBox::Slot()
+		.FillWidth(1.0f)
+		.VAlign(VAlign_Center)
+		[
+			HeaderContent
+		];
+}
+
+#undef LOCTEXT_NAMESPACE

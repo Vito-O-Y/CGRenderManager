@@ -1,0 +1,45 @@
+using UnrealBuildTool;
+
+public class CGRenderManager : ModuleRules
+{
+    public CGRenderManager(ReadOnlyTargetRules Target) : base(Target)
+    {
+        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+
+        PublicDependencyModuleNames.AddRange(
+            new string[]
+            {
+                "Core",
+                "CoreUObject",
+                "Engine",
+                // CGRenderIsolationSettings.h exposes UMoviePipelineSetting in its public API.
+                "MovieRenderPipelineCore"
+            }
+        );
+
+        PrivateDependencyModuleNames.AddRange(
+            new string[]
+            {
+                "Slate",
+                "SlateCore",
+                "UnrealEd",
+                "LevelEditor",
+                "ToolMenus",
+                "Projects",
+                "Json",
+                "InputCore",
+                "PropertyEditor",
+                "AssetRegistry",
+                "LevelSequence",
+                "MovieScene",
+                "UniversalObjectLocator",
+                "JsonUtilities",
+                "MovieRenderPipelineEditor",
+                "MovieRenderPipelineRenderPasses",
+                "HairStrandsCore",
+                "GeometryCache",
+                "DesktopPlatform"
+            }
+        );
+    }
+}

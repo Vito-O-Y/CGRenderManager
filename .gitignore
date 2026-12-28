@@ -1,0 +1,18 @@
+# === UE 编译产物（可由源码重新生成）===
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+*.pdb
+*.obj
+*.lib
+*.exp
+
+# === 本地发布/备份快照（只保留 VERSIONS.md 文本）===
+Backup/2026-12-05_pre-A/
+Backup/2026-12-06_pre-B/
+*.zip
+
+# === 其他 ===
+.vs/
+*.user
