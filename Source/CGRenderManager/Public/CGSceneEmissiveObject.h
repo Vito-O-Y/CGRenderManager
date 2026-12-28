@@ -45,11 +45,11 @@ public:
 	bool bHideLightLayerEmissive = false;
 
 	/** 当前小队列 Fog / FogAll（Fog+数字）灯光层 Job 的 Holdout 开关。 */
-	UPROPERTY(EditAnywhere, Category = "Emissive", meta = (DisplayName = "场景 Holdout（Fog / FogAll）", ToolTip = "仅对 Lumen / 路径追踪模板生效，且只作用于 Fog、FogAll 或 Fog + 数字的灯光层 Job。勾选后该层 Job 自动开启累加器透明度；需要项目设置开启 Alpha Output 与 Support Primitive Alpha Holdout。下一次创建 Job 时生效。"))
+	UPROPERTY(EditAnywhere, Category = "Emissive", meta = (DisplayName = "场景 Holdout（Fog / FogAll）", ToolTip = "仅对Lumen/路径追踪模板生效，只作用于Fog、FogAll或Fog+数字的灯光层。勾选后该层自动开启累加器透明度：需要项目设置开启“Alpha输出”与“支持图元Alpha保留”。"))
 	bool bHoldoutFogLayers = false;
 
 	/** 当前小队列 FogT / FogTAll（FogT+数字）灯光层 Job 的 Holdout 开关。 */
-	UPROPERTY(EditAnywhere, Category = "Emissive", meta = (DisplayName = "场景 Holdout（FogT）", ToolTip = "仅对 Lumen / 路径追踪模板生效，且只作用于 FogT、FogTAll 或 FogT + 数字的灯光层 Job。勾选后该层 Job 自动开启累加器透明度；需要项目设置开启 Alpha Output 与 Support Primitive Alpha Holdout。下一次创建 Job 时生效。"))
+	UPROPERTY(EditAnywhere, Category = "Emissive", meta = (DisplayName = "场景 Holdout（FogT）", ToolTip = "仅对Lumen/路径追踪模板生效，只作用于FogT、FogTAll或FogT+数字的灯光层。勾选后该层自动开启累加器透明度：需要项目设置开启“Alpha输出”与“支持图元Alpha保留”。"))
 	bool bHoldoutFogTLayers = false;
 
 	/**
