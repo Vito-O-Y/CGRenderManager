@@ -171,6 +171,14 @@ struct FCGSmallQueue
 	UPROPERTY(EditAnywhere, meta = (DisplayName = "屏蔽灯光层自发光"))
 	bool bHideLightLayerEmissive = false;
 
+	/** 勾选后：当前小队列的 Fog / FogAll（Fog+数字）灯光层 Job 启用独立 Fog Holdout Setting。仅对 Lumen / 路径追踪生效。 */
+	UPROPERTY(EditAnywhere, meta = (DisplayName = "场景 Holdout（Fog / FogAll）"))
+	bool bHoldoutFogLayers = false;
+
+	/** 勾选后：当前小队列的 FogT / FogTAll（FogT+数字）灯光层 Job 启用独立 Fog Holdout Setting。仅对 Lumen / 路径追踪生效。 */
+	UPROPERTY(EditAnywhere, meta = (DisplayName = "场景 Holdout（FogT）"))
+	bool bHoldoutFogTLayers = false;
+
 	UPROPERTY(EditAnywhere, meta = (DisplayName = "材质参数集"))
 	TSoftObjectPtr<UMaterialParameterCollection> MaterialCollection;
 

@@ -145,6 +145,8 @@ void SCGMainWindow::SyncSceneEmissiveFromQueue()
 	SceneEmissiveObject->Sequence = Queue->Sequence;
 	SceneEmissiveObject->MaterialCollection = Queue->MaterialCollection;
 	SceneEmissiveObject->bHideLightLayerEmissive = Queue->bHideLightLayerEmissive;
+	SceneEmissiveObject->bHoldoutFogLayers = Queue->bHoldoutFogLayers;
+	SceneEmissiveObject->bHoldoutFogTLayers = Queue->bHoldoutFogTLayers;
 	SceneEmissiveObject->bAccumulatorIncludesAlpha = Queue->bAccumulatorIncludesAlpha;
 	SceneEmissiveObject->AOVIdType = Queue->AOVIdType;
 	SceneEmissiveObject->IDIdType = Queue->IDIdType;
@@ -230,6 +232,8 @@ void SCGMainWindow::OnSceneEmissiveChanged(const FPropertyChangedEvent&)
 		Queue->Sequence = SceneEmissiveObject->Sequence;
 		Queue->MaterialCollection = SceneEmissiveObject->MaterialCollection;
 		Queue->bHideLightLayerEmissive = SceneEmissiveObject->bHideLightLayerEmissive;
+		Queue->bHoldoutFogLayers = SceneEmissiveObject->bHoldoutFogLayers;
+		Queue->bHoldoutFogTLayers = SceneEmissiveObject->bHoldoutFogTLayers;
 		Queue->bAccumulatorIncludesAlpha = SceneEmissiveObject->bAccumulatorIncludesAlpha;
 		if (SceneEmissiveObject->bAOVMode)
 		{

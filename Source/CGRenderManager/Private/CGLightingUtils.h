@@ -276,6 +276,64 @@ inline void GetLightFolderLayers(const FString& Folder, TArray<TPair<FString, FS
 	}
 }
 
+/** Fog Holdout 层名家族。仅由层名决定；普通层返回 None。 */
+enum class ECGFogHoldoutFamily : uint8
+{
+	None,
+	Fog,
+	FogT
+};
+
+/** 严格判断 ASCII 数字后缀，避免 FogTest / Fog00_Backup 等层名误命中。 */
+inline bool IsAllAsciiDigits(const FString& Value)
+{
+	if (Value.IsEmpty())
+	{
+		return false;
+	}
+	for (const TCHAR Ch : Value)
+	{
+		if (Ch < TEXT('0') || Ch > TEXT('9'))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
+ * 按灯光层名判定 Fog Holdout 家族：
+ *   FogTAll / FogT + 数字       → FogT
+ *   FogAll  / Fog + 数字        → Fog
+ *   其它（包括 FogTest、FogT、Fog00_Backup）→ None
+ * 忽略大小写与首尾空格；FogT 优先于 Fog。
+ */
+inline ECGFogHoldoutFamily ClassifyFogHoldoutLayerName(const FString& LayerName)
+{
+	const FString Name = LayerName.TrimStartAndEnd();
+	if (Name.IsEmpty())
+	{
+		return ECGFogHoldoutFamily::None;
+	}
+	if (Name.Equals(TEXT("FogTAll"), ESearchCase::IgnoreCase))
+	{
+		return ECGFogHoldoutFamily::FogT;
+	}
+	if (Name.StartsWith(TEXT("FogT"), ESearchCase::IgnoreCase))
+	{
+		return IsAllAsciiDigits(Name.Mid(4)) ? ECGFogHoldoutFamily::FogT : ECGFogHoldoutFamily::None;
+	}
+	if (Name.Equals(TEXT("FogAll"), ESearchCase::IgnoreCase))
+	{
+		return ECGFogHoldoutFamily::Fog;
+	}
+	if (Name.StartsWith(TEXT("Fog"), ESearchCase::IgnoreCase))
+	{
+		return IsAllAsciiDigits(Name.Mid(3)) ? ECGFogHoldoutFamily::Fog : ECGFogHoldoutFamily::None;
+	}
+	return ECGFogHoldoutFamily::None;
+}
+
 /** 演员文件夹是否落在目标文件夹内：相等 / 以 Target/ 开头 / 任意一段等于 Target。 */
 inline bool FolderMatchesTarget(const FString& Folder, const FString& Target)
 {

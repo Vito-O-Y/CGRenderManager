@@ -24,6 +24,9 @@ void FCGSceneEmissiveCustomization::CustomizeDetails(IDetailLayoutBuilder& Detai
 
 	// 该字段在两个类别里都显示，位置由下面的 AddProperty 决定。
 	DetailBuilder.HideProperty(DetailBuilder.GetProperty(GET_MEMBER_NAME_CHECKED(UCGSceneEmissiveObject, bAccumulatorIncludesAlpha)));
+	// Holdout 选项只在普通「其他设置」中显示，由下面的 AddProperty 决定位置。
+	DetailBuilder.HideProperty(DetailBuilder.GetProperty(GET_MEMBER_NAME_CHECKED(UCGSceneEmissiveObject, bHoldoutFogLayers)));
+	DetailBuilder.HideProperty(DetailBuilder.GetProperty(GET_MEMBER_NAME_CHECKED(UCGSceneEmissiveObject, bHoldoutFogTLayers)));
 
 	IDetailCategoryBuilder& Scene = DetailBuilder.EditCategory(
 		"Scene",
@@ -75,6 +78,8 @@ void FCGSceneEmissiveCustomization::CustomizeDetails(IDetailLayoutBuilder& Detai
 
 		Emissive.AddProperty(GET_MEMBER_NAME_CHECKED(UCGSceneEmissiveObject, MaterialCollection));
 		Emissive.AddProperty(GET_MEMBER_NAME_CHECKED(UCGSceneEmissiveObject, bHideLightLayerEmissive));
+		Emissive.AddProperty(GET_MEMBER_NAME_CHECKED(UCGSceneEmissiveObject, bHoldoutFogLayers));
+		Emissive.AddProperty(GET_MEMBER_NAME_CHECKED(UCGSceneEmissiveObject, bHoldoutFogTLayers));
 		Emissive.AddProperty(GET_MEMBER_NAME_CHECKED(UCGSceneEmissiveObject, bAccumulatorIncludesAlpha));
 	}
 }

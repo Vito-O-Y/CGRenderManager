@@ -44,6 +44,14 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Emissive", meta = (DisplayName = "屏蔽灯光层自发光"))
 	bool bHideLightLayerEmissive = false;
 
+	/** 当前小队列 Fog / FogAll（Fog+数字）灯光层 Job 的 Holdout 开关。 */
+	UPROPERTY(EditAnywhere, Category = "Emissive", meta = (DisplayName = "场景 Holdout（Fog / FogAll）", ToolTip = "仅对 Lumen / 路径追踪模板生效，且只作用于 FogAll 或 Fog + 数字的灯光层 Job。需要项目设置开启 Alpha Output 与 Support Primitive Alpha Holdout。下一次创建 Job 时生效。"))
+	bool bHoldoutFogLayers = false;
+
+	/** 当前小队列 FogT / FogTAll（FogT+数字）灯光层 Job 的 Holdout 开关。 */
+	UPROPERTY(EditAnywhere, Category = "Emissive", meta = (DisplayName = "场景 Holdout（FogT）", ToolTip = "仅对 Lumen / 路径追踪模板生效，且只作用于 FogTAll 或 FogT + 数字的灯光层 Job。需要项目设置开启 Alpha Output 与 Support Primitive Alpha Holdout。下一次创建 Job 时生效。"))
+	bool bHoldoutFogTLayers = false;
+
 	/**
 	 * 默认不勾选=不覆盖，沿用主设置（模板）里的值。
 	 * 勾选后：创建 Job 时把 MRQ 主设置里延迟渲染/路径追踪器的「累加器包含透明度」覆盖为 True。

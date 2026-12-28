@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 插件版本 | **2.4.5**（唯一来源：`CGRenderManager.uplugin` 的 `VersionName`，面板自动读取；每次打包脚本 +1） |
+| 插件版本 | **2.4.6**（唯一来源：`CGRenderManager.uplugin` 的 `VersionName`，面板自动读取；每次打包脚本 +1） |
 | 模块类型 | Editor |
 | 目标引擎 | UE 5.5+（随 5.6.1 编译验证；预编译包 `EngineVersion = 5.6.0-43139311+++UE5+Release-5.6`） |
 | 预编译发布包 | `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip` |
@@ -28,7 +28,7 @@
 | **镜头管理** | 新增 / 编辑镜头编号与帧段（默认 / 自定义帧 / 关键帧）；卡底「生效范围」实时说明实际渲染帧段；改号自动迁移小队列数据 |
 | **渲染参数** | 选择 4 个 `MoviePipelinePrimaryConfig` 模板（Lumen / 路径追踪 / AOV / ID）；维护全局输出设置（输出目录、EXR/PNG、半尺寸、文件名组合、文件名层级） |
 | **灯光改名** | 按场景灯光文件夹结构批量整理 Actor 名称：命名规则 → 扫描场景灯光 → 勾选 → 一键改名 |
-| **灯光拆解** | 三栏：镜头 / 小队列 / 详情；按小队列模板配置关卡、定序器、子关卡、灯光层（含名字归类）、角色四态 |
+| **灯光拆解** | 三栏：镜头 / 小队列 / 详情；按小队列模板配置关卡、定序器、子关卡、灯光层（含名字归类）、角色四态、场景 Fog Holdout 开关 |
 | **提交渲染** | 提交前自动预检（警告阻断、提示继续；结果跨页面保留），检查任务清单，生成原生 MRQ Job 并执行渲染；F12 提交，支持重试失败与打开 MRQ 队列 |
 
 每个页面的详细操作、隔离机制、数据文件与故障排查日志见 [Docs/USER_GUIDE.md](Docs/USER_GUIDE.md)。
@@ -37,7 +37,8 @@
 
 - **模板**：Lumen / 路径追踪共享一套角色、文件夹、关卡数据；AOV 与 ID 各自独立、使用固定灯光层，每勾选一层生成一个 Job。
 - **角色四态**：可见 / 仅阴影 / 完全隐藏 / 坚持（Holdout）；只作用于角色自身组件，不传播给挂载的子组件。
-- **隔离机制**：三个 `UMoviePipelineSetting`（子关卡可见性、文件夹隔离、角色可见性）在渲染管线内生效，每帧 ticker 兜底，Teardown 复位。
+- **场景 Fog Holdout**（2.4.6）：Fog / FogT 家族灯光层可分别开启，把非雾、非灯光的场景几何体设为 Holdout；只改 `bHoldout`，不改角色四态。
+- **隔离机制**：四个 `UMoviePipelineSetting`（子关卡可见性、文件夹隔离、角色可见性、场景 Fog Holdout）在渲染管线内生效，每帧 ticker 兜底，Teardown 复位。
 
 ## 文档导航
 
@@ -49,6 +50,7 @@
 | 2.4.2 重构基线 | [管线职责拆分](Docs/REFACTOR_v2.4.2/PHASE2_PIPELINE_REFACTOR.md) · [编译修复 001](Docs/REFACTOR_v2.4.2/COMPILE_FIX_001.md) |
 | 2.3.14 UI 改动记录 | [Docs/CHANGELOG/121-2.3.14.md](Docs/CHANGELOG/121-2.3.14.md) |
 | 2.3.15 修复记录 | [Docs/CHANGELOG/123-2.3.15.md](Docs/CHANGELOG/123-2.3.15.md) |
+| 2.4.6 场景 Fog Holdout 记录 | [Docs/CHANGELOG/128-2.4.6.md](Docs/CHANGELOG/128-2.4.6.md) |
 | 2.4.5 打包脚本与 Git 仓库恢复记录 | [Docs/CHANGELOG/127-2.4.5.md](Docs/CHANGELOG/127-2.4.5.md) |
 | 2.4.5 预检结果保留 / 警告红色记录 | [Docs/CHANGELOG/126-2.4.5.md](Docs/CHANGELOG/126-2.4.5.md) |
 | 2.4.4 提交前预检记录 | [Docs/CHANGELOG/125-2.4.4.md](Docs/CHANGELOG/125-2.4.4.md) |
@@ -87,7 +89,7 @@ CGRenderManager/
         ├── SCGShotsPage.cpp / SCGSettingsPage.cpp / SCGLightRenamePage.cpp
         ├── SCGLightingPage.cpp / SCGLightingScanAndDetail.cpp / SCGSubmitPage.cpp
         ├── CG*Store.cpp / CGUIState.cpp
-        ├── CG*Setting.cpp           # 隔离设置（子关卡 / 文件夹 / 角色 / 自发光）
+        ├── CG*Setting.cpp           # 隔离设置（子关卡 / 文件夹 / 角色 / 自发光 / 场景 Fog Holdout）
         └── ConfigTemplates/ OutputSettings/ SceneEmissive/ LightRename/   # 各 IDetailCustomization
 ```
 

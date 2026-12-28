@@ -425,6 +425,73 @@ void FCGConfigAssembler::ApplyEmissiveSetting(UMoviePipelinePrimaryConfig* Confi
 	}
 }
 
+void FCGConfigAssembler::ApplyFogHoldoutSetting(UMoviePipelinePrimaryConfig* Config, const FCGSmallQueue& SmallQueue, const FCGLightFolderState& LightFolder)
+{
+	if (!Config)
+	{
+		return;
+	}
+
+	// AOV / ID 以及 Color/Emissive 等固定层不参与场景 Fog Holdout。
+	bool bApplyHoldout = false;
+	ECGFogHoldoutFamily Family = ECGFogHoldoutFamily::None;
+	if (!IsSeparateDataTemplate(SmallQueue.Template) && LightFolder.Kind == ECGLightLayerKind::Normal)
+	{
+		Family = ClassifyFogHoldoutLayerName(LightFolder.FolderName);
+		if (Family == ECGFogHoldoutFamily::FogT)
+		{
+			bApplyHoldout = SmallQueue.bHoldoutFogTLayers;
+		}
+		else if (Family == ECGFogHoldoutFamily::Fog)
+		{
+			bApplyHoldout = SmallQueue.bHoldoutFogLayers;
+		}
+	}
+
+	UCGFogHoldoutSetting* ExistingSetting = Cast<UCGFogHoldoutSetting>(
+		Config->FindSettingByClass(UCGFogHoldoutSetting::StaticClass(), true));
+	if (!bApplyHoldout)
+	{
+		// 模板若残留旧设置，先移除，避免禁用后仍生效。
+		if (ExistingSetting)
+		{
+			Config->RemoveSetting(ExistingSetting);
+		}
+		if (Family != ECGFogHoldoutFamily::None)
+		{
+			UE_LOG(LogCGRenderManager, Log,
+				TEXT("[CGRenderManager] Fog Holdout：%s / %s（%s 层），开关未勾选或模板不适用，不启用。"),
+				*SmallQueue.QueueName, *LightFolder.FolderName,
+				Family == ECGFogHoldoutFamily::FogT ? TEXT("FogT") : TEXT("Fog"));
+		}
+		return;
+	}
+
+	UCGFogHoldoutSetting* Setting = Cast<UCGFogHoldoutSetting>(
+		Config->FindOrAddSettingByClass(UCGFogHoldoutSetting::StaticClass()));
+	if (!Setting)
+	{
+		return;
+	}
+	Setting->bApplyHoldout = true;
+	Setting->TargetLayerName = LightFolder.FolderName;
+	Setting->PreservedActorNames.Reset();
+	for (const FCGActorState& State : SmallQueue.Actors)
+	{
+		const FString ActorName = State.ActorName.TrimStartAndEnd();
+		if (!ActorName.IsEmpty())
+		{
+			Setting->PreservedActorNames.AddUnique(ActorName);
+		}
+	}
+
+	UE_LOG(LogCGRenderManager, Log,
+		TEXT("[CGRenderManager] Fog Holdout：%s / %s（%s 层）启用，跳过角色可见性名单 %d 个。"),
+		*SmallQueue.QueueName, *LightFolder.FolderName,
+		Family == ECGFogHoldoutFamily::FogT ? TEXT("FogT") : TEXT("Fog"),
+		Setting->PreservedActorNames.Num());
+}
+
 void FCGConfigAssembler::ApplyAccumulatorAlpha(UMoviePipelinePrimaryConfig* Config, const FCGSmallQueue& SmallQueue)
 {
 	// 默认不勾选：不覆盖 MRQ 主设置里「渲染（延迟渲染 / 路径追踪器）→ 累加器包含透明度」。

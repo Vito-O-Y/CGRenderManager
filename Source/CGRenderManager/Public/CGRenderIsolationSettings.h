@@ -152,6 +152,44 @@ private:
 	int32 CollectTickCounter = 0;
 };
 
+/** 场景 Fog Holdout：把当前 Fog/FogT 灯光层 Job 中未排除的普通几何体设为 Holdout。
+ * 独立保存原始 bHoldout，只恢复这一位，不碰可见性/阴影；每帧扫描以覆盖流式加载与 Sequencer Spawnable。 */
+UCLASS()
+class CGRENDERMANAGER_API UCGFogHoldoutSetting : public UMoviePipelineSetting
+{
+	GENERATED_BODY()
+
+public:
+	/** 由配置组装阶段按小队列开关和当前灯光层名计算；为 false 时不修改场景。 */
+	UPROPERTY() bool bApplyHoldout = false;
+	/** 角色可见性名单中的 ActorLabel / 对象名：由 UCGCharacterVisibilitySetting 接管，本设置不处理。 */
+	UPROPERTY() TArray<FString> PreservedActorNames;
+	/** 仅用于诊断日志的当前灯光层名。 */
+	UPROPERTY() FString TargetLayerName;
+
+	virtual FText GetDisplayText() const override { return NSLOCTEXT("CGRenderManager", "FogHoldout", "场景 Holdout"); }
+	virtual bool IsValidOnShots() const override { return false; }
+	virtual bool IsValidOnPrimary() const override { return true; }
+	virtual bool CanBeDisabled() const override { return false; }
+	virtual void SetupForPipelineImpl(UMoviePipeline* InPipeline) override;
+	virtual void TeardownForPipelineImpl(UMoviePipeline* InPipeline) override;
+
+private:
+	UWorld* ResolveRenderWorld(UMoviePipeline* InPipeline) const;
+	void RefreshWorld();
+	void ApplyHoldout(UWorld* World);
+	void RestoreOriginalStates();
+	bool IsActorPreserved(const FString& ActorLabel, const FString& ActorName) const;
+
+	TWeakObjectPtr<UMoviePipeline> CachedPipeline;
+	TWeakObjectPtr<UWorld> RenderWorld;
+	/** 组件 → 接管前的 bHoldout。只记录原始值；弱引用避免延长组件生命周期。 */
+	TMap<TWeakObjectPtr<UPrimitiveComponent>, bool> OriginalHoldout;
+	FTSTicker::FDelegateHandle TickerHandle;
+	int32 LastLoggedTrackedCount = -1;
+	int32 LastLoggedAppliedCount = -1;
+};
+
 /** 自发光通道写入项：参数名 + 写入值（0 屏蔽 / 1 保留）。 */
 USTRUCT()
 struct FCGEmissiveOverride

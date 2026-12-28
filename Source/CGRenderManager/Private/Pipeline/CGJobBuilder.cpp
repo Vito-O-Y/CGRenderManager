@@ -88,6 +88,7 @@ int32 FCGJobBuilder::BuildJobs(const TArray<TSharedPtr<FCGRenderManagerShot>>& S
 				}
 				FCGConfigAssembler::ApplyIsolationSettings(Config, SmallQueue, LightFolder);
 				FCGConfigAssembler::ApplyEmissiveSetting(Config, SmallQueue, LightFolder);
+				FCGConfigAssembler::ApplyFogHoldoutSetting(Config, SmallQueue, LightFolder);
 				FCGConfigAssembler::ApplyAccumulatorAlpha(Config, SmallQueue);
 				FCGConfigAssembler::ApplyOutputSettings(Config, Settings, Shot, SmallQueue, LightFolder);
 
