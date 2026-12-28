@@ -131,7 +131,7 @@ CompatibleWith = 主.次.0-兼容Changelist+分支名
 - 换引擎补丁版本（如 5.6.1 → 5.6.2）需要重新编译打包；
 - 打包脚本会排除 `.pdb`（体积大且仅调试用），需要调试符号时手动加回；
 - 分发前建议确认 `.uplugin` 里：
-- `VersionName`（当前 `2.4.8`）
+- `VersionName`（当前 `2.5.0`）
   - `CreatedBy`（当前 `Vito`）
   - `Icons.Icon128`（`Resources/Icon128.png`）
 - 启动日志自检：打开编辑器后在 Output Log 搜 `[CGRenderManager]`，应看到
@@ -179,12 +179,16 @@ CompatibleWith = 主.次.0-兼容Changelist+分支名
   - 需要排查问题时可以**只读**查看它的日志（`D:\bug\U100\Saved\Logs`），但不得写入任何文件。
 - 一句话总结：**代码只改 `D:\Plugin_Develop\Test_Projects\Plugins\CGRenderManager`，发只发 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`，U100 只读不写。**
 
-## 七、Git 本地提交约定（重要）
+## 七、Git 提交与 GitHub 发布约定（重要）
 
-用户于 2026-12-18 明确要求，之后固定执行：
+用户于 2026-12-18 要求默认只做本地提交；只有用户明确要求发布到 GitHub 时，才执行远程推送、打 tag 与创建 Release。
 
 - **每次修改完源代码并打包完，都要在插件仓库（`D:\Plugin_Develop\Test_Projects\Plugins\CGRenderManager`）做一次 Git 本地提交**：
   `git add -A` → `git commit -m "..."`；提交信息写清对应的记录号与改动摘要。
-- **只提交到本地，不碰 GitHub**：不 `push`、不 `fetch` / `pull`，不在远程打 tag，不建/改 Release，不改 remote 配置。
-  本地 `main` 会领先 `origin/main`，这是预期状态；需要时用户会另外指定推送。
+- **默认只提交到本地**：不 `push`、不 `fetch` / `pull`，不在远程打 tag，不建/改 Release，不改 remote 配置；本地 `main` 领先 `origin/main` 属预期状态。
+- **GitHub 发布（仅在用户明确要求时）**：
+  1. 远程 `origin` 为 `https://github.com/Vito-O-Y/CGRenderManager.git`，默认分支 `main`；不得用强推覆盖已有历史。
+  2. 更新 `CGRenderManager.uplugin` 版本并使用 `-NoBump` 打包预编译包；另生成源码包 `CGRenderManager_Source_v<版本>.zip`（排除 `Binaries/`、`Intermediate/`、`Saved/`、`Backup/`、`.git/`、`.vs/` 和 `*.pdb`）。
+  3. 更新文档与 CHANGELOG、提交后打 annotated tag `v<版本>`，推送 `main` 与 tag。
+  4. 创建 GitHub Release `CGRenderManager v<版本> (UE 5.6.1)`，上传预编译包与源码包，Release 说明与 CHANGELOG 写清版本、SHA256 和适用引擎。
 - 仅做本地提交前，先 `git status` 确认工作区里的改动都是本次源码/文档/版本记录的改动。
