@@ -1,6 +1,6 @@
 # CG Render Manager 使用手册
 
-> 适用版本：**2.4.6**（Dark Studio UI 2.2）
+> 适用版本：**2.4.7**（Dark Studio UI 2.2）
 > 插件版本号唯一来源是 `CGRenderManager.uplugin` 的 `VersionName`，面板自动读取；打包脚本每次打包会把它 +1。
 
 [返回 README](../README.md) · [文档索引](README.md) · [修改记录](CHANGELOG/README.md)
@@ -129,7 +129,7 @@
 「场景 / 其他设置 / 其他设置 (Aov) / 其他设置 (ID)」使用原生 **Details Panel**（`IDetailsView` + `IDetailCustomization`），类别按当前小队列的模板切换：
 
 - **场景**（两种模式都有）：关卡（地图，`UWorld` 选择器）、定序器（`ULevelSequence` 选择器）。
-- **其他设置**（Lumen / 路径追踪）：材质参数集（`UMaterialParameterCollection` 选择器）、屏蔽灯光层自发光、**场景 Holdout（Fog / FogAll）**、**场景 Holdout（FogT）**、**累加器包含透明度**（勾选后创建 Job 时覆盖为 True；默认不勾选=不覆盖，沿用主设置（模板）里的值）。两个场景 Holdout 开关默认不勾选，只对 Lumen / 路径追踪显示，AOV / ID 中不显示；详见 §7。
+- **其他设置**（Lumen / 路径追踪）：材质参数集（`UMaterialParameterCollection` 选择器）、屏蔽灯光层自发光、**场景 Holdout（Fog / FogAll）**、**场景 Holdout（FogT）**、**累加器包含透明度**（勾选后创建 Job 时覆盖为 True；默认不勾选=不覆盖，沿用主设置（模板）里的值；对应场景 Holdout 生效的 Job 会自动开启）。两个场景 Holdout 开关默认不勾选，只对 Lumen / 路径追踪显示，AOV / ID 中不显示；详见 §7。
 - **其他设置 (Aov)**（AOV 模板）：**AOV ID 类型**（`Full / Material / Actor / ActorWithHierarchy / Folder / Layer`）、**累加器包含透明度**。AOV 模式下材质参数集与「屏蔽灯光层自发光」整体隐藏 —— AOV 渲染不判定自发光，提交时也不会写材质参数集。
 - **其他设置 (ID)**（ID 模板）：**ID 类型**（`Full / Material / Actor / ActorWithHierarchy / Folder / Layer`）、**累加器包含透明度**。ID 模式下材质参数集与「屏蔽灯光层自发光」整体隐藏 —— ID 渲染不判定自发光，提交时也不会写材质参数集。ID 的 ID 类型与 AOV 的 ID 类型各自独立保存。
 
@@ -238,11 +238,11 @@
 | `UCGSublevelVisibilitySetting` | 子关卡开关：**勾选 = 固定加载**（`ULevelStreamingAlwaysLoaded`），**取消 = 蓝图流送**（`ULevelStreamingDynamic`）；渲染世界的流送列表里没有的子关卡，按扫描记录的完整包路径兜底加载 |
 | `UCGFolderIsolationSetting` | 文件夹隔离：按灯光层隐藏其它 `_Light/子文件夹` 里的演员；Color 用勾选的子文件夹，EmissiveAll 与自发光通道层全隐藏；**直接放在 `_Light` 根下（没有子文件夹）的演员不参与隔离，始终可见**；层文件夹本身以 `_Light` 结尾（如 `character_light/env_Light`）时照常参与隔离；**名字归类规则**命中的灯（`ALight` / `ASkyLight`，比对 ActorLabel 与对象名，不区分大小写、名字包含规则文字即命中）即使不在 `_Light` 文件夹里也算目标灯光层的物件，普通灯光层与 Color 层（按勾选的目标层）会把它显示出来，其它层照常隐藏它 |
 | `UCGCharacterVisibilitySetting` | 角色可见性：可见 / 仅阴影 / 隐藏 / 坚持（Holdout），作用于骨骼网格 / Groom / 静态网格 / GeometryCache 组件。四态只改**角色自身组件**的可见性（`SetVisibility(..., NoPropagation)`），不向 AttachChildren 传播：挂在角色插槽上的灯等子组件保持各自状态，不会被连带隐藏 / 显示；其它附着子 Actor 也不再跟随角色四态 |
-| `UCGFogHoldoutSetting` | 场景 Fog Holdout（2.4.6）：仅在 Lumen / 路径追踪的 `Fog` / `FogAll` / `Fog`+数字 或 `FogT` / `FogTAll` / `FogT`+数字 灯光层 Job、且小队列勾选对应「场景 Holdout」开关时挂载；把未被排除的场景普通几何体设为 Holdout，只写并恢复组件的 `bHoldout` |
+| `UCGFogHoldoutSetting` | 场景 Fog Holdout（2.4.6 新增，2.4.7 修复）：仅在 Lumen / 路径追踪的 `Fog` / `FogAll` / `Fog`+数字 或 `FogT` / `FogTAll` / `FogT`+数字 灯光层 Job、且小队列勾选对应「场景 Holdout」开关时挂载；把未被排除的场景普通几何体设为 Holdout，只写并恢复组件的 `bHoldout`，同时自动开启该 Job 的累加器透明度 |
 
 > **坚持（Holdout）**：直接写组件的 `bHoldout`（Actor 细节面板 Rendering → 坚持），本体渲染黑色且 alpha 为 0，阴影、反射、间接光保留。需要项目设置开启 **Alpha Output**；延迟渲染还需要 **Support Primitive Alpha Holdout**，否则不生效。
 
-> **场景 Fog Holdout**（2.4.6）：在「灯光拆解 → 其他设置」里的两个复选框只控制下一次创建 Job 时是否挂载独立的 `UCGFogHoldoutSetting`。`FogAll` 或 `Fog` + 数字层跟随「场景 Holdout（Fog / FogAll）」，`FogTAll` 或 `FogT` + 数字层跟随「场景 Holdout（FogT）」；层名去首尾空格、忽略大小写、`FogT` 优先，`FogTest`、`Fog00_Backup` 等不匹配。每个 Job 独立处理：排除角色可见性名单中的 Actor、所有 `_Light` 路径下的 Actor、位于 Fog/FogT 家族路径中的 Actor、ActorLabel 或对象名包含 `Fog` 的 Actor，以及带有灯光 / 天光 / 指数高度雾 / 局部雾体积组件的 Actor（同一 Actor 含这些组件时整个不参与）；角色四态始终优先。其余 Actor 的原始 `bHoldout=false` 组件会被设为 `true` 并跟踪，每帧重扫以覆盖流式加载和 Sequencer Spawnable；原始值已经是 `true` 的组件不修改。切换世界或 Teardown 时只把本设置改过的组件恢复为 `false`，不碰可见性、阴影设置，也不改变其它设置的恢复逻辑。需要与角色 Holdout 相同的项目设置：**Alpha Output**（以及延迟渲染的 **Support Primitive Alpha Holdout**）；插件不会自动检查或修改项目设置，未开启时即使勾选也不生效。
+> **场景 Fog Holdout**（2.4.6 新增，2.4.7 修复）：在「灯光拆解 → 其他设置」里的两个复选框只控制下一次创建 Job 时是否挂载独立的 `UCGFogHoldoutSetting`。`Fog`、`FogAll` 或 `Fog` + 数字层跟随「场景 Holdout（Fog / FogAll）」，`FogT`、`FogTAll` 或 `FogT` + 数字层跟随「场景 Holdout（FogT）」；层名去首尾空格、忽略大小写、`FogT` 优先，`FogTest`、`Fog00_Backup` 等不匹配。勾选并命中对应层后，Job 会自动开启累加器包含透明度，无需再勾选「累加器包含透明度」。每个 Job 独立处理：排除角色可见性名单中的 Actor、所有 `_Light` 路径下的 Actor、位于 Fog/FogT 家族路径中的 Actor、ActorLabel 或对象名包含 `Fog` 的 Actor，以及带有灯光 / 天光 / 指数高度雾 / 局部雾体积组件的 Actor（同一 Actor 含这些组件时整个不参与）；角色四态始终优先。其余 Actor 的原始 `bHoldout=false` 组件会被设为 `true` 并跟踪，每帧重扫以覆盖流式加载和 Sequencer Spawnable；原始值已经是 `true` 的组件不修改。切换世界或 Teardown 时只把本设置改过的组件恢复为 `false`，不碰可见性、阴影设置，也不改变其它设置的恢复逻辑。需要与角色 Holdout 相同的项目设置：**Alpha Output**（以及延迟渲染的 **Support Primitive Alpha Holdout**）；插件不会自动检查或修改项目设置，未开启时即使勾选也不生效。
 
 ### 关键流程
 
@@ -251,7 +251,7 @@
 3. **角色每帧重新收集**：Seq 里的 spawnable 演员随播放生成，按 **ActorLabel / GetName** 全名匹配（大小写不敏感，先 Label 后对象名）；生成类绑定的 Label 就是 Possessable 名（扫描写入的名字），对象名因重名带后缀时仍能靠 Label 命中。**不再用网格 / Groom / 静态网格资产名做候选**（多个演员可共用同一资产，按资产名会互相误伤，如 `gspv_luofengchun`）。不做前缀匹配，因此 `hongzhi` 不会误伤 `hongzhi1`、`hongzhi01`、`hongzhi99` 等同名前缀物体。
 4. **子关卡名称匹配与兜底加载**：扫描时同时记录短名与完整包路径（`SublevelPath`），渲染世界的流送列表按完整包名 / 归一化短名比较；勾选了但流送列表里没有的子关卡（蓝图流送、编辑器没打开关卡时渲染世界从地图资产新建），按包路径新建 `ULevelStreamingAlwaysLoaded` 强制加载——旧数据只有短名时，先在磁盘 Content 中解析一次完整路径。换流送类时 `WorldAsset` 指向磁盘包（去掉 PIE 世界的 `UEDPIE_<n>_` 前缀，否则会去加载不存在的内存包）；已经加载在内存里的关卡不重建，避免重复加载。
 5. **灯光层隔离对「运行中生成的演员」即时生效**：渲染中由 Sequencer Spawnable 等动态生成的演员（例如挂在角色插槽上的灯）会触发 `UWorld::OnActorSpawned`，`UCGFolderIsolationSetting` 立刻重新收集并应用隐藏，不再等到下一次 60 tick 兜底；渲染开始前已存在的演员仍由首次收集 + 60 tick 兜底覆盖。
-6. **场景 Fog Holdout 每帧重扫**：`UCGFogHoldoutSetting` 在启用时每帧遍历渲染世界，跟踪并保持非雾、非灯光几何体的 Holdout；对已经在跟踪的组件不会重复采集原始值，流式加载或 Sequencer 新生成的演员也会被纳入。不在名单中的 Actor 不受影响。
+6. **场景 Fog Holdout 每帧重扫**：`UCGFogHoldoutSetting` 在启用时每帧遍历渲染世界，跟踪并保持非雾、非灯光几何体的 Holdout；对已经在跟踪的组件不会重复采集原始值，流式加载或 Sequencer 新生成的演员也会被纳入。不在名单中的 Actor 不受影响；Holdout 生效的 Job 会把延迟渲染 / 路径追踪 Pass 的「累加器包含透明度」自动设为 True。
 7. `TeardownForPipelineImpl` 收尾：停止 ticker、把改动过的可见性复位（不保存渲染前快照）；`UCGFogHoldoutSetting` 额外把原始 `bHoldout=false` 的组件恢复为 `false`。
 
 ### 后续阶段

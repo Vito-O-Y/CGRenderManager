@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 插件版本 | **2.4.6**（唯一来源：`CGRenderManager.uplugin` 的 `VersionName`，面板自动读取；每次打包脚本 +1） |
+| 插件版本 | **2.4.7**（唯一来源：`CGRenderManager.uplugin` 的 `VersionName`，面板自动读取；每次打包脚本 +1） |
 | 模块类型 | Editor |
 | 目标引擎 | UE 5.5+（随 5.6.1 编译验证；预编译包 `EngineVersion = 5.6.0-43139311+++UE5+Release-5.6`） |
 | 预编译发布包 | `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip` |
@@ -37,7 +37,7 @@
 
 - **模板**：Lumen / 路径追踪共享一套角色、文件夹、关卡数据；AOV 与 ID 各自独立、使用固定灯光层，每勾选一层生成一个 Job。
 - **角色四态**：可见 / 仅阴影 / 完全隐藏 / 坚持（Holdout）；只作用于角色自身组件，不传播给挂载的子组件。
-- **场景 Fog Holdout**（2.4.6）：Fog / FogT 家族灯光层可分别开启，把非雾、非灯光的场景几何体设为 Holdout；只改 `bHoldout`，不改角色四态。
+- **场景 Fog Holdout**（2.4.6 新增，2.4.7 修复）：Fog / FogT 家族灯光层（含单层 `Fog` / `FogT`）可分别开启，把非雾、非灯光的场景几何体设为 Holdout；只改 `bHoldout`，不改角色四态；生效的 Job 自动开启累加器透明度。
 - **隔离机制**：四个 `UMoviePipelineSetting`（子关卡可见性、文件夹隔离、角色可见性、场景 Fog Holdout）在渲染管线内生效，每帧 ticker 兜底，Teardown 复位。
 
 ## 文档导航
@@ -50,6 +50,7 @@
 | 2.4.2 重构基线 | [管线职责拆分](Docs/REFACTOR_v2.4.2/PHASE2_PIPELINE_REFACTOR.md) · [编译修复 001](Docs/REFACTOR_v2.4.2/COMPILE_FIX_001.md) |
 | 2.3.14 UI 改动记录 | [Docs/CHANGELOG/121-2.3.14.md](Docs/CHANGELOG/121-2.3.14.md) |
 | 2.3.15 修复记录 | [Docs/CHANGELOG/123-2.3.15.md](Docs/CHANGELOG/123-2.3.15.md) |
+| 2.4.7 场景 Fog Holdout 修复记录 | [Docs/CHANGELOG/129-2.4.7.md](Docs/CHANGELOG/129-2.4.7.md) |
 | 2.4.6 场景 Fog Holdout 记录 | [Docs/CHANGELOG/128-2.4.6.md](Docs/CHANGELOG/128-2.4.6.md) |
 | 2.4.5 打包脚本与 Git 仓库恢复记录 | [Docs/CHANGELOG/127-2.4.5.md](Docs/CHANGELOG/127-2.4.5.md) |
 | 2.4.5 预检结果保留 / 警告红色记录 | [Docs/CHANGELOG/126-2.4.5.md](Docs/CHANGELOG/126-2.4.5.md) |

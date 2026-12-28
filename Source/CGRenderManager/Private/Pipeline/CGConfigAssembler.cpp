@@ -425,11 +425,11 @@ void FCGConfigAssembler::ApplyEmissiveSetting(UMoviePipelinePrimaryConfig* Confi
 	}
 }
 
-void FCGConfigAssembler::ApplyFogHoldoutSetting(UMoviePipelinePrimaryConfig* Config, const FCGSmallQueue& SmallQueue, const FCGLightFolderState& LightFolder)
+bool FCGConfigAssembler::ApplyFogHoldoutSetting(UMoviePipelinePrimaryConfig* Config, const FCGSmallQueue& SmallQueue, const FCGLightFolderState& LightFolder)
 {
 	if (!Config)
 	{
-		return;
+		return false;
 	}
 
 	// AOV / ID 以及 Color/Emissive 等固定层不参与场景 Fog Holdout。
@@ -464,14 +464,14 @@ void FCGConfigAssembler::ApplyFogHoldoutSetting(UMoviePipelinePrimaryConfig* Con
 				*SmallQueue.QueueName, *LightFolder.FolderName,
 				Family == ECGFogHoldoutFamily::FogT ? TEXT("FogT") : TEXT("Fog"));
 		}
-		return;
+		return false;
 	}
 
 	UCGFogHoldoutSetting* Setting = Cast<UCGFogHoldoutSetting>(
 		Config->FindOrAddSettingByClass(UCGFogHoldoutSetting::StaticClass()));
 	if (!Setting)
 	{
-		return;
+		return false;
 	}
 	Setting->bApplyHoldout = true;
 	Setting->TargetLayerName = LightFolder.FolderName;
@@ -490,12 +490,14 @@ void FCGConfigAssembler::ApplyFogHoldoutSetting(UMoviePipelinePrimaryConfig* Con
 		*SmallQueue.QueueName, *LightFolder.FolderName,
 		Family == ECGFogHoldoutFamily::FogT ? TEXT("FogT") : TEXT("Fog"),
 		Setting->PreservedActorNames.Num());
+	return true;
 }
 
-void FCGConfigAssembler::ApplyAccumulatorAlpha(UMoviePipelinePrimaryConfig* Config, const FCGSmallQueue& SmallQueue)
+void FCGConfigAssembler::ApplyAccumulatorAlpha(UMoviePipelinePrimaryConfig* Config, const FCGSmallQueue& SmallQueue, bool bFogHoldoutActive)
 {
 	// 默认不勾选：不覆盖 MRQ 主设置里「渲染（延迟渲染 / 路径追踪器）→ 累加器包含透明度」。
-	if (!Config || !SmallQueue.bAccumulatorIncludesAlpha)
+	// 但 Fog Holdout 的“黑色本体 + Alpha 0”依赖累加器输出透明度，因此 Holdout 生效的 Job 必须自动开启。
+	if (!Config || (!SmallQueue.bAccumulatorIncludesAlpha && !bFogHoldoutActive))
 	{
 		return;
 	}
@@ -510,5 +512,14 @@ void FCGConfigAssembler::ApplyAccumulatorAlpha(UMoviePipelinePrimaryConfig* Conf
 		}
 	}
 
-	UE_LOG(LogCGRenderManager, Log, TEXT("[CGRenderManager] 累加器包含透明度：已勾选，覆盖 %d 个 Pass 为 True。"), Passes.Num());
+	if (bFogHoldoutActive)
+	{
+		UE_LOG(LogCGRenderManager, Log,
+			TEXT("[CGRenderManager] Fog Holdout：自动开启累加器包含透明度，覆盖 %d 个 Pass 为 True。"),
+			Passes.Num());
+	}
+	else
+	{
+		UE_LOG(LogCGRenderManager, Log, TEXT("[CGRenderManager] 累加器包含透明度：已勾选，覆盖 %d 个 Pass 为 True。"), Passes.Num());
+	}
 }

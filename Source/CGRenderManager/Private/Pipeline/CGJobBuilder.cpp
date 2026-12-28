@@ -88,8 +88,8 @@ int32 FCGJobBuilder::BuildJobs(const TArray<TSharedPtr<FCGRenderManagerShot>>& S
 				}
 				FCGConfigAssembler::ApplyIsolationSettings(Config, SmallQueue, LightFolder);
 				FCGConfigAssembler::ApplyEmissiveSetting(Config, SmallQueue, LightFolder);
-				FCGConfigAssembler::ApplyFogHoldoutSetting(Config, SmallQueue, LightFolder);
-				FCGConfigAssembler::ApplyAccumulatorAlpha(Config, SmallQueue);
+				const bool bFogHoldoutActive = FCGConfigAssembler::ApplyFogHoldoutSetting(Config, SmallQueue, LightFolder);
+				FCGConfigAssembler::ApplyAccumulatorAlpha(Config, SmallQueue, bFogHoldoutActive);
 				FCGConfigAssembler::ApplyOutputSettings(Config, Settings, Shot, SmallQueue, LightFolder);
 
 				// Job 归属在生成时就记录下来，避免后续按名字前缀反推（Shot001 会串到 Shot0010）。

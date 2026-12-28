@@ -227,7 +227,7 @@ struct FCGSmallQueue
 	UPROPERTY(EditAnywhere, meta = (DisplayName = "ID 角色可见性"))
 	TArray<FCGActorState> IDActors;
 
-	/** 勾选后：创建 Job 时把延迟渲染/路径追踪器的「累加器包含透明度」覆盖为 True；默认不勾选=不覆盖，沿用主设置（模板）里的值。 */
+	/** 勾选后：创建 Job 时把延迟渲染/路径追踪器的「累加器包含透明度」覆盖为 True；默认不勾选=不覆盖，沿用主设置（模板）里的值。Fog/FogT Holdout 生效的 Job 会自动开启，无需依赖此开关。 */
 	UPROPERTY(EditAnywhere, meta = (DisplayName = "累加器包含透明度"))
 	bool bAccumulatorIncludesAlpha = false;
 

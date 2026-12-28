@@ -303,9 +303,9 @@ inline bool IsAllAsciiDigits(const FString& Value)
 
 /**
  * 按灯光层名判定 Fog Holdout 家族：
- *   FogTAll / FogT + 数字       → FogT
- *   FogAll  / Fog + 数字        → Fog
- *   其它（包括 FogTest、FogT、Fog00_Backup）→ None
+ *   FogTAll / FogT / FogT + 数字 → FogT
+ *   FogAll  / Fog / Fog + 数字   → Fog
+ *   其它（包括 FogTest、Fog00_Backup）→ None
  * 忽略大小写与首尾空格；FogT 优先于 Fog。
  */
 inline ECGFogHoldoutFamily ClassifyFogHoldoutLayerName(const FString& LayerName)
@@ -315,7 +315,8 @@ inline ECGFogHoldoutFamily ClassifyFogHoldoutLayerName(const FString& LayerName)
 	{
 		return ECGFogHoldoutFamily::None;
 	}
-	if (Name.Equals(TEXT("FogTAll"), ESearchCase::IgnoreCase))
+	if (Name.Equals(TEXT("FogTAll"), ESearchCase::IgnoreCase)
+		|| Name.Equals(TEXT("FogT"), ESearchCase::IgnoreCase))
 	{
 		return ECGFogHoldoutFamily::FogT;
 	}
@@ -323,7 +324,8 @@ inline ECGFogHoldoutFamily ClassifyFogHoldoutLayerName(const FString& LayerName)
 	{
 		return IsAllAsciiDigits(Name.Mid(4)) ? ECGFogHoldoutFamily::FogT : ECGFogHoldoutFamily::None;
 	}
-	if (Name.Equals(TEXT("FogAll"), ESearchCase::IgnoreCase))
+	if (Name.Equals(TEXT("FogAll"), ESearchCase::IgnoreCase)
+		|| Name.Equals(TEXT("Fog"), ESearchCase::IgnoreCase))
 	{
 		return ECGFogHoldoutFamily::Fog;
 	}
