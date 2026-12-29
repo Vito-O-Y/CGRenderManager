@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 插件版本 | **2.5.3**（唯一来源：`CGRenderManager.uplugin` 的 `VersionName`，面板自动读取；每次打包脚本 +1） |
+| 插件版本 | **2.5.4**（唯一来源：`CGRenderManager.uplugin` 的 `VersionName`，面板自动读取；每次打包脚本 +1） |
 | 模块类型 | Editor |
 | 目标引擎 | UE 5.5+（随 5.6.1 编译验证；预编译包 `EngineVersion = 5.6.0-43139311+++UE5+Release-5.6`） |
 | 预编译发布包 | `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip` |
@@ -41,7 +41,7 @@
 - **角色四态**：可见 / 仅阴影 / 完全隐藏 / 坚持（Holdout）；只作用于角色自身组件，不传播给挂载的子组件。
 - **场景 Fog Holdout**（2.4.6 新增，2.4.7 修复）：Fog / FogT 家族灯光层（含单层 `Fog` / `FogT`）可分别开启，把非雾、非灯光的场景几何体设为 Holdout；只改 `bHoldout`，不改角色四态；生效的 Job 自动开启累加器透明度。
 - **隔离机制**：四个 `UMoviePipelineSetting`（子关卡可见性、文件夹隔离、角色可见性、场景 Fog Holdout）在渲染管线内生效，每帧 ticker 兜底，Teardown 复位。
-- **检查更新**（2.5.1 新增，2.5.3 更新）：侧边栏底部手动查询 GitHub 最新正式 Release，用 Release 的 `tag_name` 与本地 `VersionName` 按三段版本号比较；仅发现新版本时读取当前引擎 `Build.version`，从 Release 的 `assets` 中匹配 `CGRenderManager_Precompiled_<UE版本>.zip`，匹配成功才显示「下载预编译包」并打开对应下载地址。不会自动检查、下载或安装。
+- **检查更新与自动安装**（2.5.1 新增，2.5.3 更新，2.5.4 自动安装）：侧边栏底部手动查询 GitHub 最新正式 Release，用 Release 的 `tag_name` 与本地 `VersionName` 按三段版本号比较；仅发现新版本时读取当前引擎 `Build.version`，从 Release 的 `assets` 中匹配 `CGRenderManager_Precompiled_<UE版本>.zip`。附件带 `size` 与 `sha256` digest 且当前插件含独立更新器时，可点击「下载并安装更新」：下载、校验并暂存到项目的 `Saved/CGRenderManager/Update/`，再点「重启并安装」，由编辑器关闭阶段启动 `CGRenderManagerUpdate.exe` 等待进程退出、备份旧插件、替换目录并重启编辑器。更新器缺失或旧附件没有摘要时回退浏览器下载；不会自动检查。
 
 ## 文档导航
 
@@ -53,6 +53,7 @@
 | 2.4.2 重构基线 | [管线职责拆分](Docs/REFACTOR_v2.4.2/PHASE2_PIPELINE_REFACTOR.md) · [编译修复 001](Docs/REFACTOR_v2.4.2/COMPILE_FIX_001.md) |
 | 2.3.14 UI 改动记录 | [Docs/CHANGELOG/121-2.3.14.md](Docs/CHANGELOG/121-2.3.14.md) |
 | 2.3.15 修复记录 | [Docs/CHANGELOG/123-2.3.15.md](Docs/CHANGELOG/123-2.3.15.md) |
+| 2.5.4 自动下载安装更新记录 | [Docs/CHANGELOG/135-2.5.4.md](Docs/CHANGELOG/135-2.5.4.md) |
 | 2.5.3 更新预编译包匹配记录 | [Docs/CHANGELOG/134-2.5.3.md](Docs/CHANGELOG/134-2.5.3.md) |
 | 2.5.2 更新检查提示文案记录 | [Docs/CHANGELOG/133-2.5.2.md](Docs/CHANGELOG/133-2.5.2.md) |
 | 2.5.1 联网检查更新记录 | [Docs/CHANGELOG/132-2.5.1.md](Docs/CHANGELOG/132-2.5.1.md) |
@@ -86,26 +87,30 @@ CGRenderManager/
 ├── Resources/                       # BrandMark.png（品牌徽标）+ Icon32/64/128.png（同款四层光片图标）
 ├── Tools/
 │   ├── PackagePrecompiled.ps1       # 一键预编译包脚本
+│   ├── BuildUpdateHelper.ps1        # 独立更新器构建脚本
 │   └── Diagnostics/                 # 诊断脚本归档（不参与编译）
-└── Source/CGRenderManager/
-    ├── CGRenderManager.Build.cs
-    ├── Public/                      # 数据 / 存储 / 设置头：CGShotData、CGRenderSettingsData、CGLightingData、CGLightRenameObject、CGUIState、CGRenderIsolationSettings 等
-    └── Private/
-        ├── CGRenderManager.cpp      # 模块入口
-        ├── CGUIStyle.* / CGUIWidgets.*   # Dark Studio 样式与控件
-        ├── CGEditorHelpers.h / CGIsolationShared.h / SCGUIIncludes.h
-        ├── SCGMainWindow.*          # 主窗口与导航
-        ├── SCGShotsPage.cpp / SCGSettingsPage.cpp / SCGLightRenamePage.cpp
-        ├── SCGLightingPage.cpp / SCGLightingScanAndDetail.cpp / SCGSubmitPage.cpp
-        ├── CG*Store.cpp / CGUIState.cpp
-        ├── CG*Setting.cpp           # 隔离设置（子关卡 / 文件夹 / 角色 / 自发光 / 场景 Fog Holdout）
-        └── ConfigTemplates/ OutputSettings/ SceneEmissive/ LightRename/   # 各 IDetailCustomization
+└── Source/
+    ├── CGRenderManager/
+    │   ├── CGRenderManager.Build.cs
+    │   ├── Public/                  # 数据 / 存储 / 设置头：CGShotData、CGRenderSettingsData、CGLightingData、CGLightRenameObject、CGUIState、CGRenderIsolationSettings 等
+    │   └── Private/
+    │       ├── CGRenderManager.cpp  # 模块入口
+    │       ├── CGUIStyle.* / CGUIWidgets.*   # Dark Studio 样式与控件
+    │       ├── CGUpdateChecker.* / CGUpdateInstaller.*   # GitHub 检查与自动下载校验
+    │       ├── CGEditorHelpers.h / CGIsolationShared.h / SCGUIIncludes.h
+    │       ├── SCGMainWindow.*      # 主窗口、导航与更新入口
+    │       ├── SCGShotsPage.cpp / SCGSettingsPage.cpp / SCGLightRenamePage.cpp
+    │       ├── SCGLightingPage.cpp / SCGLightingScanAndDetail.cpp / SCGSubmitPage.cpp
+    │       ├── CG*Store.cpp / CGUIState.cpp
+    │       ├── CG*Setting.cpp       # 隔离设置（子关卡 / 文件夹 / 角色 / 自发光 / 场景 Fog Holdout）
+    │       └── ConfigTemplates/ OutputSettings/ SceneEmissive/ LightRename/   # 各 IDetailCustomization
+    └── ThirdParty/CGRenderUpdateHelper/CGRenderManagerUpdate.cpp   # 编辑器退出后接管替换的独立更新器
 ```
 
 ## 依赖
 
 - Public：`Core` / `CoreUObject` / `Engine`
-- Private：`Slate` / `SlateCore` / `UnrealEd` / `LevelEditor` / `ToolMenus` / `Projects` / `Json` / `JsonUtilities` / `InputCore` / `PropertyEditor` / `AssetRegistry` / `LevelSequence` / `MovieScene` / `UniversalObjectLocator` / `MovieRenderPipelineCore` / `MovieRenderPipelineEditor` / `MovieRenderPipelineRenderPasses` / `HairStrandsCore` / `GeometryCache`
+- Private：`Slate` / `SlateCore` / `UnrealEd` / `LevelEditor` / `ToolMenus` / `Projects` / `Json` / `JsonUtilities` / `HTTP` / `InputCore` / `PropertyEditor` / `AssetRegistry` / `LevelSequence` / `MovieScene` / `UniversalObjectLocator` / `FileUtilities` / `MainFrame` / `MovieRenderPipelineCore` / `MovieRenderPipelineEditor` / `MovieRenderPipelineRenderPasses` / `HairStrandsCore` / `GeometryCache` / `DesktopPlatform`
 - 插件依赖：`MovieRenderPipeline` / `HairStrands` / `GeometryCache`
 
 ## 打包与分发

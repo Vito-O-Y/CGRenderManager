@@ -69,6 +69,34 @@ namespace
 		return !bOutHasPatch || ParseUnsignedVersionPart(Parts[2], OutPatch);
 	}
 
+	bool NormalizeSha256Digest(const FString& Digest, FString& OutHex)
+	{
+		if (!Digest.StartsWith(TEXT("sha256:"), ESearchCase::IgnoreCase))
+		{
+			return false;
+		}
+		FString Hex = Digest.Mid(7);
+		if (Hex.Len() != 64)
+		{
+			return false;
+		}
+		for (TCHAR& Ch : Hex)
+		{
+			if (Ch >= TEXT('A') && Ch <= TEXT('F'))
+			{
+				Ch = static_cast<TCHAR>(Ch - TEXT('A') + TEXT('a'));
+			}
+			const bool bDigit = Ch >= TEXT('0') && Ch <= TEXT('9');
+			const bool bLower = Ch >= TEXT('a') && Ch <= TEXT('f');
+			if (!bDigit && !bLower)
+			{
+				return false;
+			}
+		}
+		OutHex = MoveTemp(Hex);
+		return true;
+	}
+
 	/** 当前引擎的展示版本号取自 Engine/Build/Build.version（例如 5.6.1），与预编译附件名的 UE 版本段对应。 */
 	bool GetCurrentEngineVersion(int32& OutMajor, int32& OutMinor, int32& OutPatch)
 	{
@@ -109,8 +137,12 @@ namespace
 		int32 EngineMinor,
 		int32 EnginePatch,
 		FString& OutAssetName,
-		FString& OutDownloadUrl)
+		FString& OutDownloadUrl,
+		FString& OutSha256,
+		int64& OutDownloadSize,
+		bool& bOutFoundMatchingWithoutDigest)
 	{
+		bOutFoundMatchingWithoutDigest = false;
 		const TArray<TSharedPtr<FJsonValue>>* Assets = nullptr;
 		if (!RootObject->TryGetArrayField(TEXT("assets"), Assets) || !Assets)
 		{
@@ -164,12 +196,28 @@ namespace
 				continue;
 			}
 
+			FString AssetDigest;
+			FString AssetSha256;
+			double AssetSizeValue = 0.0;
+			if (!Asset->TryGetStringField(TEXT("digest"), AssetDigest)
+				|| !NormalizeSha256Digest(AssetDigest, AssetSha256)
+				|| !Asset->TryGetNumberField(TEXT("size"), AssetSizeValue)
+				|| AssetSizeValue <= 0.0
+				|| AssetSizeValue > 1024.0 * 1024.0 * 1024.0)
+			{
+				bOutFoundMatchingWithoutDigest = true;
+				UE_LOG(LogCGRenderManager, Log, TEXT("[更新检查] 预编译包缺少有效的 SHA256 或大小信息，已忽略：%s"), *AssetName);
+				continue;
+			}
+
 			const int32 Rank = bHasPatch ? 2 : 1;
 			if (Rank > BestRank)
 			{
 				BestRank = Rank;
 				OutAssetName = AssetName;
 				OutDownloadUrl = DownloadUrl;
+				OutSha256 = MoveTemp(AssetSha256);
+				OutDownloadSize = static_cast<int64>(AssetSizeValue);
 			}
 		}
 		return BestRank > 0;
@@ -353,9 +401,21 @@ void FCGUpdateChecker::HandleResponse(int32 RequestSerial, bool bConnectedSucces
 		else
 		{
 			Result.EngineVersion = FString::Printf(TEXT("%d.%d.%d"), EngineMajor, EngineMinor, EnginePatch);
-			if (!TrySelectPrecompiledAsset(RootObject, EngineMajor, EngineMinor, EnginePatch, Result.DownloadAssetName, Result.DownloadUrl))
+			bool bFoundMatchingWithoutDigest = false;
+			if (!TrySelectPrecompiledAsset(
+				RootObject,
+				EngineMajor,
+				EngineMinor,
+				EnginePatch,
+				Result.DownloadAssetName,
+				Result.DownloadUrl,
+				Result.DownloadSha256,
+				Result.DownloadSize,
+				bFoundMatchingWithoutDigest))
 			{
-				Result.ErrorMessage = FString::Printf(TEXT("未找到适用于 UE %s 的预编译包"), *Result.EngineVersion);
+				Result.ErrorMessage = bFoundMatchingWithoutDigest
+					? FString::Printf(TEXT("匹配的 UE %s 预编译包缺少 SHA256 校验信息，无法自动更新"), *Result.EngineVersion)
+					: FString::Printf(TEXT("未找到适用于 UE %s 的预编译包"), *Result.EngineVersion);
 			}
 		}
 	}

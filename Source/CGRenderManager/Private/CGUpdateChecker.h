@@ -25,6 +25,10 @@ struct FCGUpdateCheckResult
 	FString EngineVersion;
 	FString DownloadAssetName;
 	FString DownloadUrl;
+	/** GitHub Release asset 的 SHA256（小写十六进制，不带 sha256: 前缀）。 */
+	FString DownloadSha256;
+	/** GitHub Release asset 的字节数；为 0 时表示未提供。 */
+	int64 DownloadSize = 0;
 	FString ErrorMessage;
 };
 

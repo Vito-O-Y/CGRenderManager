@@ -7,6 +7,9 @@
 
 #include "Framework/Application/SlateApplication.h"
 #include "Interfaces/IPluginManager.h"
+#include "Interfaces/IMainFrameModule.h"
+#include "Misc/MessageDialog.h"
+#include "Modules/ModuleManager.h"
 #include "Widgets/Images/SImage.h"
 
 #define LOCTEXT_NAMESPACE "SCGMainWindow"
@@ -19,6 +22,18 @@ SCGMainWindow::SCGMainWindow()
 
 SCGMainWindow::~SCGMainWindow()
 {
+	if (EditorShutdownHandle.IsValid())
+	{
+		FEditorDelegates::OnShutdownPostPackagesSaved.Remove(EditorShutdownHandle);
+		EditorShutdownHandle.Reset();
+	}
+
+	if (UpdateInstaller.IsValid())
+	{
+		UpdateInstaller->Cancel();
+		UpdateInstaller.Reset();
+	}
+
 	if (UpdateChecker.IsValid())
 	{
 		UpdateChecker->Cancel();
@@ -255,7 +270,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeSidebar()
 					})
 				]
 
-				// 联网检查更新：手动触发；比较 GitHub 最新 Release 标签，存在更新时选择匹配当前 UE 版本的预编译包，不自动安装。
+				// 联网检查更新：手动触发；存在更新时匹配当前 UE 版本的 Precompiled 预编译包。
 				+ SVerticalBox::Slot()
 				.AutoHeight()
 				.Padding(4.0f, 8.0f, 4.0f, 0.0f)
@@ -304,10 +319,17 @@ TSharedRef<SWidget> SCGMainWindow::MakeSidebar()
 					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
 					.TextStyle(&FCGUIStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("CG.ButtonText"))))
 					.HAlign(HAlign_Center)
-					.Text(LOCTEXT("DownloadPrecompiledUpdate", "下载预编译包"))
+					.Text_Lambda([this]()
+					{
+						return GetUpdateDownloadButtonText();
+					})
 					.Visibility_Lambda([this]()
 					{
 						return GetDownloadUpdateVisibility();
+					})
+					.IsEnabled_Lambda([this]()
+					{
+						return IsUpdateDownloadButtonEnabled();
 					})
 					.ToolTipText_Lambda([this]()
 					{
@@ -430,6 +452,10 @@ void SCGMainWindow::Construct(const FArguments& InArgs)
 		}
 		return true;
 	});
+	EditorShutdownHandle = FEditorDelegates::OnShutdownPostPackagesSaved.AddLambda([this]()
+	{
+		OnEditorShutdownPostPackagesSaved();
+	});
 
 	// F12 快捷键：在「渲染队列」与「灯光拆解」两页都可用（两页都是提交 Job 的工作面）。
 	// 注意这是全局 pre-input 钩子（无焦点也会触发），所以必须自己挡掉危险情况。
@@ -482,7 +508,8 @@ void SCGMainWindow::SetActivePage(EPage NewPage)
 
 FReply SCGMainWindow::OnCheckForUpdatesClicked()
 {
-	if (UpdateChecker.IsValid() && UpdateChecker->IsChecking())
+	if ((UpdateChecker.IsValid() && UpdateChecker->IsChecking())
+		|| (UpdateInstaller.IsValid() && UpdateInstaller->IsBusy()))
 	{
 		return FReply::Handled();
 	}
@@ -497,7 +524,21 @@ FReply SCGMainWindow::OnCheckForUpdatesClicked()
 	UpdateEngineVersion.Reset();
 	UpdateDownloadAssetName.Reset();
 	UpdateDownloadUrl.Reset();
+	UpdateDownloadSha256.Reset();
+	UpdateDownloadSize = 0;
 	UpdateErrorText.Reset();
+	if (UpdateInstaller.IsValid())
+	{
+		UpdateInstaller->Cancel();
+	}
+	UpdateInstallStatus = ECGUpdateInstallStatus::Idle;
+	UpdateInstallMessage.Reset();
+	UpdateStageRootDir.Reset();
+	UpdateStageDir.Reset();
+	UpdateManifestPath.Reset();
+	UpdateBackupRoot.Reset();
+	UpdateRuntimeHelperPath.Reset();
+	bUpdateInstallArmed = false;
 
 	UpdateChecker->Start(GetPluginVersionString(), [this](const FCGUpdateCheckResult& Result)
 	{
@@ -506,6 +547,8 @@ FReply SCGMainWindow::OnCheckForUpdatesClicked()
 		UpdateEngineVersion = Result.EngineVersion;
 		UpdateDownloadAssetName = Result.DownloadAssetName;
 		UpdateDownloadUrl = Result.DownloadUrl;
+		UpdateDownloadSha256 = Result.DownloadSha256;
+		UpdateDownloadSize = Result.DownloadSize;
 		UpdateErrorText = Result.ErrorMessage;
 	});
 
@@ -514,12 +557,149 @@ FReply SCGMainWindow::OnCheckForUpdatesClicked()
 
 FReply SCGMainWindow::OnDownloadUpdateClicked()
 {
-	if (!UpdateDownloadUrl.IsEmpty()
-		&& UpdateDownloadUrl.StartsWith(TEXT("https://github.com/Vito-O-Y/CGRenderManager/releases/download/")))
+	if (UpdateInstallStatus == ECGUpdateInstallStatus::Ready)
 	{
+		ConfirmAndRestartForUpdate();
+		return FReply::Handled();
+	}
+
+	if ((UpdateInstaller.IsValid() && UpdateInstaller->IsBusy())
+		|| UpdateCheckStatus != ECGUpdateCheckStatus::UpdateAvailable
+		|| UpdateDownloadUrl.IsEmpty())
+	{
+		return FReply::Handled();
+	}
+
+	if (CanAutoInstallUpdate())
+	{
+		StartUpdateDownload();
+	}
+	else if (UpdateDownloadUrl.StartsWith(TEXT("https://github.com/Vito-O-Y/CGRenderManager/releases/download/")))
+	{
+		// 旧版本发布包没有自动更新器或 SHA256 信息时，保留浏览器下载回退。
 		FPlatformProcess::LaunchURL(*UpdateDownloadUrl, nullptr, nullptr);
 	}
 	return FReply::Handled();
+}
+
+bool SCGMainWindow::CanAutoInstallUpdate() const
+{
+	return UpdateCheckStatus == ECGUpdateCheckStatus::UpdateAvailable
+		&& !UpdateDownloadUrl.IsEmpty()
+		&& !UpdateDownloadSha256.IsEmpty()
+		&& UpdateDownloadSize > 0
+		&& FCGUpdateInstaller::IsUpdaterAvailable(FCGUpdateInstaller::GetPluginBaseDir());
+}
+
+bool SCGMainWindow::IsUpdateInstallReady() const
+{
+	return UpdateInstallStatus == ECGUpdateInstallStatus::Ready;
+}
+
+void SCGMainWindow::StartUpdateDownload()
+{
+	if (!CanAutoInstallUpdate())
+	{
+		return;
+	}
+
+	if (!UpdateInstaller.IsValid())
+	{
+		UpdateInstaller = MakeShared<FCGUpdateInstaller>();
+	}
+
+	FCGUpdateCheckResult Update;
+	Update.Status = UpdateCheckStatus;
+	Update.CurrentVersion = GetPluginVersionString();
+	Update.LatestVersion = UpdateLatestVersion;
+	Update.EngineVersion = UpdateEngineVersion;
+	Update.DownloadAssetName = UpdateDownloadAssetName;
+	Update.DownloadUrl = UpdateDownloadUrl;
+	Update.DownloadSha256 = UpdateDownloadSha256;
+	Update.DownloadSize = UpdateDownloadSize;
+	Update.ErrorMessage = UpdateErrorText;
+
+	UpdateInstallStatus = ECGUpdateInstallStatus::Downloading;
+	UpdateInstallMessage.Reset();
+	UpdateStageRootDir.Reset();
+	UpdateStageDir.Reset();
+	UpdateManifestPath.Reset();
+	UpdateBackupRoot.Reset();
+	UpdateRuntimeHelperPath.Reset();
+
+	UpdateInstaller->Start(Update, FCGUpdateInstaller::GetPluginBaseDir(), [this](const FCGUpdateInstallResult& Result)
+	{
+		UpdateInstallStatus = Result.Status;
+		UpdateInstallMessage = Result.ErrorMessage;
+		UpdateStageRootDir = Result.StageRootDir;
+		UpdateStageDir = Result.StageDir;
+		UpdateManifestPath = Result.ManifestPath;
+		UpdateBackupRoot = Result.BackupRoot;
+		UpdateRuntimeHelperPath = Result.RuntimeHelperPath;
+	});
+}
+
+void SCGMainWindow::ConfirmAndRestartForUpdate()
+{
+	if (UpdateInstallStatus != ECGUpdateInstallStatus::Ready
+		|| UpdateManifestPath.IsEmpty()
+		|| UpdateRuntimeHelperPath.IsEmpty()
+		|| UpdateStageDir.IsEmpty())
+	{
+		return;
+	}
+
+	const FText Title = LOCTEXT("ConfirmInstallUpdateTitle", "安装预编译更新");
+	const FText Message = FText::Format(
+		LOCTEXT("ConfirmInstallUpdateMessage", "预编译更新包 v{0} 已下载并通过校验。\n\n继续会关闭编辑器并用预编译版本替换当前插件目录；旧插件会备份到 Saved/CGRenderManager/Update/Backups，更新完成后自动重启编辑器。\n\n请先保存当前工程。是否继续？"),
+		FText::FromString(UpdateLatestVersion));
+	const EAppReturnType::Type Answer = FMessageDialog::Open(EAppMsgType::YesNo, EAppReturnType::No, Message, Title);
+	if (Answer != EAppReturnType::Yes)
+	{
+		return;
+	}
+
+	if (!CanAutoInstallUpdate()
+		|| !FPaths::FileExists(UpdateRuntimeHelperPath)
+		|| !FPaths::FileExists(UpdateManifestPath)
+		|| !FPaths::DirectoryExists(UpdateStageDir))
+	{
+		UpdateInstallStatus = ECGUpdateInstallStatus::Failed;
+		UpdateInstallMessage = TEXT("自动更新器或已校验的更新暂存文件不可用，请重新检查更新后再试");
+		return;
+	}
+
+	bUpdateInstallArmed = true;
+	UpdateInstallMessage.Reset();
+	FModuleManager::LoadModuleChecked<IMainFrameModule>(TEXT("MainFrame")).RequestCloseEditor();
+	if (bUpdateInstallArmed)
+	{
+		// RequestCloseEditor 没有返回值；保存提示被取消或关闭被暂时阻止时，不会触发 OnShutdownPostPackagesSaved。
+		bUpdateInstallArmed = false;
+		UpdateInstallMessage = TEXT("重启已取消或暂缓，更新尚未安装；可再次点击「重启并安装」");
+	}
+}
+
+void SCGMainWindow::OnEditorShutdownPostPackagesSaved()
+{
+	if (!bUpdateInstallArmed)
+	{
+		return;
+	}
+	bUpdateInstallArmed = false;
+
+	int32 ProcessId = 0;
+	FString Error;
+	if (!FCGUpdateInstaller::LaunchUpdater(UpdateRuntimeHelperPath, UpdateManifestPath, ProcessId, Error))
+	{
+		UpdateInstallStatus = ECGUpdateInstallStatus::Failed;
+		UpdateInstallMessage = FString::Printf(TEXT("编辑器关闭阶段无法启动自动更新器：%s"), *Error);
+		UE_LOG(LogCGRenderManager, Error, TEXT("[更新安装] 启动自动更新器失败：%s"), *Error);
+	}
+	else
+	{
+		UE_LOG(LogCGRenderManager, Log, TEXT("[更新安装] 已启动自动更新器，PID=%d；等待编辑器退出后安装 v%s"), ProcessId, *UpdateLatestVersion);
+	}
 }
 
 FText SCGMainWindow::GetUpdateButtonText() const
@@ -531,6 +711,23 @@ FText SCGMainWindow::GetUpdateButtonText() const
 
 FText SCGMainWindow::GetUpdateStatusText() const
 {
+	if (UpdateInstallStatus == ECGUpdateInstallStatus::Failed)
+	{
+		return FText::Format(LOCTEXT("UpdateInstallFailed", "自动更新失败：{0}"), FText::FromString(UpdateInstallMessage));
+	}
+	if (UpdateInstallStatus == ECGUpdateInstallStatus::Downloading || UpdateInstallStatus == ECGUpdateInstallStatus::Staging)
+	{
+		return FText::Format(LOCTEXT("UpdateInstallBusy", "正在下载并校验 v{0} 的预编译包…"), FText::FromString(UpdateLatestVersion));
+	}
+	if (UpdateInstallStatus == ECGUpdateInstallStatus::Ready)
+	{
+		if (!UpdateInstallMessage.IsEmpty())
+		{
+			return FText::FromString(UpdateInstallMessage);
+		}
+		return FText::Format(LOCTEXT("UpdateInstallReady", "更新 v{0} 已下载并校验，点击「重启并安装」"), FText::FromString(UpdateLatestVersion));
+	}
+
 	switch (UpdateCheckStatus)
 	{
 	case ECGUpdateCheckStatus::Checking:
@@ -554,11 +751,28 @@ FText SCGMainWindow::GetUpdateStatusText() const
 
 EVisibility SCGMainWindow::GetUpdateStatusVisibility() const
 {
-	return UpdateCheckStatus == ECGUpdateCheckStatus::Idle ? EVisibility::Collapsed : EVisibility::Visible;
+	return UpdateCheckStatus == ECGUpdateCheckStatus::Idle && UpdateInstallStatus == ECGUpdateInstallStatus::Idle
+		? EVisibility::Collapsed
+		: EVisibility::Visible;
 }
 
 FLinearColor SCGMainWindow::GetUpdateStatusColor() const
 {
+	if (UpdateInstallStatus == ECGUpdateInstallStatus::Failed)
+	{
+		return FCGUIStyle::ColorDangerText();
+	}
+	if (UpdateInstallStatus == ECGUpdateInstallStatus::Downloading || UpdateInstallStatus == ECGUpdateInstallStatus::Staging)
+	{
+		return FCGUIStyle::ColorInfoText();
+	}
+	if (UpdateInstallStatus == ECGUpdateInstallStatus::Ready)
+	{
+		return UpdateInstallMessage.IsEmpty()
+			? FCGUIStyle::ColorSuccessText()
+			: FCGUIStyle::ColorPreflightWarningTitle();
+	}
+
 	switch (UpdateCheckStatus)
 	{
 	case ECGUpdateCheckStatus::UpToDate:
@@ -583,21 +797,75 @@ EVisibility SCGMainWindow::GetDownloadUpdateVisibility() const
 		: EVisibility::Collapsed;
 }
 
+FText SCGMainWindow::GetUpdateDownloadButtonText() const
+{
+	switch (UpdateInstallStatus)
+	{
+	case ECGUpdateInstallStatus::Downloading:
+		return LOCTEXT("UpdateDownloading", "下载中…");
+	case ECGUpdateInstallStatus::Staging:
+		return LOCTEXT("UpdateStaging", "校验中…");
+	case ECGUpdateInstallStatus::Ready:
+		return LOCTEXT("UpdateRestartAndInstall", "重启并安装");
+	case ECGUpdateInstallStatus::Failed:
+		return LOCTEXT("UpdateRetryDownload", "重试下载");
+	case ECGUpdateInstallStatus::Idle:
+	default:
+		break;
+	}
+
+	if (!CanAutoInstallUpdate())
+	{
+		return LOCTEXT("UpdateOpenBrowser", "打开浏览器下载");
+	}
+	return LOCTEXT("UpdateDownloadAndInstall", "下载并安装更新");
+}
+
+bool SCGMainWindow::IsUpdateDownloadButtonEnabled() const
+{
+	return UpdateInstallStatus != ECGUpdateInstallStatus::Downloading
+		&& UpdateInstallStatus != ECGUpdateInstallStatus::Staging;
+}
+
 FText SCGMainWindow::GetUpdateDownloadTooltip() const
 {
+	if (UpdateInstallStatus == ECGUpdateInstallStatus::Ready)
+	{
+		return LOCTEXT("DownloadUpdateTipReady", "新版本已下载并校验完成；点击后关闭编辑器并自动替换插件目录，随后重启编辑器");
+	}
+	if (UpdateInstallStatus == ECGUpdateInstallStatus::Downloading || UpdateInstallStatus == ECGUpdateInstallStatus::Staging)
+	{
+		return LOCTEXT("DownloadUpdateTipBusy", "正在下载并校验适用于当前 UE 版本的预编译包，请稍候");
+	}
+	if (UpdateInstallStatus == ECGUpdateInstallStatus::Failed)
+	{
+		return LOCTEXT("DownloadUpdateTipRetry", "上次自动下载或校验失败；点击重试，若仍失败可重新检查更新后再试");
+	}
+	if (!CanAutoInstallUpdate())
+	{
+		if (!UpdateEngineVersion.IsEmpty() && !UpdateDownloadAssetName.IsEmpty())
+		{
+			return FText::Format(
+				LOCTEXT("DownloadUpdateTipFallbackWithEngine", "当前缺少自动更新器或校验信息，将用默认浏览器下载适用于 UE {0} 的预编译包：{1}"),
+				FText::FromString(UpdateEngineVersion),
+				FText::FromString(UpdateDownloadAssetName));
+		}
+		return LOCTEXT("DownloadUpdateTipFallback", "当前缺少自动更新器或校验信息，将用默认浏览器下载匹配当前 UE 版本的预编译包");
+	}
 	if (!UpdateEngineVersion.IsEmpty() && !UpdateDownloadAssetName.IsEmpty())
 	{
 		return FText::Format(
-			LOCTEXT("DownloadUpdateTipWithEngine", "用默认浏览器下载适用于 UE {0} 的预编译包：{1}"),
+			LOCTEXT("DownloadUpdateTipWithEngine", "自动下载并校验适用于 UE {0} 的预编译包：{1}；完成后可重启编辑器自动安装"),
 			FText::FromString(UpdateEngineVersion),
 			FText::FromString(UpdateDownloadAssetName));
 	}
-	return LOCTEXT("DownloadUpdateTip", "用默认浏览器下载匹配当前 UE 版本的预编译包");
+	return LOCTEXT("DownloadUpdateTip", "自动下载并校验匹配当前 UE 版本的预编译包，完成后可重启编辑器自动安装");
 }
 
 bool SCGMainWindow::IsUpdateCheckButtonEnabled() const
 {
-	return !UpdateChecker.IsValid() || !UpdateChecker->IsChecking();
+	return (!UpdateChecker.IsValid() || !UpdateChecker->IsChecking())
+		&& (!UpdateInstaller.IsValid() || !UpdateInstaller->IsBusy());
 }
 
 TSharedRef<SWidget> SCGMainWindow::MakeNavigationButton(const FText& Label, EPage Page)

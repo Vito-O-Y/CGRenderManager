@@ -48,6 +48,8 @@ Compress-Archive -Path $src -DestinationPath $dst -Force
 
 - 插件已用**目标引擎版本**编译过一次，存在
   `Binaries/Win64/UnrealEditor-CGRenderManager.dll`；
+- 自动更新器已构建，存在
+  `Binaries/Win64/CGRenderManagerUpdate.exe`（运行 `powershell -NoProfile -ExecutionPolicy Bypass -File "Tools\BuildUpdateHelper.ps1"`，需要 VS 2022 C++ 工具链；该 exe 与 DLL 一起进入预编译包）；
 - 目标平台与编译平台一致（当前为 Win64）。
 
 ### 3.2 一键脚本
@@ -64,7 +66,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File `
 2. 读取 `Binaries/Win64/UnrealEditor.modules` 的 `BuildId`（= 兼容 changelist）；
 3. 在 `C:\Program Files\Epic Games\UE_*` 中找 `CompatibleChangelist` 匹配的引擎；
 4. 读 `Engine/Build/Build.version`，拼出精确 `EngineVersion`；
-5. 复制源码 + `Binaries`（排除 `.pdb`）到临时目录（同时排除 `Binaries`/`Intermediate`/`Saved`/`Backup`）；
+5. 复制源码 + `Binaries`（排除 `.pdb`，因此 `CGRenderManagerUpdate.exe` 随 DLL 一起入包）到临时目录（同时排除 `Binaries`/`Intermediate`/`Saved`/`Backup`）；
 6. 写入 `"Installed": true` 和精确 `EngineVersion`；
 7. 压缩成 zip 并清理临时目录。
 
@@ -131,7 +133,7 @@ CompatibleWith = 主.次.0-兼容Changelist+分支名
 - 换引擎补丁版本（如 5.6.1 → 5.6.2）需要重新编译打包；
 - 打包脚本会排除 `.pdb`（体积大且仅调试用），需要调试符号时手动加回；
 - 分发前建议确认 `.uplugin` 里：
-- `VersionName`（当前 `2.5.3`）
+- `VersionName`（当前 `2.5.4`）
   - `CreatedBy`（当前 `Vito`）
   - `Icons.Icon128`（`Resources/Icon128.png`）
 - 启动日志自检：打开编辑器后在 Output Log 搜 `[CGRenderManager]`，应看到
@@ -191,5 +193,5 @@ CompatibleWith = 主.次.0-兼容Changelist+分支名
   2. 更新 `CGRenderManager.uplugin` 版本并使用 `-NoBump` 打包预编译包；另生成源码包 `CGRenderManager_Source_v<版本>.zip`（排除 `Binaries/`、`Intermediate/`、`Saved/`、`Backup/`、`.git/`、`.vs/` 和 `*.pdb`）。
   3. 更新文档与 CHANGELOG、提交后打 annotated tag `v<版本>`，推送 `main` 与 tag。
   4. 创建 GitHub Release `CGRenderManager v<版本> (UE 5.6.1)`，上传预编译包与源码包，Release 说明与 CHANGELOG 写清版本、SHA256 和适用引擎。
-     - 预编译附件必须命名为 `CGRenderManager_Precompiled_<UE展示版本>.zip`（如 `CGRenderManager_Precompiled_5.6.1.zip`）；同一 Release 可上传多个 UE 版本（如 5.5、5.6.1）。插件端用 `tag_name` 判断是否有更新；发现更新后读取当前引擎 `Engine/Build/Build.version` 的 Major/Minor/Patch，只在该 Release 的 `assets` 里匹配此命名（三段精确版本优先，二段按主/次兜底），不读取附件内部版本，也不能只放源码包或仅以发布页代替。
+     - 预编译附件必须命名为 `CGRenderManager_Precompiled_<UE展示版本>.zip`（如 `CGRenderManager_Precompiled_5.6.1.zip`）；同一 Release 可上传多个 UE 版本（如 5.5、5.6.1）。插件端用 `tag_name` 判断是否有更新；发现更新后读取当前引擎 `Engine/Build/Build.version` 的 Major/Minor/Patch，只在该 Release 的 `assets` 里匹配此命名（三段精确版本优先，二段按主/次兜底），不读取附件内部版本，也不能只放源码包或仅以发布页代替。自动下载安装要求 GitHub Release 附件提供 `size` 与 `sha256` digest，且包内有 `Binaries/Win64/CGRenderManagerUpdate.exe`；缺失时回退浏览器下载。
 - 仅做本地提交前，先 `git status` 确认工作区里的改动都是本次源码/文档/版本记录的改动。

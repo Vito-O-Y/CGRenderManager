@@ -35,6 +35,8 @@ public class CGRenderManager : ModuleRules
                 "MovieScene",
                 "UniversalObjectLocator",
                 "JsonUtilities",
+                "FileUtilities",
+                "MainFrame",
                 "MovieRenderPipelineEditor",
                 "MovieRenderPipelineRenderPasses",
                 "HairStrandsCore",

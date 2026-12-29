@@ -8,6 +8,7 @@
 #include "CGRenderSettingsData.h"
 #include "CGLightingData.h"
 #include "CGUpdateChecker.h"
+#include "CGUpdateInstaller.h"
 #include "Pipeline/CGJobBuilder.h"
 #include "Pipeline/CGPreflight.h"
 
@@ -172,11 +173,18 @@ private:
 	void BindJobCallbacks(UMoviePipelinePIEExecutor* Executor);
 	FReply OnCheckForUpdatesClicked();
 	FReply OnDownloadUpdateClicked();
+	void StartUpdateDownload();
+	void ConfirmAndRestartForUpdate();
+	void OnEditorShutdownPostPackagesSaved();
+	bool CanAutoInstallUpdate() const;
+	bool IsUpdateInstallReady() const;
 	FText GetUpdateButtonText() const;
+	FText GetUpdateDownloadButtonText() const;
 	FText GetUpdateStatusText() const;
 	EVisibility GetUpdateStatusVisibility() const;
 	FLinearColor GetUpdateStatusColor() const;
 	EVisibility GetDownloadUpdateVisibility() const;
+	bool IsUpdateDownloadButtonEnabled() const;
 	FText GetUpdateDownloadTooltip() const;
 	bool IsUpdateCheckButtonEnabled() const;
 
@@ -260,5 +268,18 @@ private:
 	FString UpdateEngineVersion;
 	FString UpdateDownloadAssetName;
 	FString UpdateDownloadUrl;
+	FString UpdateDownloadSha256;
+	int64 UpdateDownloadSize = 0;
 	FString UpdateErrorText;
+
+	TSharedPtr<FCGUpdateInstaller> UpdateInstaller;
+	ECGUpdateInstallStatus UpdateInstallStatus = ECGUpdateInstallStatus::Idle;
+	FString UpdateInstallMessage;
+	FString UpdateStageRootDir;
+	FString UpdateStageDir;
+	FString UpdateManifestPath;
+	FString UpdateBackupRoot;
+	FString UpdateRuntimeHelperPath;
+	bool bUpdateInstallArmed = false;
+	FDelegateHandle EditorShutdownHandle;
 };
