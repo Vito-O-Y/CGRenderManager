@@ -171,12 +171,13 @@ private:
 	FReply OnRetryFailedJobs();
 	void BindJobCallbacks(UMoviePipelinePIEExecutor* Executor);
 	FReply OnCheckForUpdatesClicked();
-	FReply OnOpenUpdateReleaseClicked();
+	FReply OnDownloadUpdateClicked();
 	FText GetUpdateButtonText() const;
 	FText GetUpdateStatusText() const;
 	EVisibility GetUpdateStatusVisibility() const;
 	FLinearColor GetUpdateStatusColor() const;
-	EVisibility GetOpenUpdateReleaseVisibility() const;
+	EVisibility GetDownloadUpdateVisibility() const;
+	FText GetUpdateDownloadTooltip() const;
 	bool IsUpdateCheckButtonEnabled() const;
 
 	TArray<FCGQueueJobRow> SubmitJobRows;
@@ -256,6 +257,8 @@ private:
 	TSharedPtr<FCGUpdateChecker> UpdateChecker;
 	ECGUpdateCheckStatus UpdateCheckStatus = ECGUpdateCheckStatus::Idle;
 	FString UpdateLatestVersion;
-	FString UpdateReleaseUrl;
+	FString UpdateEngineVersion;
+	FString UpdateDownloadAssetName;
+	FString UpdateDownloadUrl;
 	FString UpdateErrorText;
 };

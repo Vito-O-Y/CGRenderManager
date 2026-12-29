@@ -2,16 +2,21 @@
 
 #include "CGLog.h"
 #include "Dom/JsonObject.h"
+#include "Dom/JsonValue.h"
 #include "HttpModule.h"
 #include "Interfaces/IHttpRequest.h"
 #include "Interfaces/IHttpResponse.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
 namespace
 {
 	const TCHAR* const UpdateApiUrl = TEXT("https://api.github.com/repos/Vito-O-Y/CGRenderManager/releases/latest");
-	const TCHAR* const ReleaseUrlPrefix = TEXT("https://github.com/Vito-O-Y/CGRenderManager/releases/");
+	const TCHAR* const ReleaseDownloadUrlPrefix = TEXT("https://github.com/Vito-O-Y/CGRenderManager/releases/download/");
+	const TCHAR* const PrecompiledAssetPrefix = TEXT("CGRenderManager_Precompiled_");
+	const TCHAR* const ZipSuffix = TEXT(".zip");
 
 	FCGUpdateCheckResult MakeFailedResult(const FString& CurrentVersion, const FString& ErrorMessage)
 	{
@@ -20,6 +25,154 @@ namespace
 		Result.CurrentVersion = CurrentVersion;
 		Result.ErrorMessage = ErrorMessage;
 		return Result;
+	}
+
+	bool ParseUnsignedVersionPart(const FString& Part, int32& OutValue)
+	{
+		if (Part.IsEmpty())
+		{
+			return false;
+		}
+
+		int64 Value = 0;
+		for (const TCHAR Ch : Part)
+		{
+			if (Ch < TEXT('0') || Ch > TEXT('9'))
+			{
+				return false;
+			}
+			Value = Value * 10 + (Ch - TEXT('0'));
+			if (Value > TNumericLimits<int32>::Max())
+			{
+				return false;
+			}
+		}
+		OutValue = static_cast<int32>(Value);
+		return true;
+	}
+
+	bool ParseAssetEngineVersion(const FString& VersionToken, int32& OutMajor, int32& OutMinor, int32& OutPatch, bool& bOutHasPatch)
+	{
+		TArray<FString> Parts;
+		VersionToken.ParseIntoArray(Parts, TEXT("."), false);
+		if (Parts.Num() < 2 || Parts.Num() > 3)
+		{
+			return false;
+		}
+
+		bOutHasPatch = Parts.Num() == 3;
+		OutPatch = 0;
+		if (!ParseUnsignedVersionPart(Parts[0], OutMajor) || !ParseUnsignedVersionPart(Parts[1], OutMinor))
+		{
+			return false;
+		}
+		return !bOutHasPatch || ParseUnsignedVersionPart(Parts[2], OutPatch);
+	}
+
+	/** 当前引擎的展示版本号取自 Engine/Build/Build.version（例如 5.6.1），与预编译附件名的 UE 版本段对应。 */
+	bool GetCurrentEngineVersion(int32& OutMajor, int32& OutMinor, int32& OutPatch)
+	{
+		const FString BuildVersionPath = FPaths::Combine(FPaths::EngineDir(), TEXT("Build/Build.version"));
+		FString BuildVersionJson;
+		if (!FFileHelper::LoadFileToString(BuildVersionJson, *BuildVersionPath))
+		{
+			UE_LOG(LogCGRenderManager, Log, TEXT("[更新检查] 无法读取 UE 版本文件：%s"), *BuildVersionPath);
+			return false;
+		}
+
+		TSharedPtr<FJsonObject> RootObject;
+		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(BuildVersionJson);
+		if (!FJsonSerializer::Deserialize(Reader, RootObject) || !RootObject.IsValid())
+		{
+			UE_LOG(LogCGRenderManager, Log, TEXT("[更新检查] UE 版本文件不是有效的 JSON：%s"), *BuildVersionPath);
+			return false;
+		}
+
+		if (!RootObject->TryGetNumberField(TEXT("MajorVersion"), OutMajor)
+			|| !RootObject->TryGetNumberField(TEXT("MinorVersion"), OutMinor)
+			|| !RootObject->TryGetNumberField(TEXT("PatchVersion"), OutPatch)
+			|| OutMajor < 0 || OutMinor < 0 || OutPatch < 0)
+		{
+			UE_LOG(LogCGRenderManager, Log, TEXT("[更新检查] UE 版本文件缺少有效的版本字段：%s"), *BuildVersionPath);
+			return false;
+		}
+		return true;
+	}
+
+	/**
+	 * 只选择 CGRenderManager_Precompiled_<UE版本>.zip 形式的附件。
+	 * 三段版本（5.6.1）要求主/次/补丁完全一致；两段版本（5.5）匹配同主/次版本。
+	 */
+	bool TrySelectPrecompiledAsset(
+		const TSharedPtr<FJsonObject>& RootObject,
+		int32 EngineMajor,
+		int32 EngineMinor,
+		int32 EnginePatch,
+		FString& OutAssetName,
+		FString& OutDownloadUrl)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* Assets = nullptr;
+		if (!RootObject->TryGetArrayField(TEXT("assets"), Assets) || !Assets)
+		{
+			return false;
+		}
+
+		const int32 AssetPrefixLen = FCString::Strlen(PrecompiledAssetPrefix);
+		const int32 ZipSuffixLen = FCString::Strlen(ZipSuffix);
+		int32 BestRank = 0;
+		for (const TSharedPtr<FJsonValue>& AssetValue : *Assets)
+		{
+			const TSharedPtr<FJsonObject> Asset = AssetValue.IsValid() ? AssetValue->AsObject() : nullptr;
+			if (!Asset.IsValid())
+			{
+				continue;
+			}
+
+			FString AssetName;
+			FString DownloadUrl;
+			if (!Asset->TryGetStringField(TEXT("name"), AssetName)
+				|| !Asset->TryGetStringField(TEXT("browser_download_url"), DownloadUrl))
+			{
+				continue;
+			}
+			if (!AssetName.StartsWith(PrecompiledAssetPrefix, ESearchCase::CaseSensitive)
+				|| !AssetName.EndsWith(ZipSuffix, ESearchCase::CaseSensitive))
+			{
+				continue;
+			}
+
+			const int32 VersionTokenLen = AssetName.Len() - AssetPrefixLen - ZipSuffixLen;
+			if (VersionTokenLen <= 0)
+			{
+				continue;
+			}
+			int32 AssetMajor = 0;
+			int32 AssetMinor = 0;
+			int32 AssetPatch = 0;
+			bool bHasPatch = false;
+			if (!ParseAssetEngineVersion(AssetName.Mid(AssetPrefixLen, VersionTokenLen), AssetMajor, AssetMinor, AssetPatch, bHasPatch))
+			{
+				continue;
+			}
+			if (AssetMajor != EngineMajor || AssetMinor != EngineMinor || (bHasPatch && AssetPatch != EnginePatch))
+			{
+				continue;
+			}
+			if (!DownloadUrl.StartsWith(ReleaseDownloadUrlPrefix, ESearchCase::CaseSensitive))
+			{
+				UE_LOG(LogCGRenderManager, Log, TEXT("[更新检查] 预编译包下载地址不在允许范围内，已忽略：%s"), *DownloadUrl);
+				continue;
+			}
+
+			const int32 Rank = bHasPatch ? 2 : 1;
+			if (Rank > BestRank)
+			{
+				BestRank = Rank;
+				OutAssetName = AssetName;
+				OutDownloadUrl = DownloadUrl;
+			}
+		}
+		return BestRank > 0;
 	}
 }
 
@@ -99,7 +252,7 @@ void FCGUpdateChecker::Start(const FString& CurrentVersion, TFunction<void(const
 	if (!Request->ProcessRequest())
 	{
 		Request.Reset();
-		Complete(ECGUpdateCheckStatus::Failed, PendingCurrentVersion, FString(), FString(), TEXT("无法发起网络请求"));
+		Complete(MakeFailedResult(PendingCurrentVersion, TEXT("无法发起网络请求")));
 	}
 }
 
@@ -115,7 +268,7 @@ void FCGUpdateChecker::HandleResponse(int32 RequestSerial, bool bConnectedSucces
 	if (!bConnectedSuccessfully)
 	{
 		UE_LOG(LogCGRenderManager, Log, TEXT("[更新检查] 网络请求失败：%s"), *FailureReason);
-		Complete(ECGUpdateCheckStatus::Failed, PendingCurrentVersion, FString(), FString(), TEXT("无法连接 GitHub，请检查网络后重试"));
+		Complete(MakeFailedResult(PendingCurrentVersion, TEXT("无法连接 GitHub，请检查网络后重试")));
 		return;
 	}
 
@@ -124,15 +277,15 @@ void FCGUpdateChecker::HandleResponse(int32 RequestSerial, bool bConnectedSucces
 		UE_LOG(LogCGRenderManager, Log, TEXT("[更新检查] GitHub 返回 HTTP %d"), ResponseCode);
 		if (ResponseCode == 403 || ResponseCode == 429)
 		{
-			Complete(ECGUpdateCheckStatus::Failed, PendingCurrentVersion, FString(), FString(), TEXT("GitHub 接口请求受限，请稍后再试"));
+			Complete(MakeFailedResult(PendingCurrentVersion, TEXT("GitHub 接口请求受限，请稍后再试")));
 		}
 		else if (ResponseCode == 404)
 		{
-			Complete(ECGUpdateCheckStatus::Failed, PendingCurrentVersion, FString(), FString(), TEXT("未找到 Release 信息（仓库可能暂无正式发布）"));
+			Complete(MakeFailedResult(PendingCurrentVersion, TEXT("未找到 Release 信息（仓库可能暂无正式发布）")));
 		}
 		else
 		{
-			Complete(ECGUpdateCheckStatus::Failed, PendingCurrentVersion, FString(), FString(), FString::Printf(TEXT("GitHub 返回 HTTP %d"), ResponseCode));
+			Complete(MakeFailedResult(PendingCurrentVersion, FString::Printf(TEXT("GitHub 返回 HTTP %d"), ResponseCode)));
 		}
 		return;
 	}
@@ -142,7 +295,7 @@ void FCGUpdateChecker::HandleResponse(int32 RequestSerial, bool bConnectedSucces
 	if (!FJsonSerializer::Deserialize(Reader, RootObject) || !RootObject.IsValid())
 	{
 		UE_LOG(LogCGRenderManager, Log, TEXT("[更新检查] GitHub 返回内容不是有效的 JSON"));
-		Complete(ECGUpdateCheckStatus::Failed, PendingCurrentVersion, FString(), FString(), TEXT("GitHub 返回的数据无法解析"));
+		Complete(MakeFailedResult(PendingCurrentVersion, TEXT("GitHub 返回的数据无法解析")));
 		return;
 	}
 
@@ -150,7 +303,7 @@ void FCGUpdateChecker::HandleResponse(int32 RequestSerial, bool bConnectedSucces
 	if (!RootObject->TryGetStringField(TEXT("tag_name"), TagName) || TagName.IsEmpty())
 	{
 		UE_LOG(LogCGRenderManager, Log, TEXT("[更新检查] GitHub Release 缺少 tag_name"));
-		Complete(ECGUpdateCheckStatus::Failed, PendingCurrentVersion, FString(), FString(), TEXT("GitHub Release 缺少版本标签"));
+		Complete(MakeFailedResult(PendingCurrentVersion, TEXT("GitHub Release 缺少版本标签")));
 		return;
 	}
 
@@ -160,50 +313,85 @@ void FCGUpdateChecker::HandleResponse(int32 RequestSerial, bool bConnectedSucces
 	if (!ParseVersion(TagName, LatestMajor, LatestMinor, LatestPatch))
 	{
 		UE_LOG(LogCGRenderManager, Log, TEXT("[更新检查] 远端标签无法解析：%s"), *TagName);
-		Complete(ECGUpdateCheckStatus::Failed, PendingCurrentVersion, FString(), FString(), FString::Printf(TEXT("无法解析最新版本标签：%s"), *TagName));
+		Complete(MakeFailedResult(PendingCurrentVersion, FString::Printf(TEXT("无法解析最新版本标签：%s"), *TagName)));
 		return;
 	}
 
 	const FString LatestVersion = FString::Printf(TEXT("%d.%d.%d"), LatestMajor, LatestMinor, LatestPatch);
-	FString ReleaseUrl;
-	RootObject->TryGetStringField(TEXT("html_url"), ReleaseUrl);
-	if (!ReleaseUrl.StartsWith(ReleaseUrlPrefix))
-	{
-		UE_LOG(LogCGRenderManager, Log, TEXT("[更新检查] Release 地址不在允许范围内，已忽略：%s"), *ReleaseUrl);
-		ReleaseUrl.Empty();
-	}
 
 	bool bCompareValid = false;
 	const int32 CompareResult = CompareVersions(PendingCurrentVersion, LatestVersion, bCompareValid);
 	if (!bCompareValid)
 	{
-		Complete(ECGUpdateCheckStatus::Failed, PendingCurrentVersion, LatestVersion, FString(), TEXT("版本比较失败"));
+		Complete(MakeFailedResult(PendingCurrentVersion, TEXT("版本比较失败")));
 		return;
 	}
 
-	const ECGUpdateCheckStatus Status = CompareResult == 0
-		? ECGUpdateCheckStatus::UpToDate
-		: (CompareResult > 0 ? ECGUpdateCheckStatus::Ahead : ECGUpdateCheckStatus::UpdateAvailable);
+	FCGUpdateCheckResult Result;
+	Result.CurrentVersion = PendingCurrentVersion;
+	Result.LatestVersion = LatestVersion;
+	if (CompareResult == 0)
+	{
+		Result.Status = ECGUpdateCheckStatus::UpToDate;
+	}
+	else if (CompareResult > 0)
+	{
+		Result.Status = ECGUpdateCheckStatus::Ahead;
+	}
+	else
+	{
+		Result.Status = ECGUpdateCheckStatus::UpdateAvailable;
 
-	UE_LOG(LogCGRenderManager, Log, TEXT("[更新检查] 完成：当前 %s，远端 %s，Release %s"),
-		*PendingCurrentVersion, *LatestVersion, ReleaseUrl.IsEmpty() ? TEXT("无") : *ReleaseUrl);
-	Complete(Status, PendingCurrentVersion, LatestVersion, ReleaseUrl, FString());
+		// 版本比较仍使用 Git 标签；只有确实存在更新时才选择与当前 UE 版本匹配的预编译包。
+		int32 EngineMajor = 0;
+		int32 EngineMinor = 0;
+		int32 EnginePatch = 0;
+		if (!GetCurrentEngineVersion(EngineMajor, EngineMinor, EnginePatch))
+		{
+			Result.ErrorMessage = TEXT("无法识别当前 UE 版本，无法选择预编译包");
+		}
+		else
+		{
+			Result.EngineVersion = FString::Printf(TEXT("%d.%d.%d"), EngineMajor, EngineMinor, EnginePatch);
+			if (!TrySelectPrecompiledAsset(RootObject, EngineMajor, EngineMinor, EnginePatch, Result.DownloadAssetName, Result.DownloadUrl))
+			{
+				Result.ErrorMessage = FString::Printf(TEXT("未找到适用于 UE %s 的预编译包"), *Result.EngineVersion);
+			}
+		}
+	}
+
+	if (Result.Status == ECGUpdateCheckStatus::UpdateAvailable && Result.DownloadUrl.IsEmpty())
+	{
+		UE_LOG(LogCGRenderManager, Log, TEXT("[更新检查] 完成：当前 %s，远端 %s，UE %s，无可用预编译包：%s"),
+			*PendingCurrentVersion,
+			*LatestVersion,
+			Result.EngineVersion.IsEmpty() ? TEXT("未知") : *Result.EngineVersion,
+			*Result.ErrorMessage);
+	}
+	else if (!Result.DownloadUrl.IsEmpty())
+	{
+		UE_LOG(LogCGRenderManager, Log, TEXT("[更新检查] 完成：当前 %s，远端 %s，UE %s，预编译包 %s，下载地址 %s"),
+			*PendingCurrentVersion,
+			*LatestVersion,
+			*Result.EngineVersion,
+			*Result.DownloadAssetName,
+			*Result.DownloadUrl);
+	}
+	else
+	{
+		UE_LOG(LogCGRenderManager, Log, TEXT("[更新检查] 完成：当前 %s，远端 %s，状态 %d"),
+			*PendingCurrentVersion, *LatestVersion, static_cast<int32>(Result.Status));
+	}
+	Complete(Result);
 }
 
-void FCGUpdateChecker::Complete(ECGUpdateCheckStatus Status, const FString& CurrentVersion, const FString& LatestVersion, const FString& ReleaseUrl, const FString& ErrorMessage)
+void FCGUpdateChecker::Complete(const FCGUpdateCheckResult& Result)
 {
 	// 调用者可能在本回调中立即发起下一次检查，先把状态和回调挪出来再通知外部。
 	TFunction<void(const FCGUpdateCheckResult&)> Callback = MoveTemp(Completion);
 	Completion = nullptr;
 	bChecking = false;
 	Request.Reset();
-
-	FCGUpdateCheckResult Result;
-	Result.Status = Status;
-	Result.CurrentVersion = CurrentVersion;
-	Result.LatestVersion = LatestVersion;
-	Result.ReleaseUrl = ReleaseUrl;
-	Result.ErrorMessage = ErrorMessage;
 
 	if (Callback)
 	{

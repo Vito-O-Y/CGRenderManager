@@ -255,7 +255,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeSidebar()
 					})
 				]
 
-				// 联网检查更新：手动触发，只查询 GitHub 最新 Release 并比较版本，不自动下载或安装。
+				// 联网检查更新：手动触发；比较 GitHub 最新 Release 标签，存在更新时选择匹配当前 UE 版本的预编译包，不自动安装。
 				+ SVerticalBox::Slot()
 				.AutoHeight()
 				.Padding(4.0f, 8.0f, 4.0f, 0.0f)
@@ -272,7 +272,7 @@ TSharedRef<SWidget> SCGMainWindow::MakeSidebar()
 					{
 						return IsUpdateCheckButtonEnabled();
 					})
-					.ToolTipText(LOCTEXT("SidebarCheckUpdateTip", "联网读取 GitHub 最新 Release，并与当前插件版本比较"))
+					.ToolTipText(LOCTEXT("SidebarCheckUpdateTip", "联网读取 GitHub 最新 Release 标签，与当前插件版本比较；有更新时匹配当前 UE 版本的 Precompiled 预编译包"))
 					.OnClicked(this, &SCGMainWindow::OnCheckForUpdatesClicked)
 				]
 				+ SVerticalBox::Slot()
@@ -304,12 +304,16 @@ TSharedRef<SWidget> SCGMainWindow::MakeSidebar()
 					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
 					.TextStyle(&FCGUIStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("CG.ButtonText"))))
 					.HAlign(HAlign_Center)
-					.Text(LOCTEXT("OpenUpdateRelease", "查看发布页"))
+					.Text(LOCTEXT("DownloadPrecompiledUpdate", "下载预编译包"))
 					.Visibility_Lambda([this]()
 					{
-						return GetOpenUpdateReleaseVisibility();
+						return GetDownloadUpdateVisibility();
 					})
-					.OnClicked(this, &SCGMainWindow::OnOpenUpdateReleaseClicked)
+					.ToolTipText_Lambda([this]()
+					{
+						return GetUpdateDownloadTooltip();
+					})
+					.OnClicked(this, &SCGMainWindow::OnDownloadUpdateClicked)
 				]
 
 				+ SVerticalBox::Slot()
@@ -490,26 +494,30 @@ FReply SCGMainWindow::OnCheckForUpdatesClicked()
 
 	UpdateCheckStatus = ECGUpdateCheckStatus::Checking;
 	UpdateLatestVersion.Reset();
-	UpdateReleaseUrl.Reset();
+	UpdateEngineVersion.Reset();
+	UpdateDownloadAssetName.Reset();
+	UpdateDownloadUrl.Reset();
 	UpdateErrorText.Reset();
 
 	UpdateChecker->Start(GetPluginVersionString(), [this](const FCGUpdateCheckResult& Result)
 	{
 		UpdateCheckStatus = Result.Status;
 		UpdateLatestVersion = Result.LatestVersion;
-		UpdateReleaseUrl = Result.ReleaseUrl;
+		UpdateEngineVersion = Result.EngineVersion;
+		UpdateDownloadAssetName = Result.DownloadAssetName;
+		UpdateDownloadUrl = Result.DownloadUrl;
 		UpdateErrorText = Result.ErrorMessage;
 	});
 
 	return FReply::Handled();
 }
 
-FReply SCGMainWindow::OnOpenUpdateReleaseClicked()
+FReply SCGMainWindow::OnDownloadUpdateClicked()
 {
-	if (!UpdateReleaseUrl.IsEmpty()
-		&& UpdateReleaseUrl.StartsWith(TEXT("https://github.com/Vito-O-Y/CGRenderManager/releases/")))
+	if (!UpdateDownloadUrl.IsEmpty()
+		&& UpdateDownloadUrl.StartsWith(TEXT("https://github.com/Vito-O-Y/CGRenderManager/releases/download/")))
 	{
-		FPlatformProcess::LaunchURL(*UpdateReleaseUrl, nullptr, nullptr);
+		FPlatformProcess::LaunchURL(*UpdateDownloadUrl, nullptr, nullptr);
 	}
 	return FReply::Handled();
 }
@@ -531,6 +539,10 @@ FText SCGMainWindow::GetUpdateStatusText() const
 	case ECGUpdateCheckStatus::Ahead:
 		return FText::Format(LOCTEXT("UpdateStatusUpToDate", "已是最新版本（v{0}）"), FText::FromString(GetPluginVersionString()));
 	case ECGUpdateCheckStatus::UpdateAvailable:
+		if (!UpdateErrorText.IsEmpty())
+		{
+			return FText::Format(LOCTEXT("UpdateStatusAvailableNoPackage", "发现新版本 v{0}：{1}"), FText::FromString(UpdateLatestVersion), FText::FromString(UpdateErrorText));
+		}
 		return FText::Format(LOCTEXT("UpdateStatusAvailable", "发现新版本 v{0}"), FText::FromString(UpdateLatestVersion));
 	case ECGUpdateCheckStatus::Failed:
 		return FText::Format(LOCTEXT("UpdateStatusFailed", "检查失败：{0}"), FText::FromString(UpdateErrorText));
@@ -564,11 +576,23 @@ FLinearColor SCGMainWindow::GetUpdateStatusColor() const
 	}
 }
 
-EVisibility SCGMainWindow::GetOpenUpdateReleaseVisibility() const
+EVisibility SCGMainWindow::GetDownloadUpdateVisibility() const
 {
-	return UpdateCheckStatus == ECGUpdateCheckStatus::UpdateAvailable && !UpdateReleaseUrl.IsEmpty()
+	return UpdateCheckStatus == ECGUpdateCheckStatus::UpdateAvailable && !UpdateDownloadUrl.IsEmpty()
 		? EVisibility::Visible
 		: EVisibility::Collapsed;
+}
+
+FText SCGMainWindow::GetUpdateDownloadTooltip() const
+{
+	if (!UpdateEngineVersion.IsEmpty() && !UpdateDownloadAssetName.IsEmpty())
+	{
+		return FText::Format(
+			LOCTEXT("DownloadUpdateTipWithEngine", "用默认浏览器下载适用于 UE {0} 的预编译包：{1}"),
+			FText::FromString(UpdateEngineVersion),
+			FText::FromString(UpdateDownloadAssetName));
+	}
+	return LOCTEXT("DownloadUpdateTip", "用默认浏览器下载匹配当前 UE 版本的预编译包");
 }
 
 bool SCGMainWindow::IsUpdateCheckButtonEnabled() const

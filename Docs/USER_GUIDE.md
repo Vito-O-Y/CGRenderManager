@@ -1,6 +1,6 @@
 # CG Render Manager 使用手册
 
-> 适用版本：**2.5.2**（Dark Studio UI 2.2）
+> 适用版本：**2.5.3**（Dark Studio UI 2.2）
 > 插件版本号唯一来源是 `CGRenderManager.uplugin` 的 `VersionName`，面板自动读取；打包脚本每次打包会把它 +1。
 
 [返回 README](../README.md) · [文档索引](README.md) · [修改记录](CHANGELOG/README.md)
@@ -28,8 +28,8 @@
 - 左侧导航底色 `#151515`，宽度 236；导航按钮宽度 200、字号 12、文字居中；标题字号 18。
 - 五个页面：**镜头管理 / 渲染参数 / 灯光改名 / 灯光拆解 / 提交渲染**。
 - 左侧导航栏底部是全局的 **重新加载** 按钮（统一重读磁盘数据，无需各页单独重载）。保存是自动的，改动即写盘。
-- 侧边栏的「重新加载」下方是 **检查更新** 按钮（2.5.1 起）：手动查询 GitHub 仓库最新正式 Release，只比较 主.次.补丁 版本号（忽略 v 前缀与 -/+ 后缀），不会自动检查、下载或安装；检查中按钮显示「检查中…」并禁用。
-- 检查结果在按钮下方显示：已是最新版本（v…）（绿色；本地版本等于或高于最新 Release 时显示当前本地版本号）/ 发现新版本 v…（琥珀色；校验到本仓库 Release 链接后出现「查看发布页」，点击用默认浏览器打开）/ 检查失败：原因（红色）。请求使用 `HTTP` 模块、超时 15 秒，结果同时写入 Output Log（关键字 `[更新检查]`）。
+- 侧边栏的「重新加载」下方是 **检查更新** 按钮（2.5.1 起；2.5.3 起按 UE 版本匹配预编译包）：手动查询 GitHub 仓库最新正式 Release，使用 Release 的 `tag_name` 与本地插件 `VersionName` 比较 主.次.补丁 版本号（忽略 v 前缀与 -/+ 后缀），不会自动检查、下载或安装；检查中按钮显示「检查中…」并禁用。
+- 检查结果在按钮下方显示：已是最新版本（v…）（绿色；本地版本等于或高于最新 Release 时显示当前本地版本号）/ 发现新版本 v…（琥珀色；读取当前引擎 `Engine/Build/Build.version` 的 Major/Minor/Patch 得到 UE 版本，从 Release 的 `assets` 中只匹配 `CGRenderManager_Precompiled_<UE版本>.zip`；三段版本（如 5.6.1）要求主/次/补丁全等，二段版本（如 5.5）按主/次兜底且优先精确三段匹配。匹配成功才出现「下载预编译包」，点击用默认浏览器打开经前缀校验的 `releases/download/` 下载地址；没有匹配包时显示“发现新版本 v…：未找到适用于 UE … 的预编译包”，不显示下载按钮，也不会回退到源码包或发布页）/ 检查失败：原因（红色）。请求使用 `HTTP` 模块、超时 15 秒，结果（包括识别到的 UE 版本、选中的预编译包或缺失原因）同时写入 Output Log（关键字 `[更新检查]`）。
 - 侧边栏最底部是透明底的三行信息区（不再套卡片底色），**三行统一水平居中**（`ETextJustify::Center`），自上而下为：`Vito_O`、`基于：UnrealEngine 5.6.1`（以上两行 `CG.Font.Small`，TextMuted）、`CG RENDER MANAGER · V<版本号>`（`CG.Font.Small`，TextSecondary）；行距均为 3px。
 - 界面样式集中在插件局部样式表 `CGUIStyle`（`CGRenderManager.UI` StyleSet）中，不修改 UE 全局编辑器样式；设计规范见 [CHANGELOG/2.2.0.md](CHANGELOG/2.2.0.md) 附录「Dark Studio UI 2.2 设计系统」。
 

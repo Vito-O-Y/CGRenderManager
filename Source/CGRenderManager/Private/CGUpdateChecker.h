@@ -22,7 +22,9 @@ struct FCGUpdateCheckResult
 	ECGUpdateCheckStatus Status = ECGUpdateCheckStatus::Failed;
 	FString CurrentVersion;
 	FString LatestVersion;
-	FString ReleaseUrl;
+	FString EngineVersion;
+	FString DownloadAssetName;
+	FString DownloadUrl;
 	FString ErrorMessage;
 };
 
@@ -53,7 +55,7 @@ public:
 
 private:
 	void HandleResponse(int32 RequestSerial, bool bConnectedSuccessfully, int32 ResponseCode, const FString& ResponseContent, const FString& FailureReason);
-	void Complete(ECGUpdateCheckStatus Status, const FString& CurrentVersion, const FString& LatestVersion, const FString& ReleaseUrl, const FString& ErrorMessage);
+	void Complete(const FCGUpdateCheckResult& Result);
 
 	TSharedPtr<IHttpRequest, ESPMode::ThreadSafe> Request;
 	TFunction<void(const FCGUpdateCheckResult&)> Completion;

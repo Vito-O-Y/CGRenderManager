@@ -131,7 +131,7 @@ CompatibleWith = 主.次.0-兼容Changelist+分支名
 - 换引擎补丁版本（如 5.6.1 → 5.6.2）需要重新编译打包；
 - 打包脚本会排除 `.pdb`（体积大且仅调试用），需要调试符号时手动加回；
 - 分发前建议确认 `.uplugin` 里：
-- `VersionName`（当前 `2.5.2`）
+- `VersionName`（当前 `2.5.3`）
   - `CreatedBy`（当前 `Vito`）
   - `Icons.Icon128`（`Resources/Icon128.png`）
 - 启动日志自检：打开编辑器后在 Output Log 搜 `[CGRenderManager]`，应看到
@@ -191,4 +191,5 @@ CompatibleWith = 主.次.0-兼容Changelist+分支名
   2. 更新 `CGRenderManager.uplugin` 版本并使用 `-NoBump` 打包预编译包；另生成源码包 `CGRenderManager_Source_v<版本>.zip`（排除 `Binaries/`、`Intermediate/`、`Saved/`、`Backup/`、`.git/`、`.vs/` 和 `*.pdb`）。
   3. 更新文档与 CHANGELOG、提交后打 annotated tag `v<版本>`，推送 `main` 与 tag。
   4. 创建 GitHub Release `CGRenderManager v<版本> (UE 5.6.1)`，上传预编译包与源码包，Release 说明与 CHANGELOG 写清版本、SHA256 和适用引擎。
+     - 预编译附件必须命名为 `CGRenderManager_Precompiled_<UE展示版本>.zip`（如 `CGRenderManager_Precompiled_5.6.1.zip`）；同一 Release 可上传多个 UE 版本（如 5.5、5.6.1）。插件端用 `tag_name` 判断是否有更新；发现更新后读取当前引擎 `Engine/Build/Build.version` 的 Major/Minor/Patch，只在该 Release 的 `assets` 里匹配此命名（三段精确版本优先，二段按主/次兜底），不读取附件内部版本，也不能只放源码包或仅以发布页代替。
 - 仅做本地提交前，先 `git status` 确认工作区里的改动都是本次源码/文档/版本记录的改动。
