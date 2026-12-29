@@ -8,7 +8,6 @@
 #include "Framework/Application/SlateApplication.h"
 #include "Interfaces/IPluginManager.h"
 #include "Interfaces/IMainFrameModule.h"
-#include "Misc/MessageDialog.h"
 #include "Modules/ModuleManager.h"
 #include "Widgets/Images/SImage.h"
 
@@ -536,7 +535,7 @@ FReply SCGMainWindow::OnDownloadUpdateClicked()
 {
 	if (UpdateInstallStatus == ECGUpdateInstallStatus::Ready)
 	{
-		ConfirmAndRestartForUpdate();
+		RestartForUpdate();
 		return FReply::Handled();
 	}
 
@@ -632,22 +631,12 @@ void SCGMainWindow::StartUpdateDownload()
 	});
 }
 
-void SCGMainWindow::ConfirmAndRestartForUpdate()
+void SCGMainWindow::RestartForUpdate()
 {
 	if (UpdateInstallStatus != ECGUpdateInstallStatus::Ready
 		|| UpdateManifestPath.IsEmpty()
 		|| UpdateRuntimeHelperPath.IsEmpty()
 		|| UpdateStageDir.IsEmpty())
-	{
-		return;
-	}
-
-	const FText Title = LOCTEXT("ConfirmInstallUpdateTitle", "安装预编译更新");
-	const FText Message = FText::Format(
-		LOCTEXT("ConfirmInstallUpdateMessage", "预编译更新包 v{0} 已下载并通过校验。\n\n继续会关闭编辑器并用预编译版本替换当前插件目录；旧插件会备份到 Saved/CGRenderManager/Update/Backups，更新完成后自动重启编辑器。\n\n请先保存当前工程。是否继续？"),
-		FText::FromString(UpdateLatestVersion));
-	const EAppReturnType::Type Answer = FMessageDialog::Open(EAppMsgType::YesNo, EAppReturnType::No, Message, Title);
-	if (Answer != EAppReturnType::Yes)
 	{
 		return;
 	}
@@ -664,6 +653,7 @@ void SCGMainWindow::ConfirmAndRestartForUpdate()
 
 	bUpdateInstallArmed = true;
 	UpdateInstallMessage.Reset();
+	// 直接走 UE 的关闭流程，让未保存的资产和工程由编辑器自身提示保存。
 	FModuleManager::LoadModuleChecked<IMainFrameModule>(TEXT("MainFrame")).RequestCloseEditor();
 	if (bUpdateInstallArmed)
 	{

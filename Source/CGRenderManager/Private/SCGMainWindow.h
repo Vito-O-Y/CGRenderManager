@@ -175,7 +175,8 @@ private:
 	FReply OnDownloadUpdateClicked();
 	FReply OnUpdateActionClicked();
 	void StartUpdateDownload();
-	void ConfirmAndRestartForUpdate();
+	/** 走 UE 的正常关闭流程；未保存的资产和工程由编辑器保存提示接管。 */
+	void RestartForUpdate();
 	void OnEditorShutdownPostPackagesSaved();
 	bool CanAutoInstallUpdate() const;
 	bool IsUpdateInstallReady() const;
