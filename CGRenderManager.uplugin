@@ -1,8 +1,8 @@
-{
+﻿{
 	"FileVersion": 3,
-	"Version": 255,
-	"VersionName": "2.5.0",
-	"FriendlyName": "CG Render Manager 2.5.0",
+	"Version": 256,
+	"VersionName": "2.5.1",
+	"FriendlyName": "CG Render Manager 2.5.1",
 	"Description": "CG影视渲染分层管理工具",
 	"Icons": {
 		"Icon128": "Resources/Icon128.png"

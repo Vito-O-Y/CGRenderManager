@@ -19,6 +19,12 @@ SCGMainWindow::SCGMainWindow()
 
 SCGMainWindow::~SCGMainWindow()
 {
+	if (UpdateChecker.IsValid())
+	{
+		UpdateChecker->Cancel();
+		UpdateChecker.Reset();
+	}
+
 	if (SubmitTickerHandle.IsValid())
 	{
 		FTSTicker::RemoveTicker(SubmitTickerHandle);
@@ -249,6 +255,63 @@ TSharedRef<SWidget> SCGMainWindow::MakeSidebar()
 					})
 				]
 
+				// 联网检查更新：手动触发，只查询 GitHub 最新 Release 并比较版本，不自动下载或安装。
+				+ SVerticalBox::Slot()
+				.AutoHeight()
+				.Padding(4.0f, 8.0f, 4.0f, 0.0f)
+				[
+					SNew(SButton)
+					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
+					.TextStyle(&FCGUIStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("CG.ButtonText"))))
+					.HAlign(HAlign_Center)
+					.Text_Lambda([this]()
+					{
+						return GetUpdateButtonText();
+					})
+					.IsEnabled_Lambda([this]()
+					{
+						return IsUpdateCheckButtonEnabled();
+					})
+					.ToolTipText(LOCTEXT("SidebarCheckUpdateTip", "联网读取 GitHub 最新 Release，并与当前插件版本比较"))
+					.OnClicked(this, &SCGMainWindow::OnCheckForUpdatesClicked)
+				]
+				+ SVerticalBox::Slot()
+				.AutoHeight()
+				.Padding(4.0f, 6.0f, 4.0f, 0.0f)
+				[
+					SNew(STextBlock)
+					.Text_Lambda([this]()
+					{
+						return GetUpdateStatusText();
+					})
+					.Visibility_Lambda([this]()
+					{
+						return GetUpdateStatusVisibility();
+					})
+					.ColorAndOpacity_Lambda([this]()
+					{
+						return GetUpdateStatusColor();
+					})
+					.Font(FCGUIStyle::Get().GetFontStyle("CG.Font.Small"))
+					.Justification(ETextJustify::Center)
+					.AutoWrapText(true)
+				]
+				+ SVerticalBox::Slot()
+				.AutoHeight()
+				.Padding(4.0f, 6.0f, 4.0f, 0.0f)
+				[
+					SNew(SButton)
+					.ButtonStyle(&FCGUIStyle::Get().GetWidgetStyle<FButtonStyle>(FName(TEXT("CG.Button.Secondary"))))
+					.TextStyle(&FCGUIStyle::Get().GetWidgetStyle<FTextBlockStyle>(FName(TEXT("CG.ButtonText"))))
+					.HAlign(HAlign_Center)
+					.Text(LOCTEXT("OpenUpdateRelease", "查看发布页"))
+					.Visibility_Lambda([this]()
+					{
+						return GetOpenUpdateReleaseVisibility();
+					})
+					.OnClicked(this, &SCGMainWindow::OnOpenUpdateReleaseClicked)
+				]
+
 				+ SVerticalBox::Slot()
 				.AutoHeight()
 				.Padding(7.0f, 12.0f, 7.0f, 3.0f)
@@ -411,6 +474,107 @@ void SCGMainWindow::SetActivePage(EPage NewPage)
 	{
 		RebuildSubmitList();
 	}
+}
+
+FReply SCGMainWindow::OnCheckForUpdatesClicked()
+{
+	if (UpdateChecker.IsValid() && UpdateChecker->IsChecking())
+	{
+		return FReply::Handled();
+	}
+
+	if (!UpdateChecker.IsValid())
+	{
+		UpdateChecker = MakeShared<FCGUpdateChecker>();
+	}
+
+	UpdateCheckStatus = ECGUpdateCheckStatus::Checking;
+	UpdateLatestVersion.Reset();
+	UpdateReleaseUrl.Reset();
+	UpdateErrorText.Reset();
+
+	UpdateChecker->Start(GetPluginVersionString(), [this](const FCGUpdateCheckResult& Result)
+	{
+		UpdateCheckStatus = Result.Status;
+		UpdateLatestVersion = Result.LatestVersion;
+		UpdateReleaseUrl = Result.ReleaseUrl;
+		UpdateErrorText = Result.ErrorMessage;
+	});
+
+	return FReply::Handled();
+}
+
+FReply SCGMainWindow::OnOpenUpdateReleaseClicked()
+{
+	if (!UpdateReleaseUrl.IsEmpty()
+		&& UpdateReleaseUrl.StartsWith(TEXT("https://github.com/Vito-O-Y/CGRenderManager/releases/")))
+	{
+		FPlatformProcess::LaunchURL(*UpdateReleaseUrl, nullptr, nullptr);
+	}
+	return FReply::Handled();
+}
+
+FText SCGMainWindow::GetUpdateButtonText() const
+{
+	return UpdateCheckStatus == ECGUpdateCheckStatus::Checking
+		? LOCTEXT("SidebarCheckingUpdate", "检查中…")
+		: LOCTEXT("SidebarCheckUpdate", "检查更新");
+}
+
+FText SCGMainWindow::GetUpdateStatusText() const
+{
+	switch (UpdateCheckStatus)
+	{
+	case ECGUpdateCheckStatus::Checking:
+		return LOCTEXT("UpdateStatusChecking", "正在检查更新…");
+	case ECGUpdateCheckStatus::UpToDate:
+		return FText::Format(LOCTEXT("UpdateStatusUpToDate", "已是最新版本（v{0}）"), FText::FromString(UpdateLatestVersion));
+	case ECGUpdateCheckStatus::UpdateAvailable:
+		return FText::Format(LOCTEXT("UpdateStatusAvailable", "发现新版本 v{0}"), FText::FromString(UpdateLatestVersion));
+	case ECGUpdateCheckStatus::Ahead:
+		return FText::Format(LOCTEXT("UpdateStatusAhead", "当前版本高于最新 Release（v{0}）"), FText::FromString(UpdateLatestVersion));
+	case ECGUpdateCheckStatus::Failed:
+		return FText::Format(LOCTEXT("UpdateStatusFailed", "检查失败：{0}"), FText::FromString(UpdateErrorText));
+	case ECGUpdateCheckStatus::Idle:
+	default:
+		return FText::GetEmpty();
+	}
+}
+
+EVisibility SCGMainWindow::GetUpdateStatusVisibility() const
+{
+	return UpdateCheckStatus == ECGUpdateCheckStatus::Idle ? EVisibility::Collapsed : EVisibility::Visible;
+}
+
+FLinearColor SCGMainWindow::GetUpdateStatusColor() const
+{
+	switch (UpdateCheckStatus)
+	{
+	case ECGUpdateCheckStatus::UpToDate:
+		return FCGUIStyle::ColorSuccessText();
+	case ECGUpdateCheckStatus::UpdateAvailable:
+		return FCGUIStyle::ColorPreflightWarningTitle();
+	case ECGUpdateCheckStatus::Failed:
+		return FCGUIStyle::ColorDangerText();
+	case ECGUpdateCheckStatus::Checking:
+	case ECGUpdateCheckStatus::Ahead:
+		return FCGUIStyle::ColorInfoText();
+	case ECGUpdateCheckStatus::Idle:
+	default:
+		return FCGUIStyle::ColorTextMuted();
+	}
+}
+
+EVisibility SCGMainWindow::GetOpenUpdateReleaseVisibility() const
+{
+	return UpdateCheckStatus == ECGUpdateCheckStatus::UpdateAvailable && !UpdateReleaseUrl.IsEmpty()
+		? EVisibility::Visible
+		: EVisibility::Collapsed;
+}
+
+bool SCGMainWindow::IsUpdateCheckButtonEnabled() const
+{
+	return !UpdateChecker.IsValid() || !UpdateChecker->IsChecking();
 }
 
 TSharedRef<SWidget> SCGMainWindow::MakeNavigationButton(const FText& Label, EPage Page)

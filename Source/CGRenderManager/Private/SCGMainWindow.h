@@ -7,6 +7,7 @@
 #include "CGShotData.h"
 #include "CGRenderSettingsData.h"
 #include "CGLightingData.h"
+#include "CGUpdateChecker.h"
 #include "Pipeline/CGJobBuilder.h"
 #include "Pipeline/CGPreflight.h"
 
@@ -169,6 +170,14 @@ private:
 	bool IsRenderInProgress() const;
 	FReply OnRetryFailedJobs();
 	void BindJobCallbacks(UMoviePipelinePIEExecutor* Executor);
+	FReply OnCheckForUpdatesClicked();
+	FReply OnOpenUpdateReleaseClicked();
+	FText GetUpdateButtonText() const;
+	FText GetUpdateStatusText() const;
+	EVisibility GetUpdateStatusVisibility() const;
+	FLinearColor GetUpdateStatusColor() const;
+	EVisibility GetOpenUpdateReleaseVisibility() const;
+	bool IsUpdateCheckButtonEnabled() const;
 
 	TArray<FCGQueueJobRow> SubmitJobRows;
 	FReply OnOpenMovieRenderQueue();
@@ -243,4 +252,10 @@ private:
 	FTSTicker::FDelegateHandle SubmitTickerHandle;
 	FDelegateHandle SubmitKeyDownHandle;
 	void RefreshSubmitStatuses();
+
+	TSharedPtr<FCGUpdateChecker> UpdateChecker;
+	ECGUpdateCheckStatus UpdateCheckStatus = ECGUpdateCheckStatus::Idle;
+	FString UpdateLatestVersion;
+	FString UpdateReleaseUrl;
+	FString UpdateErrorText;
 };

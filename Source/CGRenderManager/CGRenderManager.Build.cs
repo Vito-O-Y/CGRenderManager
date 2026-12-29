@@ -27,6 +27,7 @@ public class CGRenderManager : ModuleRules
                 "ToolMenus",
                 "Projects",
                 "Json",
+                "HTTP",
                 "InputCore",
                 "PropertyEditor",
                 "AssetRegistry",
