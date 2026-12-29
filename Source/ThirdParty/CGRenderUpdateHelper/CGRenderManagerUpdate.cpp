@@ -28,8 +28,7 @@ namespace
 		std::wstring ExpectedDllSha256;
 		std::wstring StageVersion;
 		std::wstring EditorExe;
-		std::wstring EditorArgs;
-		std::wstring EditorWorkingDir;
+		std::wstring EditorProject;
 		DWORD WaitTimeoutSeconds = 1800;
 		bool bRestart = false;
 	};
@@ -170,6 +169,120 @@ namespace
 	{
 		const DWORD Attributes = GetFileAttributesW(Path.c_str());
 		return Attributes != INVALID_FILE_ATTRIBUTES && (Attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+	}
+
+	bool IsUProjectFile(const std::wstring& Path)
+	{
+		if (Path.empty() || !FileExists(Path))
+		{
+			return false;
+		}
+		const size_t Dot = Path.find_last_of(L'.');
+		return Dot != std::wstring::npos && _wcsicmp(Path.c_str() + Dot, L".uproject") == 0;
+	}
+
+	bool FindProjectFileInDirectory(const std::wstring& Directory, std::wstring& OutProject)
+	{
+		OutProject.clear();
+		if (Directory.empty())
+		{
+			return false;
+		}
+		WIN32_FIND_DATAW Data{};
+		const std::wstring Pattern = JoinPath(Directory, L"*.uproject");
+		HANDLE Find = FindFirstFileW(Pattern.c_str(), &Data);
+		if (Find == INVALID_HANDLE_VALUE)
+		{
+			return false;
+		}
+		std::vector<std::wstring> Candidates;
+		do
+		{
+			if ((Data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
+			{
+				Candidates.push_back(JoinPath(Directory, Data.cFileName));
+			}
+		} while (FindNextFileW(Find, &Data));
+		FindClose(Find);
+		if (Candidates.empty())
+		{
+			return false;
+		}
+		if (Candidates.size() == 1)
+		{
+			OutProject = Candidates[0];
+			return true;
+		}
+
+		// 同一目录存在多个 .uproject 时，只接受与目录同名的那一个，避免启动错误工程。
+		std::wstring FolderName = Directory;
+		const size_t LastSlash = FolderName.find_last_of(L"\\/");
+		if (LastSlash != std::wstring::npos)
+		{
+			FolderName = FolderName.substr(LastSlash + 1);
+		}
+		for (const std::wstring& Candidate : Candidates)
+		{
+			std::wstring BaseName = Candidate;
+			const size_t Slash = BaseName.find_last_of(L"\\/");
+			if (Slash != std::wstring::npos)
+			{
+				BaseName = BaseName.substr(Slash + 1);
+			}
+			const size_t Dot = BaseName.rfind(L'.');
+			if (Dot != std::wstring::npos)
+			{
+				BaseName.resize(Dot);
+			}
+			if (_wcsicmp(BaseName.c_str(), FolderName.c_str()) == 0)
+			{
+				OutProject = Candidate;
+				return true;
+			}
+		}
+		return false;
+	}
+
+	bool FindProjectFileForTarget(const std::wstring& TargetDir, std::wstring& OutProject)
+	{
+		OutProject.clear();
+		std::wstring Directory = NormalizePath(TargetDir);
+		for (int Level = 0; Level < 8; ++Level)
+		{
+			const std::wstring Parent = ParentDirectory(Directory);
+			if (Parent.empty() || _wcsicmp(Parent.c_str(), Directory.c_str()) == 0)
+			{
+				break;
+			}
+			Directory = Parent;
+			if (FindProjectFileInDirectory(Directory, OutProject))
+			{
+				return true;
+			}
+			if (Directory.size() <= 3)
+			{
+				break;
+			}
+		}
+		return false;
+	}
+
+	bool ResolveRestartProject(const FOptions& Options, std::wstring& OutProject, std::wstring& OutSource)
+	{
+		// 优先从被更新的插件目录向上查找工程文件，确保一定重启“当前被更新的工程”；
+		// 新清单的 editor_project 只作为插件位于非标准目录时的后备。
+		if (FindProjectFileForTarget(Options.TargetDir, OutProject))
+		{
+			OutSource = L"target project root";
+			return true;
+		}
+		if (IsUProjectFile(Options.EditorProject))
+		{
+			OutProject = Options.EditorProject;
+			OutSource = L"manifest editor_project";
+			return true;
+		}
+		return false;
 	}
 
 	bool EnsureDirectory(const std::wstring& Path)
@@ -434,13 +547,9 @@ namespace
 		{
 			OutOptions.EditorExe = NormalizePath(It->second);
 		}
-		if (auto It = Values.find(L"editor_args"); It != Values.end())
+		if (auto It = Values.find(L"editor_project"); It != Values.end())
 		{
-			OutOptions.EditorArgs = It->second;
-		}
-		if (auto It = Values.find(L"editor_working_dir"); It != Values.end())
-		{
-			OutOptions.EditorWorkingDir = NormalizePath(It->second);
+			OutOptions.EditorProject = NormalizePath(It->second);
 		}
 		if (auto It = Values.find(L"restart"); It != Values.end())
 		{
@@ -832,17 +941,24 @@ namespace
 				WriteResult(Options.ResultPath, std::wstring(L"status=success\r\nversion=") + Options.StageVersion + L"\r\nbackup=" + BackupDir + L"\r\nrestart=failed\r\nerror=editor_exe_not_found\r\n");
 				return 20;
 			}
-			const std::wstring WorkingDir = Options.EditorWorkingDir.empty() ? ParentDirectory(Options.EditorExe) : Options.EditorWorkingDir;
-			std::wstring CommandLine = QuoteArgument(Options.EditorExe);
-			if (!Options.EditorArgs.empty())
+			std::wstring ProjectFile;
+			std::wstring ProjectSource;
+			if (!ResolveRestartProject(Options, ProjectFile, ProjectSource))
 			{
-				CommandLine += L" " + Options.EditorArgs;
+				Log(L"Editor project file not found under target project root or manifest editor_project");
+				WriteResult(Options.ResultPath, std::wstring(L"status=success\r\nversion=") + Options.StageVersion + L"\r\nbackup=" + BackupDir + L"\r\nrestart=failed\r\nerror=editor_project_not_found\r\n");
+				return 22;
 			}
+			const std::wstring WorkingDir = ParentDirectory(ProjectFile);
+			// 始终把当前工程的 .uproject 作为显式参数传给 UnrealEditor.exe；
+			// 不再依赖可能为空的原始 editor_args，避免不带工程启动而打开项目浏览器。
+			const std::wstring CommandLine = QuoteArgument(Options.EditorExe) + L" " + QuoteArgument(ProjectFile);
 			std::vector<wchar_t> MutableCommand(CommandLine.begin(), CommandLine.end());
 			MutableCommand.push_back(L'\0');
 			STARTUPINFOW Startup{};
 			Startup.cb = sizeof(Startup);
 			PROCESS_INFORMATION Process{};
+			Log(L"Restart project: " + ProjectFile + L" (resolved from " + ProjectSource + L")");
 			Log(L"Starting editor: " + CommandLine);
 			const BOOL bStarted = CreateProcessW(
 				Options.EditorExe.c_str(),

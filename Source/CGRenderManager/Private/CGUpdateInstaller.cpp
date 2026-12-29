@@ -11,7 +11,6 @@
 #include "Interfaces/IPluginManager.h"
 #include "Interfaces/IHttpRequest.h"
 #include "Interfaces/IHttpResponse.h"
-#include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
@@ -127,23 +126,6 @@ namespace
 		return IFileManager::Get().FileExists(*FilePath) && IFileManager::Get().FileSize(*FilePath) > 0;
 	}
 
-	FString GetEditorRestartArguments()
-	{
-		FString Args = FCommandLine::Get();
-		const FString Exe = FPlatformProcess::ExecutablePath();
-		const FString QuotedExe = FString::Printf(TEXT("\"%s\""), *Exe);
-		if (Args.StartsWith(QuotedExe, ESearchCase::IgnoreCase))
-		{
-			Args.RightChopInline(QuotedExe.Len());
-		}
-		else if (Args.StartsWith(Exe, ESearchCase::IgnoreCase)
-			&& (Args.Len() == Exe.Len() || FChar::IsWhitespace(Args[Exe.Len()])))
-		{
-			Args.RightChopInline(Exe.Len());
-		}
-		Args.TrimStartInline();
-		return Args;
-	}
 }
 
 FCGUpdateInstaller::~FCGUpdateInstaller()
@@ -731,8 +713,17 @@ bool FCGUpdateInstaller::StageDownloadedZip(FCGUpdateInstallResult& OutResult)
 	}
 
 	const FString EditorExe = FPlatformProcess::ExecutablePath();
-	const FString EditorArgs = GetEditorRestartArguments();
-	const FString EditorWorkingDir = FPaths::GetPath(EditorExe);
+	// UE 启动后会把工程路径从 FCommandLine 中移除，运行时 FCommandLine 通常只剩空串或程序路径，
+	// 不能再从命令行还原工程。显式记录当前工程的 .uproject，更新器重启时也以它为准。
+	const FString EditorProject = FPaths::ConvertRelativePathToFull(FPaths::GetProjectFilePath());
+	if (EditorProject.IsEmpty()
+		|| !FPaths::FileExists(EditorProject)
+		|| !EditorProject.EndsWith(TEXT(".uproject"), ESearchCase::IgnoreCase))
+	{
+		return Fail(TEXT("无法确定当前工程的 .uproject 文件，不能准备重启更新"));
+	}
+	const FString EditorWorkingDir = FPaths::GetPath(EditorProject);
+	const FString EditorArgs = FString::Printf(TEXT("\"%s\""), *EditorProject);
 	auto AddManifestLine = [](FString& Text, const TCHAR* Key, const FString& Value)
 	{
 		Text += Key;
@@ -755,6 +746,7 @@ bool FCGUpdateInstaller::StageDownloadedZip(FCGUpdateInstallResult& OutResult)
 	AddManifestLine(ManifestText, TEXT("expected_dll_sha256"), DllSha256);
 	AddManifestLine(ManifestText, TEXT("stage_version"), PendingUpdate.LatestVersion);
 	AddManifestLine(ManifestText, TEXT("editor_exe"), EditorExe);
+	AddManifestLine(ManifestText, TEXT("editor_project"), EditorProject);
 	AddManifestLine(ManifestText, TEXT("editor_args"), EditorArgs);
 	AddManifestLine(ManifestText, TEXT("editor_working_dir"), EditorWorkingDir);
 	AddManifestLine(ManifestText, TEXT("restart"), TEXT("1"));

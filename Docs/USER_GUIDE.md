@@ -1,6 +1,6 @@
 # CG Render Manager 使用手册
 
-> 适用版本：**2.5.6**（Dark Studio UI 2.2）
+> 适用版本：**2.5.7**（Dark Studio UI 2.2）
 > 插件版本号唯一来源是 `CGRenderManager.uplugin` 的 `VersionName`，面板自动读取；打包脚本每次打包会把它 +1。
 
 [返回 README](../README.md) · [文档索引](README.md) · [修改记录](CHANGELOG/README.md)
@@ -312,10 +312,10 @@
 - 源码包：压缩插件目录（去掉 Binaries/Intermediate），对方本地编译一次；
 - 预编译包：运行 `Tools/PackagePrecompiled.ps1` 一键生成（自动匹配精确 EngineVersion，免编译）。按团队约定，生成时用 `-OutputZip` 直接覆盖发布包 `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip`；源码只改本目录，测试副本（如 `D:\bug\U100`）只读不写。
 
-### 自动下载与安装（2.5.4 起，2.5.6 更新）
+### 自动下载与安装（2.5.4 起，2.5.7 更新）
 
 1. 发现新版本且匹配到当前 UE 版本的预编译附件后，点击「下载并安装更新」。插件先扫描项目的 `Saved/CGRenderManager/Update/Downloads/`：只有文件大小与 GitHub Release 附件 `size` 相同、SHA-256 与附件 `sha256` digest 相同的 `.zip` 才会被复用并直接进入校验暂存；没有匹配文件时才从 GitHub 下载附件到同一目录。随后校验大小和 SHA-256；解压到 `Saved/CGRenderManager/Update/Staging/<token>/CGRenderManager`，再检查 ZIP 路径安全（兼容 `/` 与 `\` 条目分隔符）、包内 `Installed: true`、`VersionName` 与 Release 标签一致、包内引擎主/次版本与当前 UE 一致，并计算包内 DLL 的 SHA-256。此阶段不会修改当前插件目录。
 2. 同一个按钮在下载期间依次显示「下载中…」「校验中…」；通过后状态变为「更新 v… 已下载并校验，点击「重启并安装」」，按钮变为「重启并安装」。下载或校验失败时状态以红色显示「自动更新失败：原因」，按钮变为「重试下载」。
-3. 点击「重启并安装」不弹插件自带确认框，而是直接触发 UE 的正常关闭流程（与点击编辑器右上角关闭按钮共用保存检查）。若存在未保存的资产或工程，由编辑器自身的保存提示接管；保存提示被取消或关闭被暂缓时，更新不会安装，按钮仍可再次点击。编辑器真正进入关闭阶段时启动独立更新器 `Binaries/Win64/CGRenderManagerUpdate.exe`，它等待编辑器进程退出，将旧插件备份到 `Saved/CGRenderManager/Update/Backups/backup_<时间>_<pid>/`，把暂存目录替换为新插件并校验 DLL，再按原命令行重启编辑器。
-4. 安装过程日志和结果在 `Saved/CGRenderManager/Update/Runtime/<token>/update.log` 与 `result.txt`；替换失败时会回滚到旧插件。下载、校验失败不会留下半安装状态；历史下载与暂存文件不会自动清理（`Downloads/` 中匹配当前 Release 的包会被下次下载优先复用），可手动删除 `Saved/CGRenderManager/Update/Downloads/`、`Staging/` 中不再需要的内容。
+3. 点击「重启并安装」不弹插件自带确认框，而是直接触发 UE 的正常关闭流程（与点击编辑器右上角关闭按钮共用保存检查）。若存在未保存的资产或工程，由编辑器自身的保存提示接管；保存提示被取消或关闭被暂缓时，更新不会安装，按钮仍可再次点击。编辑器真正进入关闭阶段时启动独立更新器 `Binaries/Win64/CGRenderManagerUpdate.exe`，它等待编辑器进程退出，将旧插件备份到 `Saved/CGRenderManager/Update/Backups/backup_<时间>_<pid>/`，把暂存目录替换为新插件并校验 DLL，随后以**当前工程的 `.uproject`** 显式启动编辑器：优先从待更新插件目录向上解析 `.uproject`（同目录有多个工程时优先同名工程），找不到再回退到插件安装时记录的工程路径，不再依赖运行时为空的 UE 原启动参数。
+4. 安装过程日志和结果在 `Saved/CGRenderManager/Update/Runtime/<token>/update.log` 与 `result.txt`；替换失败时会回滚到旧插件。若替换成功但重启阶段找不到 `.uproject`，结果会记录 `restart=failed error=editor_project_not_found`，不会回滚已安装的新插件，此时手动打开当前工程即可。下载、校验失败不会留下半安装状态；历史下载与暂存文件不会自动清理（`Downloads/` 中匹配当前 Release 的包会被下次下载优先复用），可手动删除 `Saved/CGRenderManager/Update/Downloads/`、`Staging/` 中不再需要的内容。
 5. 旧 Release 的预编译附件没有 `size`/`sha256` digest，或当前插件缺少自动更新器时，保留「打开浏览器下载」回退，需要手动关闭编辑器并解压覆盖。
