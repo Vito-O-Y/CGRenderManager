@@ -69,6 +69,8 @@ private:
 		int32 ResponseCode,
 		const TArray<uint8>& Content,
 		const FString& FailureReason);
+	bool FindCachedUpdatePackage(const FCGUpdateCheckResult& Update, FString& OutPath) const;
+	void StagePendingDownload();
 	bool StageDownloadedZip(FCGUpdateInstallResult& OutResult);
 	void Complete(const FCGUpdateInstallResult& Result);
 

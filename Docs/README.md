@@ -18,8 +18,8 @@
 | [DIAGNOSTICS.md](DIAGNOSTICS.md) | 开发期诊断脚本（`Tools/Diagnostics/CGScanDiagnostics.cpp.disabled`）的说明与启用步骤 |
 | [CHANGELOG/2.2.0.md](CHANGELOG/2.2.0.md) | 含 **Dark Studio UI 2.2 设计系统**（原 `UI_DESIGN_SYSTEM.md`，作为 2.2.0 的附录并入）：色板、字体、间距、卡片 / 胶囊 / 按钮 / 输入控件样式与 `CGUIStyle` StyleSet 用法 |
 | [CHANGELOG/README.md](CHANGELOG/README.md) | 修改记录索引与新增记录的方法 |
-| [REFACTOR_v2.4.0/CHANGELOG.md](REFACTOR_v2.4.0/CHANGELOG.md) · [REFACTOR_v2.4.1/PHASE2_PROGRESS.md](REFACTOR_v2.4.1/PHASE2_PROGRESS.md) · [REFACTOR_v2.4.2/TEST_MATRIX.md](REFACTOR_v2.4.2/TEST_MATRIX.md) | **v2.4.x 重构记录**：Setting 状态快照与恢复、职责拆分进度、MRQ 提交管线回归矩阵；当前插件版本为 **2.5.4** |
-| [REFACTOR_v2.4.2/PHASE2_PIPELINE_REFACTOR.md](REFACTOR_v2.4.2/PHASE2_PIPELINE_REFACTOR.md) · [COMPILE_FIX_001.md](REFACTOR_v2.4.2/COMPILE_FIX_001.md) | v2.4.2 重构基线：MRQ 提交管线职责拆分与编译修复（验证边界以文档内说明为准）；当前插件版本为 **2.5.4** |
+| [REFACTOR_v2.4.0/CHANGELOG.md](REFACTOR_v2.4.0/CHANGELOG.md) · [REFACTOR_v2.4.1/PHASE2_PROGRESS.md](REFACTOR_v2.4.1/PHASE2_PROGRESS.md) · [REFACTOR_v2.4.2/TEST_MATRIX.md](REFACTOR_v2.4.2/TEST_MATRIX.md) | **v2.4.x 重构记录**：Setting 状态快照与恢复、职责拆分进度、MRQ 提交管线回归矩阵；当前插件版本为 **2.5.5** |
+| [REFACTOR_v2.4.2/PHASE2_PIPELINE_REFACTOR.md](REFACTOR_v2.4.2/PHASE2_PIPELINE_REFACTOR.md) · [COMPILE_FIX_001.md](REFACTOR_v2.4.2/COMPILE_FIX_001.md) | v2.4.2 重构基线：MRQ 提交管线职责拆分与编译修复（验证边界以文档内说明为准）；当前插件版本为 **2.5.5** |
 
 ## 原 UI 迭代文档去哪了
 

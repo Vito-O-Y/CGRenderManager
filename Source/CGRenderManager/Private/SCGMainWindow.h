@@ -173,20 +173,18 @@ private:
 	void BindJobCallbacks(UMoviePipelinePIEExecutor* Executor);
 	FReply OnCheckForUpdatesClicked();
 	FReply OnDownloadUpdateClicked();
+	FReply OnUpdateActionClicked();
 	void StartUpdateDownload();
 	void ConfirmAndRestartForUpdate();
 	void OnEditorShutdownPostPackagesSaved();
 	bool CanAutoInstallUpdate() const;
 	bool IsUpdateInstallReady() const;
-	FText GetUpdateButtonText() const;
-	FText GetUpdateDownloadButtonText() const;
+	FText GetUpdateActionText() const;
+	FText GetUpdateActionTooltip() const;
+	bool IsUpdateActionEnabled() const;
 	FText GetUpdateStatusText() const;
 	EVisibility GetUpdateStatusVisibility() const;
 	FLinearColor GetUpdateStatusColor() const;
-	EVisibility GetDownloadUpdateVisibility() const;
-	bool IsUpdateDownloadButtonEnabled() const;
-	FText GetUpdateDownloadTooltip() const;
-	bool IsUpdateCheckButtonEnabled() const;
 
 	TArray<FCGQueueJobRow> SubmitJobRows;
 	FReply OnOpenMovieRenderQueue();

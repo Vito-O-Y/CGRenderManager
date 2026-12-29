@@ -17,6 +17,13 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
+#if PLATFORM_WINDOWS
+#include "Windows/WindowsHWrapper.h"
+#include "Windows/AllowWindowsPlatformTypes.h"
+#include <bcrypt.h>
+#include "Windows/HideWindowsPlatformTypes.h"
+#endif
+
 namespace
 {
 	const TCHAR* const ReleaseDownloadUrlPrefix = TEXT("https://github.com/Vito-O-Y/CGRenderManager/releases/download/");
@@ -43,6 +50,66 @@ namespace
 			}
 		}
 		return true;
+	}
+
+	bool ComputeSha256Hex(const void* Data, int64 Size, FString& OutHex)
+	{
+		OutHex.Reset();
+		if (Data == nullptr || Size <= 0 || Size > MAX_uint32)
+		{
+			return false;
+		}
+
+#if PLATFORM_WINDOWS
+		// UE 5.6 的 FPlatformMisc::GetSHA256Signature 在 Windows 上没有实现，
+		// 直接调用会触发 "No SHA256 Platform implementation" 断言。
+		// 这里使用 Windows CNG（BCrypt），与独立更新器校验 DLL 时使用的是同一套实现。
+		BCRYPT_ALG_HANDLE Algorithm = nullptr;
+		BCRYPT_HASH_HANDLE Hash = nullptr;
+		TArray<uint8> HashObject;
+		bool bOk = false;
+		if (BCryptOpenAlgorithmProvider(&Algorithm, BCRYPT_SHA256_ALGORITHM, nullptr, 0) >= 0)
+		{
+			DWORD ObjectLength = 0;
+			DWORD ResultLength = 0;
+			if (BCryptGetProperty(Algorithm, BCRYPT_OBJECT_LENGTH, reinterpret_cast<PUCHAR>(&ObjectLength), sizeof(ObjectLength), &ResultLength, 0) >= 0
+				&& ObjectLength > 0)
+			{
+				HashObject.SetNumUninitialized(static_cast<int32>(ObjectLength));
+				if (BCryptCreateHash(Algorithm, &Hash, HashObject.GetData(), ObjectLength, nullptr, 0, 0) >= 0)
+				{
+					const NTSTATUS HashStatus = BCryptHashData(
+						Hash,
+						const_cast<PUCHAR>(static_cast<const UCHAR*>(Data)),
+						static_cast<ULONG>(Size),
+						0);
+					uint8 Digest[32] = {};
+					if (HashStatus >= 0 && BCryptFinishHash(Hash, Digest, sizeof(Digest), 0) >= 0)
+					{
+						const TCHAR* const HexDigits = TEXT("0123456789abcdef");
+						OutHex.Reserve(64);
+						for (const uint8 Byte : Digest)
+						{
+							OutHex.AppendChar(HexDigits[Byte >> 4]);
+							OutHex.AppendChar(HexDigits[Byte & 0x0F]);
+						}
+						bOk = IsSha256Hex(OutHex);
+					}
+				}
+			}
+		}
+		if (Hash != nullptr)
+		{
+			BCryptDestroyHash(Hash);
+		}
+		if (Algorithm != nullptr)
+		{
+			BCryptCloseAlgorithmProvider(Algorithm, 0);
+		}
+		return bOk;
+#else
+		return false;
+#endif
 	}
 
 	FCGUpdateInstallResult MakeFailedResult(const FCGUpdateCheckResult& Update, const FString& ErrorMessage)
@@ -129,13 +196,7 @@ bool FCGUpdateInstaller::ComputeFileSha256(const FString& FilePath, FString& Out
 	{
 		return false;
 	}
-	FSHA256Signature Signature;
-	if (!FPlatformMisc::GetSHA256Signature(Data.GetData(), static_cast<uint32>(Data.Num()), Signature))
-	{
-		return false;
-	}
-	OutHex = Signature.ToString().ToLower();
-	return IsSha256Hex(OutHex);
+	return ComputeSha256Hex(Data.GetData(), Data.Num(), OutHex);
 }
 
 bool FCGUpdateInstaller::LaunchUpdater(const FString& RuntimeHelperPath, const FString& ManifestPath, int32& OutProcessId, FString& OutError)
@@ -243,8 +304,24 @@ void FCGUpdateInstaller::Start(
 	PendingLogPath = FPaths::Combine(PendingRuntimeDir, TEXT("update.log"));
 	PendingResultPath = FPaths::Combine(PendingRuntimeDir, TEXT("result.txt"));
 
+	// Complete 依赖这个成员回调把结果通知给 UI。必须在发起请求前保存，
+	// 否则请求失败或暂存校验失败时 OnComplete 会被静默丢弃，界面一直停在“下载中”。
+	Completion = MoveTemp(OnComplete);
+
 	const int32 RequestSerial = ++ActiveRequestSerial;
 	bBusy = true;
+
+	// 优先复用 Downloads 中已下载且与当前 Release 附件完全匹配的更新包，避免重复从 GitHub 下载。
+	FString CachedDownloadPath;
+	if (FindCachedUpdatePackage(Update, CachedDownloadPath))
+	{
+		PendingDownloadPath = CachedDownloadPath;
+		PendingDownloadPartPath.Reset();
+		UE_LOG(LogCGRenderManager, Log, TEXT("[更新安装] 复用本地 Downloads 中匹配的更新包，跳过 GitHub 下载：%s"), *PendingDownloadPath);
+		StagePendingDownload();
+		return;
+	}
+
 	Request = FHttpModule::Get().CreateRequest();
 	Request->SetURL(Update.DownloadUrl);
 	Request->SetVerb(TEXT("GET"));
@@ -267,7 +344,7 @@ void FCGUpdateInstaller::Start(
 			}
 		});
 
-	UE_LOG(LogCGRenderManager, Log, TEXT("[更新安装] 开始下载预编译包 %s（%lld 字节）"), *Update.DownloadAssetName, Update.DownloadSize);
+	UE_LOG(LogCGRenderManager, Log, TEXT("[更新安装] 本地 Downloads 中没有匹配的更新包，开始从 GitHub 下载 %s（%lld 字节）"), *Update.DownloadAssetName, Update.DownloadSize);
 	if (!Request->ProcessRequest())
 	{
 		Request.Reset();
@@ -328,13 +405,12 @@ void FCGUpdateInstaller::HandleDownloadResponse(
 		return;
 	}
 
-	FSHA256Signature Signature;
-	if (!FPlatformMisc::GetSHA256Signature(Content.GetData(), static_cast<uint32>(Content.Num()), Signature))
+	FString ActualSha256;
+	if (!ComputeSha256Hex(Content.GetData(), Content.Num(), ActualSha256))
 	{
 		Fail(TEXT("无法校验预编译包 SHA256"));
 		return;
 	}
-	const FString ActualSha256 = Signature.ToString().ToLower();
 	if (!ActualSha256.Equals(PendingUpdate.DownloadSha256, ESearchCase::IgnoreCase))
 	{
 		UE_LOG(LogCGRenderManager, Log, TEXT("[更新安装] ZIP SHA256 不一致：期望 %s，实际 %s"), *PendingUpdate.DownloadSha256, *ActualSha256);
@@ -353,6 +429,44 @@ void FCGUpdateInstaller::HandleDownloadResponse(
 	}
 	UE_LOG(LogCGRenderManager, Log, TEXT("[更新安装] 下载完成并通过 SHA256 校验：%s"), *PendingDownloadPath);
 
+	StagePendingDownload();
+}
+
+bool FCGUpdateInstaller::FindCachedUpdatePackage(const FCGUpdateCheckResult& Update, FString& OutPath) const
+{
+	OutPath.Reset();
+	const FString DownloadDir = FPaths::Combine(GetUpdateRootDir(), TEXT("Downloads"));
+	if (!IFileManager::Get().DirectoryExists(*DownloadDir))
+	{
+		return false;
+	}
+
+	TArray<FString> CandidatePaths;
+	IFileManager::Get().FindFilesRecursive(CandidatePaths, *DownloadDir, TEXT("*.zip"), true, false);
+	for (const FString& CandidatePath : CandidatePaths)
+	{
+		if (IFileManager::Get().FileSize(*CandidatePath) != Update.DownloadSize)
+		{
+			continue;
+		}
+		FString ActualSha256;
+		if (!ComputeFileSha256(CandidatePath, ActualSha256))
+		{
+			UE_LOG(LogCGRenderManager, Log, TEXT("[更新安装] 无法校验本地候选更新包，跳过：%s"), *CandidatePath);
+			continue;
+		}
+		if (ActualSha256.Equals(Update.DownloadSha256, ESearchCase::IgnoreCase))
+		{
+			OutPath = CandidatePath;
+			return true;
+		}
+		UE_LOG(LogCGRenderManager, Log, TEXT("[更新安装] 本地更新包 SHA256 不匹配，跳过：%s（期望 %s，实际 %s）"), *CandidatePath, *Update.DownloadSha256, *ActualSha256);
+	}
+	return false;
+}
+
+void FCGUpdateInstaller::StagePendingDownload()
+{
 	FCGUpdateInstallResult Result;
 	Result.Status = ECGUpdateInstallStatus::Staging;
 	Result.LatestVersion = PendingUpdate.LatestVersion;
@@ -360,7 +474,7 @@ void FCGUpdateInstaller::HandleDownloadResponse(
 	Result.DownloadPath = PendingDownloadPath;
 	if (!StageDownloadedZip(Result))
 	{
-		FileManager.DeleteDirectory(*PendingStageRootDir, false, true);
+		IFileManager::Get().DeleteDirectory(*PendingStageRootDir, false, true);
 		Complete(MakeFailedResult(PendingUpdate, Result.ErrorMessage));
 		return;
 	}
@@ -505,6 +619,20 @@ bool FCGUpdateInstaller::StageDownloadedZip(FCGUpdateInstallResult& OutResult)
 
 	if (!bHasUplugin || !bHasDll || !bHasHelper)
 	{
+		// ZIP 条目名可能使用反斜杠或其它等价写法；是否可用于更新以实际解压结果为准。
+		UE_LOG(LogCGRenderManager, Log,
+			TEXT("[更新安装] 预编译包路径标记异常（uplugin=%d，DLL=%d，更新器=%d），改用暂存目录文件检查"),
+			bHasUplugin ? 1 : 0, bHasDll ? 1 : 0, bHasHelper ? 1 : 0);
+	}
+
+	const bool bHasUpluginFile = FileExistsAndNonEmpty(FPaths::Combine(PendingStageDir, UpluginRelativePath));
+	const bool bHasDllFile = FileExistsAndNonEmpty(FPaths::Combine(PendingStageDir, DllRelativePath));
+	const bool bHasHelperFile = FileExistsAndNonEmpty(FPaths::Combine(PendingStageDir, HelperRelativePath));
+	if (!bHasUpluginFile || !bHasDllFile || !bHasHelperFile)
+	{
+		UE_LOG(LogCGRenderManager, Log,
+			TEXT("[更新安装] 暂存目录缺少必要文件：uplugin=%d，DLL=%d，更新器=%d（已发现文件 %d 个）"),
+			bHasUpluginFile ? 1 : 0, bHasDllFile ? 1 : 0, bHasHelperFile ? 1 : 0, SeenFiles.Num());
 		return Fail(TEXT("预编译包缺少主插件描述文件、运行时 DLL 或自动更新器"));
 	}
 

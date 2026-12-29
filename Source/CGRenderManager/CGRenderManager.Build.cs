@@ -44,5 +44,8 @@ public class CGRenderManager : ModuleRules
                 "DesktopPlatform"
             }
         );
+
+        // CGUpdateInstaller.cpp uses Windows CNG directly for SHA256 verification.
+        PublicSystemLibraries.Add("bcrypt.lib");
     }
 }
