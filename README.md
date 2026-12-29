@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 插件版本 | **2.5.1**（唯一来源：`CGRenderManager.uplugin` 的 `VersionName`，面板自动读取；每次打包脚本 +1） |
+| 插件版本 | **2.5.2**（唯一来源：`CGRenderManager.uplugin` 的 `VersionName`，面板自动读取；每次打包脚本 +1） |
 | 模块类型 | Editor |
 | 目标引擎 | UE 5.5+（随 5.6.1 编译验证；预编译包 `EngineVersion = 5.6.0-43139311+++UE5+Release-5.6`） |
 | 预编译发布包 | `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip` |
@@ -41,7 +41,7 @@
 - **角色四态**：可见 / 仅阴影 / 完全隐藏 / 坚持（Holdout）；只作用于角色自身组件，不传播给挂载的子组件。
 - **场景 Fog Holdout**（2.4.6 新增，2.4.7 修复）：Fog / FogT 家族灯光层（含单层 `Fog` / `FogT`）可分别开启，把非雾、非灯光的场景几何体设为 Holdout；只改 `bHoldout`，不改角色四态；生效的 Job 自动开启累加器透明度。
 - **隔离机制**：四个 `UMoviePipelineSetting`（子关卡可见性、文件夹隔离、角色可见性、场景 Fog Holdout）在渲染管线内生效，每帧 ticker 兜底，Teardown 复位。
-- **检查更新**（2.5.1 新增）：侧边栏底部手动查询 GitHub 最新正式 Release，按三段版本号提示最新 / 可更新 / 本地领先 / 失败；不会自动检查、下载或安装，需通过「查看发布页」自行下载。
+- **检查更新**（2.5.1 新增）：侧边栏底部手动查询 GitHub 最新正式 Release，按三段版本号提示已是最新（本地版本等于或高于最新正式 Release）/ 可更新 / 检查失败；不会自动检查、下载或安装，需通过「查看发布页」自行下载。
 
 ## 文档导航
 
@@ -53,6 +53,7 @@
 | 2.4.2 重构基线 | [管线职责拆分](Docs/REFACTOR_v2.4.2/PHASE2_PIPELINE_REFACTOR.md) · [编译修复 001](Docs/REFACTOR_v2.4.2/COMPILE_FIX_001.md) |
 | 2.3.14 UI 改动记录 | [Docs/CHANGELOG/121-2.3.14.md](Docs/CHANGELOG/121-2.3.14.md) |
 | 2.3.15 修复记录 | [Docs/CHANGELOG/123-2.3.15.md](Docs/CHANGELOG/123-2.3.15.md) |
+| 2.5.2 更新检查提示文案记录 | [Docs/CHANGELOG/133-2.5.2.md](Docs/CHANGELOG/133-2.5.2.md) |
 | 2.5.1 联网检查更新记录 | [Docs/CHANGELOG/132-2.5.1.md](Docs/CHANGELOG/132-2.5.1.md) |
 | 2.5.0 版本提升与 GitHub 发布记录 | [Docs/CHANGELOG/131-2.5.0.md](Docs/CHANGELOG/131-2.5.0.md) |
 | 2.4.8 Holdout 提示文字记录 | [Docs/CHANGELOG/130-2.4.8.md](Docs/CHANGELOG/130-2.4.8.md) |

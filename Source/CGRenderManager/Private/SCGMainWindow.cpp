@@ -528,11 +528,10 @@ FText SCGMainWindow::GetUpdateStatusText() const
 	case ECGUpdateCheckStatus::Checking:
 		return LOCTEXT("UpdateStatusChecking", "正在检查更新…");
 	case ECGUpdateCheckStatus::UpToDate:
-		return FText::Format(LOCTEXT("UpdateStatusUpToDate", "已是最新版本（v{0}）"), FText::FromString(UpdateLatestVersion));
+	case ECGUpdateCheckStatus::Ahead:
+		return FText::Format(LOCTEXT("UpdateStatusUpToDate", "已是最新版本（v{0}）"), FText::FromString(GetPluginVersionString()));
 	case ECGUpdateCheckStatus::UpdateAvailable:
 		return FText::Format(LOCTEXT("UpdateStatusAvailable", "发现新版本 v{0}"), FText::FromString(UpdateLatestVersion));
-	case ECGUpdateCheckStatus::Ahead:
-		return FText::Format(LOCTEXT("UpdateStatusAhead", "当前版本高于最新 Release（v{0}）"), FText::FromString(UpdateLatestVersion));
 	case ECGUpdateCheckStatus::Failed:
 		return FText::Format(LOCTEXT("UpdateStatusFailed", "检查失败：{0}"), FText::FromString(UpdateErrorText));
 	case ECGUpdateCheckStatus::Idle:
@@ -551,13 +550,13 @@ FLinearColor SCGMainWindow::GetUpdateStatusColor() const
 	switch (UpdateCheckStatus)
 	{
 	case ECGUpdateCheckStatus::UpToDate:
+	case ECGUpdateCheckStatus::Ahead:
 		return FCGUIStyle::ColorSuccessText();
 	case ECGUpdateCheckStatus::UpdateAvailable:
 		return FCGUIStyle::ColorPreflightWarningTitle();
 	case ECGUpdateCheckStatus::Failed:
 		return FCGUIStyle::ColorDangerText();
 	case ECGUpdateCheckStatus::Checking:
-	case ECGUpdateCheckStatus::Ahead:
 		return FCGUIStyle::ColorInfoText();
 	case ECGUpdateCheckStatus::Idle:
 	default:

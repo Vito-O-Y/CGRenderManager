@@ -1,6 +1,6 @@
 # CG Render Manager 使用手册
 
-> 适用版本：**2.5.1**（Dark Studio UI 2.2）
+> 适用版本：**2.5.2**（Dark Studio UI 2.2）
 > 插件版本号唯一来源是 `CGRenderManager.uplugin` 的 `VersionName`，面板自动读取；打包脚本每次打包会把它 +1。
 
 [返回 README](../README.md) · [文档索引](README.md) · [修改记录](CHANGELOG/README.md)
@@ -29,7 +29,7 @@
 - 五个页面：**镜头管理 / 渲染参数 / 灯光改名 / 灯光拆解 / 提交渲染**。
 - 左侧导航栏底部是全局的 **重新加载** 按钮（统一重读磁盘数据，无需各页单独重载）。保存是自动的，改动即写盘。
 - 侧边栏的「重新加载」下方是 **检查更新** 按钮（2.5.1 起）：手动查询 GitHub 仓库最新正式 Release，只比较 主.次.补丁 版本号（忽略 v 前缀与 -/+ 后缀），不会自动检查、下载或安装；检查中按钮显示「检查中…」并禁用。
-- 检查结果在按钮下方显示：已是最新版本（v…）/ 发现新版本 v…（琥珀色；校验到本仓库 Release 链接后出现「查看发布页」，点击用默认浏览器打开）/ 当前版本高于最新 Release（v…）/ 检查失败：原因（红色）。请求使用 `HTTP` 模块、超时 15 秒，结果同时写入 Output Log（关键字 `[更新检查]`）。
+- 检查结果在按钮下方显示：已是最新版本（v…）（绿色；本地版本等于或高于最新 Release 时显示当前本地版本号）/ 发现新版本 v…（琥珀色；校验到本仓库 Release 链接后出现「查看发布页」，点击用默认浏览器打开）/ 检查失败：原因（红色）。请求使用 `HTTP` 模块、超时 15 秒，结果同时写入 Output Log（关键字 `[更新检查]`）。
 - 侧边栏最底部是透明底的三行信息区（不再套卡片底色），**三行统一水平居中**（`ETextJustify::Center`），自上而下为：`Vito_O`、`基于：UnrealEngine 5.6.1`（以上两行 `CG.Font.Small`，TextMuted）、`CG RENDER MANAGER · V<版本号>`（`CG.Font.Small`，TextSecondary）；行距均为 3px。
 - 界面样式集中在插件局部样式表 `CGUIStyle`（`CGRenderManager.UI` StyleSet）中，不修改 UE 全局编辑器样式；设计规范见 [CHANGELOG/2.2.0.md](CHANGELOG/2.2.0.md) 附录「Dark Studio UI 2.2 设计系统」。
 
