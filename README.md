@@ -6,13 +6,13 @@
 
 | 项 | 值 |
 |---|---|
-| 插件版本 | **2.5.7**（唯一来源：`CGRenderManager.uplugin` 的 `VersionName`，面板自动读取；每次打包脚本 +1） |
+| 插件版本 | **3.0.0**（唯一来源：`CGRenderManager.uplugin` 的 `VersionName`，面板自动读取；每次打包脚本 +1） |
 | 模块类型 | Editor |
 | 目标引擎 | UE 5.5+（随 5.6.1 编译验证；预编译包 `EngineVersion = 5.6.0-43139311+++UE5+Release-5.6`） |
 | 预编译发布包 | `D:\Plugin_Develop\CGRenderManager_Precompiled_5.6.1.zip` |
 | 源码工程 | `D:\Plugin_Develop\Test_Projects\Plugins\CGRenderManager` |
 | GitHub 仓库 | [Vito-O-Y/CGRenderManager](https://github.com/Vito-O-Y/CGRenderManager) |
-| GitHub 发布 | [CGRenderManager v2.5.0](https://github.com/Vito-O-Y/CGRenderManager/releases/tag/v2.5.0) |
+| GitHub 发布 | [CGRenderManager v3.0.0](https://github.com/Vito-O-Y/CGRenderManager/releases/tag/v3.0.0) |
 
 ## 快速开始（预编译包）
 
@@ -53,6 +53,7 @@
 | 2.4.2 重构基线 | [管线职责拆分](Docs/REFACTOR_v2.4.2/PHASE2_PIPELINE_REFACTOR.md) · [编译修复 001](Docs/REFACTOR_v2.4.2/COMPILE_FIX_001.md) |
 | 2.3.14 UI 改动记录 | [Docs/CHANGELOG/121-2.3.14.md](Docs/CHANGELOG/121-2.3.14.md) |
 | 2.3.15 修复记录 | [Docs/CHANGELOG/123-2.3.15.md](Docs/CHANGELOG/123-2.3.15.md) |
+| 3.0.0 正式版发布记录 | [Docs/CHANGELOG/139-3.0.0.md](Docs/CHANGELOG/139-3.0.0.md) |
 | 2.5.4 自动下载安装更新记录 | [Docs/CHANGELOG/135-2.5.4.md](Docs/CHANGELOG/135-2.5.4.md) |
 | 2.5.7 重启当前工程修复记录 | [Docs/CHANGELOG/138-2.5.7.md](Docs/CHANGELOG/138-2.5.7.md) |
 | 2.5.6 重启安装关闭流程记录 | [Docs/CHANGELOG/137-2.5.6.md](Docs/CHANGELOG/137-2.5.6.md) |
